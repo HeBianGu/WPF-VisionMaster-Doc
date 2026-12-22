@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>心跳管理 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 通信管理 · 源码对照</div>
+    <h1>心跳管理 <span>说明</span></h1>
+    <p class="lead">按源码整理心跳管理的新增与管理、单条与多条轮询、设备占用规则、时间间隔与启停、16 进制发送、发送流程与异常处理。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>HeartbeatCommunicationPresenter.xaml.cs</span></div>
+    <div class="meta"><b>心跳类型</b><span>单条数据 / 多条数据</span></div>
+    <div class="meta"><b>默认间隔</b><span>1000 ms（下限 100 ms）</span></div>
+    <div class="meta"><b>输出</b><span>UTF8 或 HEX → 绑定设备 SendData</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>与旧帮助的差异：</b>源码中 <span class="pill">16进制发送</span> 与 <span class="pill">运行状态</span> 是旧帮助未列出的能力——开启 16 进制发送后按 HEX 解析发送内容，运行状态反映定时循环是否正在执行。另：时间间隔虽默认 1000ms，但源码 setter 强制下限 <span class="soft">100ms</span>（填小于 100 的值会被回写为 100），旧帮助未说明该下限。心跳类型枚举显示名在源码中为“单条数据 / 多条数据”。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>从通信管理到一次心跳</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>HeartbeatCommunicationPresenter</td><td>心跳管理页，负责配置的增删清空、选中项与设备占用校验；在通信管理中 Order=9。</td></tr>
+          <tr><td>配置集合</td><td>ObservableCollection&lt;ICommunicationHeartbeatData&gt;</td><td>当前所有心跳配置，选中项由 SelectedCommunicationHeartbeatData 指向。</td></tr>
+          <tr><td>配置项</td><td>CommunicationHeartbeatData</td><td>一条心跳：持有设备、类型、发送内容、间隔、启用状态与定时循环。</td></tr>
+          <tr><td>类型枚举</td><td>HeartbeatType</td><td>Single=单条数据、Multiple=多条数据，决定发送一条还是两条轮询。</td></tr>
+          <tr><td>设备来源</td><td>DeviceCommunicationPresenter.CommunicationDeviceDatas</td><td>下拉候选来自当前项目的通信设备列表，并排除已被其它心跳占用的设备。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>前置条件：</b>先在“通信设备管理”里添加至少一个通信设备；若设备为 PLC，还需在设备管理侧完成地址设置，心跳才能绑定到具体地址。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>事件管理操作</h2><p>心跳配置的增删与编辑</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>新增</td><td>AddHeartbeatCommand</td><td>直接新建一条配置：名称 HeartBeat{序号}、类型单条数据、发送内容1 为 HeartBeat{序号}、间隔 1000ms，并选中它。</td></tr>
+          <tr><td>删除</td><td>DeleteCommand</td><td>二次确认后 Dispose 该配置并移除；若删的是选中项，选中回退到第一条。</td></tr>
+          <tr><td>清空</td><td>ClearCommand</td><td>二次确认后逐个 Dispose 并清空集合，选中置空；集合为空时不可用。</td></tr>
+          <tr><td>编辑</td><td>EditCommand</td><td>表格行内“操作”列的编辑入口，打开表单补设心跳名称、发送内容2、16 进制发送等配置。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>停止定时循环并解除设备绑定，避免重复发送。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>配置项速览</h2><p>心跳配置组 · 全部字段</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>心跳名称</td><td>string，HeartBeat{序号}</td><td>映射到 Name，作为该条配置的标识，新增时自动命名。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>设备</td><td>NameKey</td><td>选择接收心跳的通信设备；候选排除已被其它心跳占用的设备。</td><td>下拉选择，显示“编号 设备名”。</td></tr>
+          <tr><td>心跳类型</td><td>枚举，单条数据</td><td><span class="pill">单条数据</span><span class="pill">多条数据</span>；决定发送一条还是两条轮询。</td><td>需要交替发送时选多条数据。</td></tr>
+          <tr><td>发送内容1</td><td>string，HeartBeat{序号}</td><td>单条数据时发送的内容；多条数据时作为轮询的第一条。</td><td>填对端约定的心跳报文。</td></tr>
+          <tr><td>发送内容2</td><td>string</td><td>多条数据时的第二条轮询内容；仅在心跳类型为多条数据时显示。</td><td>与发送内容1 一起构成交替序列。</td></tr>
+          <tr><td>16进制发送</td><td>bool，false</td><td>开启后把发送内容按 HEX 解析为字节再发出；关闭时按 UTF8 文本发送。</td><td>对端要求字节报文时开启。</td></tr>
+          <tr><td>时间间隔(ms)</td><td>int，1000</td><td>两次发送之间的间隔；setter 强制最小 100ms。</td><td>按对端心跳超时要求填写，过小会增加通信负载。</td></tr>
+          <tr><td>启用</td><td>bool，false</td><td>开启即启动定时循环，关闭即停止；不参与项目序列化。</td><td>配置完成后再开启。</td></tr>
+          <tr><td>运行状态</td><td>bool，只读</td><td>反映定时循环是否正在执行；不参与项目序列化，跨线程通知界面。</td><td>用于确认心跳是否已真正运行。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>心跳类型与发送内容</h2><p>单条直发 · 多条轮询</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>类型</th><th>参与内容</th><th>发送行为</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>单条数据</td><td>发送内容1</td><td>每隔一个时间间隔，把发送内容1 发给绑定设备。</td><td>只需设置发送内容1。</td></tr>
+          <tr><td>多条数据</td><td>发送内容1 + 发送内容2</td><td>每轮取其中一条，两条交替轮询（内部索引对 2 取余）。</td><td>发送内容2 仅在多条数据时显示，需一并设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>切换重置：</b>修改心跳类型会把轮询索引清零，下一次发送从发送内容1 开始；多条数据时按“内容1 → 内容2 → 内容1 …”循环。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>设备绑定与占用规则</h2><p>一台设备只归一条心跳</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>规则</th><th>源码依据</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>排除已占用设备</td><td>GetAvailableDevices</td><td>下拉候选会剔除已被其它心跳配置绑定的设备，避免两条心跳同时写同一设备。</td></tr>
+          <tr><td>按 ID 判定占用</td><td>SelectedDeviceKey.ID</td><td>占用判定用设备 ID 而非对象引用，下拉项重建后仍能正确匹配。</td></tr>
+          <tr><td>PLC 地址可选</td><td>NameKey（ID / Name）</td><td>PLC 的每个寄存器地址都可作为独立设备项被选择并单独占用。</td></tr>
+          <tr><td>发送时按 ID 取设备</td><td>SendHeartbeatAsync</td><td>定时发送时从通信设备全集按 ID 找到设备，再调用其 SendData。</td></tr>
+          <tr><td>设备被移除时跳过</td><td>device == null</td><td>找不到对应设备时本轮直接返回，不发送、不中断循环。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>时间间隔与启停</h2><p>Start / Stop · 定时循环</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>时间间隔(ms)</td><td>int，1000</td><td>相邻两次发送之间的等待时间；setter 把小于 100 的值回写为 100。</td><td>按对端心跳超时要求填写。</td></tr>
+          <tr><td>启用 → Start()</td><td>bool，false</td><td>置 true 时先 Stop 清理旧循环，再建 CancellationTokenSource 并在后台任务中循环发送。</td><td>配置完成后再开启。</td></tr>
+          <tr><td>关闭 → Stop()</td><td>bool</td><td>置 false 时取消令牌、释放并置空，循环在下次检查时退出，运行状态置 false。</td><td>需要暂停心跳时关闭。</td></tr>
+          <tr><td>循环结构</td><td>Task.Run + Delay</td><td>每轮“发送 → 等待间隔 → 再发送”，取消等待时捕获取消异常并退出。</td><td>无需手工干预，启用后自动运行。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>默认值：</b>新增即带 1000ms 间隔；若填入小于 100 的值，界面会显示被回写后的 100，而非原输入值。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>16进制发送</h2><p>UseHex · 文本与字节两种形态</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>模式</th><th>转换方式</th><th>说明</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>关闭（默认）</td><td>UTF8 取字节</td><td>把发送内容按 UTF8 编码为字节，适合可读文本心跳。</td><td>对端按文本解析时保持关闭。</td></tr>
+          <tr><td>开启</td><td>GetHexBytes 解析</td><td>把发送内容当作 HEX 字符串解析为字节，适合二进制报文。</td><td>对端按字节解析时开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>HEX 解析规则：</b>跳过空白、短横线 <span class="pill">-</span>、逗号 <span class="pill">,</span> 以及 <span class="soft">0x / 0X</span> 前缀；出现非十六进制字符或长度非偶数时报错且不发送本轮。开启后请确认发送内容是合法 HEX 文本。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>发送流程与异常处理</h2><p>一轮心跳的完整路径</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>步骤</th><th>源码动作</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 校验令牌</td><td>token.IsCancellationRequested</td><td>循环已被取消则直接返回，不再发送。</td></tr>
+          <tr><td>2 · 找设备</td><td>GetAllDevices().FirstOrDefault(ID)</td><td>按选中设备的 ID 找通信设备；找不到则本轮跳过。</td></tr>
+          <tr><td>3 · 取内容</td><td>单条取 Content1，多条按索引交替</td><td>多条数据时内部索引自增并对 2 取余。</td></tr>
+          <tr><td>4 · 转字节</td><td>UseHex ? GetHexBytes : UTF8.GetBytes</td><td>按 16 进制发送开关决定编码方式。</td></tr>
+          <tr><td>5 · 发出</td><td>device.SendData(bytes)</td><td>把字节发给绑定设备。</td></tr>
+          <tr><td>6 · 等待</td><td>Task.Delay(Interval)</td><td>等待下一个间隔，期间收到取消则退出循环。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>异常处理：</b>HEX 格式错误（FormatException / ArgumentException）会通过消息条提示“心跳内容格式错误”，但<b>不中断</b>定时循环，下一轮继续尝试；其它异常写入日志。因此内容配置错误时应观察提示并及时修正。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>表格列与界面操作</h2><p>HeartbeatCommunicationPresenter.xaml</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>列</th><th>对应字段</th><th>是否可编辑</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>序号</td><td>集合顺序</td><td>只读</td><td>按配置在列表中的位置显示。</td></tr>
+          <tr><td>设备</td><td>SelectedDeviceKey</td><td>可下拉</td><td>从可用设备中选择，显示“编号 设备名”。</td></tr>
+          <tr><td>心跳类型</td><td>HeartbeatType</td><td>可下拉</td><td>切换后决定发送内容2 是否显示。</td></tr>
+          <tr><td>发送内容</td><td>Content1 / Content2</td><td>可编辑</td><td>多条数据时展示两条内容。</td></tr>
+          <tr><td>时间间隔(ms)</td><td>Interval</td><td>可编辑</td><td>下限 100ms。</td></tr>
+          <tr><td>启用/关闭</td><td>UseEnable</td><td>可开关</td><td>控制定时循环的启停。</td></tr>
+          <tr><td>操作</td><td>EditCommand / DeleteCommand</td><td>按钮</td><td>行内补设更多配置或删除该条。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>行内与表单的分工：</b>表格直接改设备、类型、内容与间隔；心跳名称、发送内容2 与 16 进制发送等在编辑表单中补设。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">10</span><h2>状态与持久化</h2><p>哪些字段会保存到项目</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>是否序列化</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>心跳名称 / 设备 / 类型 / 内容 / 间隔 / 16进制发送</td><td>是</td><td>配置类字段随项目保存，重开项目后恢复。</td></tr>
+          <tr><td>启用（UseEnable）</td><td>否（JsonIgnore）</td><td>不保存运行状态，重开项目后默认为关闭，需重新启用。</td></tr>
+          <tr><td>运行状态（IsRunning）</td><td>否（JsonIgnore）</td><td>仅反映当前循环是否执行，跨线程通知界面更新。</td></tr>
+          <tr><td>设备下拉数据源（DeviceKeys / SelectedDeviceId）</td><td>否（JsonIgnore）</td><td>运行时从通信设备列表计算，不写入项目文件。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">11</span><h2>推荐配置顺序</h2><p>按依赖自上而下</p></div>
+    <ol class="steps">
+      <li>在设备管理中建好通信设备并启动；若为 PLC，先设好寄存器地址。</li>
+      <li>通信管理 → 心跳管理 → 新增，得到一条默认心跳配置。</li>
+      <li>在“设备”列选择接收心跳的设备（已被其它心跳占用的设备不可选）。</li>
+      <li>选择心跳类型：单条只填发送内容1，多条还需在编辑表单补设发送内容2。</li>
+      <li>按对端报文格式填写发送内容；需要字节报文时在编辑表单开启“16进制发送”。</li>
+      <li>设置时间间隔，注意下限 100ms，默认 1000ms。</li>
+      <li>确认“运行状态”为正在执行，观察对端能否按预期收到心跳。</li>
+    </ol>
+    <div class="note"><b>返回：</b><a href="GUID-678E97A4-FFD7-4E2A-A5FA-21CD93AB48BD.html" style="color:var(--teal);font-weight:700">通信管理 · 分类总览</a></div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

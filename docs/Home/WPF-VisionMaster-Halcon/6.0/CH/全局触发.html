@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全局触发 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 方案搭建-全局与局部逻辑配置 · 源码对照</div>
+    <h1>全局触发 <span>说明</span></h1>
+    <p class="lead">按源码整理全局触发的事件触发与字符串触发、触发命令类型、参数绑定、匹配模式、执行命令与界面结构；对应旧帮助“全局触发”页。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>TriggerCommunicationPresenter.xaml.cs</span></div>
+    <div class="meta"><b>触发来源</b><span>接收事件匹配 / 设备上传字符串</span></div>
+    <div class="meta"><b>命令类型</b><span>执行流程 / 执行模块 / 切换方案 / 执行模块动作</span></div>
+    <div class="meta"><b>结果</b><span>启动流程 / 切换方案 / 写入全局变量</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>说明：</b>“全局触发”是旧帮助中的功能页，源码对应 <span class="soft">TriggerCommunicationPresenter</span>（功能页显示名“触发事件”，通信管理 Order=4），界面含“事件触发 / 字符串触发”两个页签。源码注释明确写有“触发命令类型：与帮助文档全局触发的四种命令保持一致”，故旧帮助“全局触发”与本页为<b>同一功能</b>；此前整理的“触发配置”页亦为同一源码功能页，仅入口与命名不同。“触发配置”同时是字符串触发中选择目标流程的字段显示名。源码注释还指出：<span class="soft">执行模块 / 执行模块动作</span> 目前复用所属流程的启动入口，模块级细粒度执行待节点动作接口完善后接入。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>两类触发 + 统一命令执行</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>TriggerCommunicationPresenter</td><td>触发配置页，管理两类触发数据、维护两个过滤集合并分发执行；在通信管理中 Order=4。</td></tr>
+          <tr><td>触发集合</td><td>ObservableCollection&lt;ICommunicationTriggerData&gt;</td><td>持久化保存的全部触发配置。</td></tr>
+          <tr><td>过滤集合</td><td>EventTriggerDatas / StringTriggerDatas</td><td>运行时按类型拆分供两个页签显示；反序列化后按数量校验并重建。</td></tr>
+          <tr><td>事件触发</td><td>EventTriggerCommunicationTriggerData</td><td>订阅接收事件的匹配成功事件，支持参数绑定后再执行命令。</td></tr>
+          <tr><td>字符串触发</td><td>StringTriggerCommunicationTriggerData</td><td>订阅设备上传数据，按匹配模式判断后执行命令。</td></tr>
+          <tr><td>参数绑定</td><td>TriggerParameterBinding</td><td>把来源值按目标类型转换成流程运行参数/输入参数（全局变量）的值。</td></tr>
+          <tr><td>命令执行</td><td>TriggerCommandExecutor</td><td>按触发命令类型分派到启动流程、启动模块或切换方案。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>事件触发</h2><p>EventTriggerCommunicationTriggerData · 接收事件驱动</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>触发事件</td><td>ICommunicationReceiveData</td><td>选择接收事件；订阅其 ReceiveDataMatchedSuccess，匹配成功即触发。切换时先退订旧事件。</td><td>先在接收事件里建好事件再选。</td></tr>
+          <tr><td>触发命令类型</td><td>枚举，执行流程</td><td><span class="pill">执行流程</span><span class="pill">执行模块</span><span class="pill">切换方案</span><span class="pill">执行模块动作</span>。</td><td>按要执行的动作选择。</td></tr>
+          <tr><td>全流程</td><td>表达式键</td><td>执行流程/执行模块时选目标流程；仅对应命令类型时显示。</td><td>从项目流程列表选。</td></tr>
+          <tr><td>触发字符</td><td>表达式键</td><td>可从接收事件输出中订阅触发字符；仅执行流程时显示。</td><td>需要时订阅对应输出。</td></tr>
+          <tr><td>方案路径</td><td>string，json 文件</td><td>切换方案时选择目标方案文件；仅切换方案时显示。</td><td>用文件对话框选 .json。</td></tr>
+          <tr><td>密码</td><td>string</td><td>切换方案时填写；仅切换方案时显示。</td><td>方案有密码时填写。</td></tr>
+          <tr><td>执行模块</td><td>NameKey</td><td>执行模块/模块动作时选具体节点，显示“流程名.节点名”；仅对应命令类型时显示。</td><td>从所有流程的节点中选。</td></tr>
+          <tr><td>触发动作</td><td>枚举</td><td><span class="pill">清空标定点</span><span class="pill">重置变量</span>；仅执行模块动作时显示。</td><td>按需要在下拉中选择。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>显示条件：</b>各字段随“触发命令类型”动态显示——执行流程显示全流程/触发字符，切换方案显示方案路径/密码，执行模块显示执行模块，执行模块动作另显示触发动作。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>字符串触发</h2><p>StringTriggerCommunicationTriggerData · 设备上传驱动</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>通信设备</td><td>ICommunicationDeviceData</td><td>选择通信设备，订阅其 UploadData；切换时先退订旧设备。</td><td>设备需开启“数据上传”。</td></tr>
+          <tr><td>匹配模式</td><td>枚举</td><td><span class="pill">完全匹配</span><span class="pill">部分匹配</span><span class="pill">不匹配</span>。</td><td>按报文判断方式选择。</td></tr>
+          <tr><td>触发字符</td><td>string</td><td>用于匹配的字符；匹配模式为“不匹配”时隐藏。</td><td>填对端发来的触发指令。</td></tr>
+          <tr><td>触发命令类型</td><td>枚举</td><td>与事件触发相同的四种类型。</td><td>按要执行的动作选择。</td></tr>
+          <tr><td>触发配置</td><td>表达式键</td><td>选择要触发的流程（字符串触发中对应“全流程”字段）。</td><td>从项目流程列表选。</td></tr>
+          <tr><td>方案名称</td><td>string</td><td>切换方案时使用的方案名称。</td><td>按项目中的方案名填写。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>前置条件：</b>字符串触发依赖通信设备开启“数据上传”，设备收到数据后触发 UploadData 事件；未开启时不会有任何触发。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>匹配模式</h2><p>StringMatchMode · 字符串命中规则</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>模式</th><th>判断规则</th><th>触发条件</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>完全匹配</td><td>Ordinal 精确比较</td><td>收到的字符串与“触发字符”完全一致才触发。</td><td>对端发送固定指令时用。</td></tr>
+          <tr><td>部分匹配</td><td>IndexOf 包含判断</td><td>收到的字符串包含“触发字符”即触发；触发字符为空不会命中。</td><td>指令嵌在报文里时用。</td></tr>
+          <tr><td>不匹配</td><td>恒为真</td><td>收到任意字符串都触发；此时“触发字符”隐藏。</td><td>只关心“有数据到达”时用。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>触发命令类型</h2><p>TriggerType · 四种动作分派</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>类型</th><th>执行动作</th><th>所需配置</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>执行流程</td><td>启动所选流程</td><td>全流程</td><td>调用流程的 StartAsync。</td></tr>
+          <tr><td>执行模块</td><td>启动所选模块所在流程</td><td>全流程 + 执行模块</td><td>源码注释：目前复用流程启动入口，未做模块级细粒度执行。</td></tr>
+          <tr><td>切换方案</td><td>切换当前项目方案</td><td>方案路径 + 密码（事件触发）；方案名称（字符串触发）</td><td>按名称在项目集合中查找并切换，忽略大小写。</td></tr>
+          <tr><td>执行模块动作</td><td>启动所选模块所在流程</td><td>全流程 + 执行模块 + 触发动作</td><td>与执行模块同样复用流程启动入口；触发动作仅作配置保留。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>实现现状：</b><span class="soft">执行模块</span> 与 <span class="soft">执行模块动作</span> 在源码中均落到流程启动（若选中节点与流程支持 Flowable 接口则启动该节点），模块级动作尚未按“清空标定点 / 重置变量”分别执行，不要期待这两个选项会带来不同的运行效果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>参数绑定</h2><p>TriggerParameterBinding · 触发前写入全局变量</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>来源类型</td><td>枚举，目标输出</td><td><span class="pill">目标输出</span>（接收事件解析输出）<span class="pill">设置输入</span>（项目表达式/全局变量）<span class="pill">固定值</span>。</td><td>新增目标输出/设置输入时预置对应类型。</td></tr>
+          <tr><td>来源参数</td><td>表达式键</td><td>按来源类型从接收事件输出或项目表达式中选择。</td><td>目标输出取事件输出，设置输入取全局变量。</td></tr>
+          <tr><td>固定值</td><td>string</td><td>来源类型为固定值时填写的字面值。</td><td>需要写死值时使用。</td></tr>
+          <tr><td>目标参数</td><td>表达式键</td><td>项目中的变量（全局变量），即要被写入的目标。</td><td>按目标数据类型自动转换后赋值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>两类绑定：</b>“目标输出（解析值 → 流程运行参数）”与“设置输入（配置值 → 流程输入参数）”都通过同一套绑定项实现，触发执行前先按目标参数的数据类型把来源值转换（字符串/枚举/数值）再写入。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>触发执行流程</h2><p>从命中到动作</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>步骤</th><th>源码动作</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 命中</td><td>ReceiveDataMatchedSuccess / UploadData</td><td>接收事件匹配成功，或设备上传字符串命中匹配模式。</td></tr>
+          <tr><td>2 · 绑定赋值</td><td>ApplyParameterBindings()</td><td>事件触发专用：把来源值按类型写入全局变量。</td></tr>
+          <tr><td>3 · 分派</td><td>TriggerCommandExecutor.Execute()</td><td>按触发命令类型选择启动流程、启动模块或切换方案。</td></tr>
+          <tr><td>4 · 完成</td><td>StartAsync / SwitchProject</td><td>流程异步启动或当前方案切换；字符串触发不执行参数绑定。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>差异：</b>只有“事件触发”会在执行前做参数绑定；“字符串触发”直接按命令类型执行，不写入全局变量。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>事件管理操作</h2><p>全局触发项的增删与选中</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>新增（事件触发）</td><td>AddDeviceCommand</td><td>新建事件触发，默认名“事件触发{序号}”、命令类型为执行流程，并选中。</td></tr>
+          <tr><td>新增字符串触发</td><td>AddStringTriggerCommand</td><td>新建字符串触发，默认名“字符串触发{序号}”、命令类型为执行流程，并选中。</td></tr>
+          <tr><td>删除</td><td>DeleteDeviceCommand</td><td>二次确认后 Dispose 并移除；若删的是选中项，选中回退到第一条。</td></tr>
+          <tr><td>清空</td><td>ClearCommand</td><td>二次确认后逐个 Dispose 并清空；集合为空时不可用。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>解除对接收事件/设备的订阅，清理两个过滤集合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>界面结构</h2><p>TriggerCommunicationPresenter.xaml</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>页签 / 区域</th><th>内容</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>事件触发</td><td>列表列：序号 / 触发事件 / 触发命令类型 / 触发配置 / 操作</td><td>每条事件触发一行，可展开编辑参数绑定。</td></tr>
+          <tr><td>参数绑定（目标输出 / 设置输入）</td><td>目标输出与设置输入两个子区</td><td>分别管理“解析值 → 流程运行参数”与“配置值 → 流程输入参数”。</td></tr>
+          <tr><td>字符串触发</td><td>列表列：序号 / 通信设备 / 匹配模式 / 触发字符 / 触发命令类型 / 触发配置 / 操作</td><td>每条字符串触发一行。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>集合同步：</b>两个页签列表来自运行时按类型拆分的过滤集合；若反序列化后数量不一致会按持久化集合重建，并为绑定项恢复 Owner 以保证下拉可用。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">10</span><h2>推荐配置顺序</h2><p>按依赖自上而下</p></div>
+    <ol class="steps">
+      <li>先建好要被触发的流程与方案，确认能手动启动。</li>
+      <li>根据触发来源选择页签：来自接收事件用“事件触发”，来自设备上传字符串用“字符串触发”。</li>
+      <li>事件触发：选择接收事件（该事件需已配置解析）；字符串触发：选择通信设备并开启其“数据上传”。</li>
+      <li>字符串触发设置匹配模式与触发字符；事件触发无需匹配模式。</li>
+      <li>选择触发命令类型，并按类型填好全流程 / 方案路径 / 执行模块 / 触发动作。</li>
+      <li>事件触发如需传值，在参数绑定中新增目标输出或设置输入，配好来源与目标全局变量。</li>
+      <li>触发一次来源动作（事件匹配或设备上传），观察流程是否启动、变量是否写入。</li>
+    </ol>
+    <div class="note"><b>返回：</b><a href="GUID-A288E79D-2683-48F7-80A6-539C3541A79D.html" style="color:var(--teal);font-weight:700">方案搭建-全局与局部逻辑配置 · 分类总览</a></div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

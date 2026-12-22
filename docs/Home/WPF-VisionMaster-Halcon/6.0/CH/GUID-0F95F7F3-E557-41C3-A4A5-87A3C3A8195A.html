@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案搭建-模块配置 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 34px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 760px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flow { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); overflow-x: auto; }
+  .flow svg { display: block; width: 100%; min-width: 720px; height: auto; }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 方案搭建 · 基础说明</div>
+    <h1>模块配置 <span>六类通用主题</span></h1>
+    <p class="lead">依据本平台的模块与基类源码，把"模块通用配置、基本参数、运行参数、结果参数、结果显示、绘制 ROI 区域"六类通用主题整合为一页说明，清晰区分"可配置的输入与算法参数"与"只读的输出结果数据"。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>核心对象</b><span>视觉功能模块（NodeData）</span></div>
+    <div class="meta"><b>配置页签</b><span>基本参数 / 运行参数 / 结果显示</span></div>
+    <div class="meta"><b>结果数据</b><span>结果参数（只读输出）</span></div>
+    <div class="meta"><b>源码基类</b><span>HalconNodeDataBase / ROI 基类</span></div>
+  </div>
+
+  <div class="note warn"><b>定位：</b>模块是视觉处理的最小功能单元，通常包含特定算法或运算逻辑，按处理类型分为采集、定位、测量、识别等类别。本平台中每个模块对应一个 <span class="soft">NodeData</span>，参数由 Display / Range / DefaultValue 特性定义，通用行为由基类提供。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>模块通用配置</h2><p>调用规则与三类页签</p></div>
+    <div class="card">
+      <p style="margin:0 0 10px;font-size:14px">单个模块通常无法独立解决视觉问题，多个模块串行或并行连接成流程后才可完成。模块能否相连，取决于前序输出数据与当前可输入数据是否匹配。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>规则</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>前序可连接</td><td>由前序模块输出的结果数据与当前模块可输入数据是否匹配决定。</td></tr>
+            <tr><td>后序可连接</td><td>由当前模块输出的结果数据与后序模块可输入数据是否匹配决定。</td></tr>
+            <tr><td>数据匹配</td><td>结果类型（图像、点集、线、区域、数值等）一致或可转换，才能建立连接并订阅。</td></tr>
+            <tr><td>查看方式</td><td>各模块说明中的"前后序模块"与"模块结果"小节、配置窗口的基本参数页签。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="flow" style="margin-top:14px">
+      <svg viewBox="0 0 1200 145" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="模块配置三类页签示意">
+        <defs>
+          <linearGradient id="mg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#101c2c"/><stop offset="1" stop-color="#0f766e"/>
+          </linearGradient>
+        </defs>
+        <g font-family="Microsoft YaHei, PingFang SC, sans-serif" text-anchor="middle">
+          <rect x="20" y="26" width="240" height="76" rx="12" fill="url(#mg)"/>
+          <text x="140" y="52" fill="#8ee6d8" font-size="12" font-weight="700">DOUBLE-CLICK</text>
+          <text x="140" y="78" fill="#ffffff" font-size="18" font-weight="700">模块配置窗口</text>
+          <g font-size="15" font-weight="700">
+            <rect x="330" y="26" width="250" height="76" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="455" y="54" fill="#0f766e">基本参数</text><text x="455" y="80" fill="#5b6b7c" font-size="12" font-weight="400">定义输入数据与 ROI</text>
+            <rect x="620" y="26" width="250" height="76" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>
+            <text x="745" y="54" fill="#ea580c">运行参数</text><text x="745" y="80" fill="#5b6b7c" font-size="12" font-weight="400">设置算法处理参数</text>
+            <rect x="910" y="26" width="250" height="76" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="1035" y="54" fill="#7c3aed">结果显示</text><text x="1035" y="80" fill="#5b6b7c" font-size="12" font-weight="400">结果判断与渲染</text>
+          </g>
+          <text x="600" y="128" fill="#5b6b7c" font-size="13">少量涉及特征模型的模块，另有"特征模板 / 模型配置"页签；"结果参数"是运行后的只读输出，不在配置页签之列。</text>
+        </g>
+      </svg>
+    </div>
+    <div class="card table-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>页签 / 区域</th><th>用途</th><th>源码对应</th></tr></thead>
+        <tbody>
+          <tr><td>基本参数</td><td>定义模块的输入数据，含图像输入与 ROI 区域设置。</td><td>ROI 基类（RotateRect/AreaInput）</td></tr>
+          <tr><td>运行参数</td><td>定义模块运行时如何处理输入数据，各模块参数不同。</td><td>各 NodeData 的 Display/Range 参数</td></tr>
+          <tr><td>特征模板</td><td>创建匹配 / 检测模型，少量模块才有。</td><td>模型配置相关参数组</td></tr>
+          <tr><td>结果显示</td><td>定义结果如何渲染到图像，含结果判断、图像显示、文本显示。</td><td>CheckResultJudgment / 显示配置</td></tr>
+          <tr><td>结果参数</td><td>模块运行后输出的只读数据，供查看、判断与下游订阅。</td><td>[Tab(ResultParameters)] 结果属性</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>输入与 ROI</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>图像输入</td><td>通过输入源订阅前序模块输出的图像，作为本模块输入。</td></tr>
+          <tr><td>ROI 区域</td><td>设置输入图像的检测区域，不同模块支持的形状与数量以实际界面为准。</td></tr>
+          <tr><td>输出掩膜</td><td>设置模块是否输出 ROI 区域的掩膜图像。</td></tr>
+          <tr><td>ROI 类型</td><td>可选图形类型或图像类型；图形类型可自定义并设屏蔽区、位置修正。</td></tr>
+          <tr><td>ROI 创建</td><td>可选绘制或继承；继承支持按区域、按参数两种方式订阅前序模块。</td></tr>
+          <tr><td>屏蔽区创建</td><td>绘制或继承屏蔽区域，运行时不检测屏蔽区。</td></tr>
+          <tr><td>位置修正</td><td>订阅位置修正信息，可选按信息、按点、按坐标；需前序有位置修正模块。</td></tr>
+          <tr><td>图像类型 ROI</td><td>直接订阅前序模块掩膜图像作为 ROI 区域。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>说明：</b>各模块的基本参数项并不完全相同；源码中未启用的继承项（如某些模块不读取 ROI）按实际界面显示为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>运行参数</h2><p>算法参数通用操作</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>类型</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>下拉选择类</td><td>按需选择选项；部分选项会展开附加参数。</td></tr>
+          <tr><td>启用类</td><td>按需开关；开启后可能出现需设置的参数。</td></tr>
+          <tr><td>数值类（自定义）</td><td>直接输入数值。</td></tr>
+          <tr><td>数值类（可订阅）</td><td>默认自定义，可切换为订阅，从模块结果中取值。</td></tr>
+          <tr><td>参数订阅</td><td>点击订阅图标弹出窗口选择数据源；可勾选默认方式。</td></tr>
+          <tr><td>重置</td><td>左下角重置按钮将参数恢复为默认配置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>说明：</b>各模块算法参数差异较大，具体功能见对应模块说明；本章节仅介绍通用设置方式。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>只读输出数据</p></div>
+    <div class="card">
+      <p style="margin:0 0 10px;font-size:14px">结果参数是模块运行后输出的<b>只读数据集合</b>。源码中以 <span class="pill">Tab(ResultParameters)</span><span class="pill">Display(Name)</span> 声明，由 <span class="soft">private set</span> 在运行时计算填充，用户不直接编辑。它是"模块结果"的数据本体，供查看、判断与下游模块订阅。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>数据类型</th><th>典型字段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>计数 / 整型</td><td>识别结果数量、码个数、目标数</td><td>命中的目标或结果条数。</td></tr>
+            <tr><td>数值 / 浮点</td><td>得分、置信度、PPM、测量值</td><td>质量评分与量化测量结果。</td></tr>
+            <tr><td>文本 / 字符串</td><td>字符信息、编码信息、状态描述</td><td>识别出的文本或码内容。</td></tr>
+            <tr><td>数组 / 候选</td><td>第一字符、第二字符、候选列表</td><td>按得分排序的多个候选值。</td></tr>
+            <tr><td>几何 / 形状</td><td>中心 X/Y、宽、高、角度、矩形框</td><td>目标位置与外接形状，供显示与定位。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="flow" style="margin-top:14px">
+      <svg viewBox="0 0 1200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="结果参数的三类去向">
+        <defs>
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#0f766e"/>
+          </linearGradient>
+          <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+        <g font-family="Microsoft YaHei, PingFang SC, sans-serif" text-anchor="middle">
+          <rect x="20" y="34" width="250" height="80" rx="12" fill="url(#rg)"/>
+          <text x="145" y="62" fill="#ede9fe" font-size="12" font-weight="700">MODULE OUTPUT</text>
+          <text x="145" y="90" fill="#ffffff" font-size="18" font-weight="700">结果参数（数据）</text>
+          <g stroke="#94a3b8" stroke-width="1.6" marker-end="url(#ar)" fill="none">
+            <path d="M270,74 C330,74 340,40 405,40"/>
+            <path d="M270,74 L405,74"/>
+            <path d="M270,74 C330,74 340,108 405,108"/>
+          </g>
+          <g font-size="14" font-weight="700">
+            <rect x="410" y="10" width="230" height="60" rx="11" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>
+            <text x="525" y="36" fill="#ea580c">结果判断</text><text x="525" y="58" fill="#5b6b7c" font-size="11" font-weight="400">OK / NG 条件取值</text>
+            <rect x="700" y="44" width="230" height="60" rx="11" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="815" y="70" fill="#7c3aed">图像 / 文本显示</text><text x="815" y="92" fill="#5b6b7c" font-size="11" font-weight="400">渲染到输出图像</text>
+            <rect x="950" y="78" width="230" height="60" rx="11" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="1065" y="104" fill="#0f766e">下游模块订阅</text><text x="1065" y="126" fill="#5b6b7c" font-size="11" font-weight="400">作为后序输入数据</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="card table-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>使用方式</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>结果面板查看</td><td>运行后在模块的"结果参数"区域查看本次输出的各项数据。</td></tr>
+          <tr><td>结果判断</td><td>结果显示页签中的 OK/NG 条件，取值来自结果参数。</td></tr>
+          <tr><td>图像与文本渲染</td><td>把位置、框、文本等结果项叠加显示到输出图像。</td></tr>
+          <tr><td>下游订阅</td><td>后序模块的运行参数 / 基本参数通过订阅图标引用本模块结果。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>与"结果显示"的区别：</b>结果参数是<b>数据本身</b>（输出了什么值），结果显示是<b>配置</b>（是否把值画到图像、如何判 OK/NG）。前者只读、由算法填充；后者可配置、由用户设置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果显示</h2><p>判断与渲染</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>类别</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>结果判断</td><td>设置 OK/NG 标准；多个条件全部满足为 OK，否则 NG。条件取值来自结果参数。</td></tr>
+          <tr><td>图像显示</td><td>设置输出图像显示哪些信息及颜色、透明度、粗细。</td></tr>
+          <tr><td>文本显示</td><td>叠加文本：内容、OK/NG 颜色、字号、透明度、位置 X/Y。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>文本位置：</b>位置 X/Y 对应文字左上角在图像中的坐标，可从前序或当前模块的模块结果（结果参数）中订阅。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>绘制 ROI 区域</h2><p>形状与操作</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>ROI 形状</th><th>绘制方式</th></tr></thead>
+        <tbody>
+          <tr><td>全屏</td><td>以输入源订阅的整幅图像为检测区域（默认）。</td></tr>
+          <tr><td>矩形 / 圆 / 扇形</td><td>拖拽或选点绘制，可调位置、大小、角度、内外径等。</td></tr>
+          <tr><td>多边形</td><td>逐点单击、终点双击闭合，可调交点改变形状。</td></tr>
+          <tr><td>阵列圆</td><td>拖拽绘制四边形，可调横纵圆个数、中心、宽高、角度、内外径。</td></tr>
+          <tr><td>直线 / 圆 / 圆弧卡尺</td><td>按卡尺方式绘制，可调卡尺数量、宽高、方向、圆弧范围。</td></tr>
+          <tr><td>双矩形 / 四矩形</td><td>自动绘制，各矩形可分别调整位置、宽高、角度。</td></tr>
+          <tr><td>点 / 线 / 坐标系</td><td>选点或两点绘制，可调整位置、角度及起终点坐标。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <p style="margin:0;font-size:14px"><b>屏蔽与掩膜：</b>图形类型 ROI 可绘制屏蔽区域（类多边形操作）；模型配置选择图像后需创建掩膜区域，掩膜形状含扇形、扇圆形、矩形、多边形、轨迹，并支持屏蔽与锁定/解锁。选中 ROI 可右键删除或复制（模块支持多个 ROI 时）。</p>
+    </div>
+    <div class="note warn"><b>前置条件：</b>绘制 ROI 前，需确保流程已至少执行一次，且图像输入的输入源已配置，否则预览窗口无图像可供绘制。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>配置流程建议</h2><p>快速上手</p></div>
+    <ol class="steps">
+      <li><b>先接输入：</b>配置基本参数的输入源，执行一次流程载入图像。</li>
+      <li><b>再画 ROI：</b>在预览窗口绘制检测区域，按需加屏蔽区与位置修正。</li>
+      <li><b>调运行参数：</b>设置算法关键参数，其余保持默认，逐步逼近检测效果。</li>
+      <li><b>看结果参数：</b>运行后核对输出的数据字段，确认个数、坐标、得分等是否符合预期。</li>
+      <li><b>设结果显示：</b>配置 OK/NG 判断条件与图像、文本叠加显示。</li>
+      <li><b>验证与复用：</b>试运行查看结果，必要时复制参数到同类型模块快速复用。</li>
+    </ol>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

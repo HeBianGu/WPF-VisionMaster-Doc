@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Blob分析 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 定位</div>
+    <h1>Blob分析 <span>完整指南</span></h1>
+    <p class="lead">在 ROI 内把灰度图像变成连通区域，再按面积、形状与纹理特征筛选输出。上篇讲现场怎么调，下篇按 Tab 与分组逐项拆参数。</p>
+    <div class="hero-tags">
+      <span>分类：定位</span>
+      <span>输入：byte 灰度 / RGB 图像</span>
+      <span>输出：Blob 特征 / 轮廓 / 二值图</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>阈值分割 → 填孔连通 → 特征筛选 → 排序截断</span></div>
+    <div class="meta"><b>输入底线</b><span>byte 灰度或 RGB；RGB 先转灰度；检测域必须非空</span></div>
+    <div class="meta"><b>核心产出</b><span>Blob个数、总面积、特征集合、轮廓与可选结果图像</span></div>
+    <div class="meta"><b>典型场景</b><span>缺陷/颗粒计数、区域筛选、形状判别与下游对位</span></div>
+  </div>
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+<section class="section"><div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景，再决定要不要上这个模块</p></div>    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>目标是亮于或暗于背景的连通区域，灰度阈值能把前景分开。</li>
+          <li>需要按面积、周长、圆形度、矩形度、轴比、长宽或质心偏移筛选。</li>
+          <li>要拿到每个区域的外接框、中心、轮廓，给下游对位或判定。</li>
+          <li>需要看二值图、Blob 图或直方图，回查分割是否稳定。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>目标与背景灰度重叠，靠阈值分不开——先做匹配、差分或归一化。</li>
+          <li>前景粘连，填孔与连通后仍无法分离——先考虑形态学或分割模型。</li>
+          <li>需要亚像素边缘轮廓或高精度尺寸——本模块基于区域像素，轮廓非亚像素。</li>
+          <li>输入不是 byte 灰度 / RGB，或 ROI 内没有有效像素——直接返回失败。</li>
+        </ul>
+      </div>
+    </div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>演示节点：全局相机 → 轮廓匹配 → 位置修正 → Blob分析 → 单点对位</p></div>    <div class="flowchart"><svg viewBox="0 0 1160 250" role="img" aria-label="Blob分析工程流程：全局相机、轮廓匹配、位置修正、Blob分析、单点对位">
+      <defs>
+        <marker id="arrow-blob-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#5eead4"/></marker>
+        <marker id="arrow-blob-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#2dd4bf"/></marker>
+        <marker id="arrow-blob-warn" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#fb923c"/></marker>
+      </defs>
+      <rect x="20" y="62" width="170" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="105" y="90" fill="#fff" font-size="15" text-anchor="middle">全局相机</text>
+      <text x="105" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">采集图像</text>
+      <rect x="248" y="62" width="170" height="72" rx="12" fill="#134e4a" stroke="#5eead4"/>
+      <text x="333" y="90" fill="#fff" font-size="15" text-anchor="middle">轮廓匹配</text>
+      <text x="333" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">给位姿</text>
+      <rect x="476" y="62" width="170" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="561" y="90" fill="#fff" font-size="15" text-anchor="middle">位置修正</text>
+      <text x="561" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">ROI 跟随来料</text>
+      <rect x="704" y="62" width="170" height="72" rx="12" fill="#134e4a" stroke="#5eead4"/>
+      <text x="789" y="90" fill="#fff" font-size="15" text-anchor="middle">Blob分析</text>
+      <text x="789" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">区域 + 特征</text>
+      <rect x="932" y="62" width="190" height="72" rx="12" fill="#4c1d95" stroke="#c4b5fd"/>
+      <text x="1027" y="90" fill="#fff" font-size="15" text-anchor="middle">单点对位</text>
+      <text x="1027" y="112" fill="#ddd6fe" font-size="11" text-anchor="middle">用外接矩形中心</text>
+      <line x1="190" y1="98" x2="242" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+      <line x1="418" y1="98" x2="470" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+      <line x1="646" y1="98" x2="698" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+      <line x1="874" y1="98" x2="926" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+      <rect x="272" y="178" width="210" height="54" rx="10" fill="#0d1624" stroke="#2dd4bf" stroke-dasharray="5 4"/>
+      <text x="377" y="199" fill="#8ee6d8" font-size="11" text-anchor="middle">匹配框中心 + 角度 + 尺度</text>
+      <text x="377" y="217" fill="#8ee6d8" font-size="11" text-anchor="middle">供位置修正作运行位姿</text>
+      <line x1="333" y1="138" x2="360" y2="174" stroke="#2dd4bf" stroke-dasharray="5 4" marker-end="url(#arrow-blob-note)"/>
+      <rect x="660" y="178" width="300" height="54" rx="10" fill="#0d1624" stroke="#fb923c" stroke-dasharray="5 4"/>
+      <text x="810" y="199" fill="#fed7aa" font-size="11" text-anchor="middle">节点内（非独立节点）：ROI / 屏蔽区 / 阈值分割</text>
+      <text x="810" y="217" fill="#fed7aa" font-size="11" text-anchor="middle">填孔 / 连通 / 特征筛选 / 排序 / 结果判断</text>
+      <line x1="789" y1="138" x2="800" y2="174" stroke="#fb923c" stroke-dasharray="5 4" marker-end="url(#arrow-blob-warn)"/>
+      <rect x="20" y="178" width="190" height="54" rx="10" fill="#0d1624" stroke="#94a3b8" stroke-dasharray="5 4"/>
+      <text x="115" y="199" fill="#cbd5e1" font-size="11" text-anchor="middle">静态图可替代：读取图像文件</text>
+      <text x="115" y="217" fill="#cbd5e1" font-size="11" text-anchor="middle">来料稳定时跳过位姿链</text>
+      <line x1="105" y1="138" x2="110" y2="174" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    </svg></div>
+    <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 可替换说明；轮廓匹配是位置修正的位姿来源。</div>
+    <div class="alt-flow"><b>成立条件：</b>来料位置漂移时走完整链路；来料稳定可不用「轮廓匹配 → 位置修正」，直接「全局相机 → Blob分析 → 单点对位」。静态图用「读取图像文件」替代「全局相机」。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从阈值到一组可订阅的 Blob 结果，五步走完</p></div>    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>定检测域</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>阈值分割</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>填孔 + 连通</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>筛选 + 排序</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>判断 + 输出</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>定检测域：</b>用 ROI 与屏蔽区限定有效区域，只统计域内直方图；RGB 图像先转灰度。</li>
+        <li><b>阈值分割：</b>按阈值方式生成前景支撑区域：单阈值、双阈值、自动 Otsu、固定软阈值或相对软阈值；软阈值权重参与面积与质心。</li>
+        <li><b>填孔 + 连通：</b>按填充面积阈值填孔，与检测域相交后做 4/8 连通；域边缘 3×3 腐蚀带用于超界剔除。</li>
+        <li><b>筛选 + 排序：</b>所有启用的特征筛选取交集，按排序特征与方式排序，截断到查找个数；前 N 个计算最大内接矩形。</li>
+        <li><b>判断 + 输出：</b>写出 Blob 个数、总面积、特征集合、轮廓与可选图像；任一判断不通过或 Blob 个数为 0 时返回 NG，但结果保留。</li>
+      </ol>
+    <div class="diagram"><svg viewBox="0 0 900 250" role="img" aria-label="Blob分析收敛示意：检测域、阈值支撑区域、填孔连通、特征筛选与排序截断">
+      <defs><pattern id="blob-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0 L0 0 0 30" fill="none" stroke="#1e293b" stroke-width="1"/></pattern></defs>
+      <rect x="0" y="0" width="900" height="250" fill="url(#blob-grid)"/>
+      <rect x="40" y="40" width="180" height="170" rx="8" fill="#111f31" stroke="#5eead4"/>
+      <text x="130" y="66" fill="#8ee6d8" font-size="12" text-anchor="middle">检测域</text>
+      <circle cx="100" cy="120" r="26" fill="#134e4a" stroke="#5eead4"/>
+      <circle cx="165" cy="155" r="34" fill="#134e4a" stroke="#5eead4"/>
+      <text x="130" y="220" fill="#94a3b8" font-size="11" text-anchor="middle">ROI ∩ 掩膜 − 屏蔽区</text>
+      <rect x="260" y="40" width="180" height="170" rx="8" fill="#111f31" stroke="#c4b5fd"/>
+      <text x="350" y="66" fill="#ddd6fe" font-size="12" text-anchor="middle">阈值支撑区域</text>
+      <circle cx="315" cy="120" r="26" fill="#4c1d95" stroke="#c4b5fd"/>
+      <circle cx="385" cy="155" r="34" fill="#4c1d95" stroke="#c4b5fd"/>
+      <text x="350" y="220" fill="#94a3b8" font-size="11" text-anchor="middle">0/255 或软权重 &gt; 0</text>
+      <rect x="480" y="40" width="180" height="170" rx="8" fill="#111f31" stroke="#fb923c"/>
+      <text x="570" y="66" fill="#fed7aa" font-size="12" text-anchor="middle">填孔 + 连通</text>
+      <circle cx="535" cy="120" r="26" fill="#7c2d12" stroke="#fb923c"/>
+      <circle cx="605" cy="155" r="34" fill="#7c2d12" stroke="#fb923c"/>
+      <text x="570" y="220" fill="#94a3b8" font-size="11" text-anchor="middle">4/8 连通 → 候选 Blob</text>
+      <rect x="700" y="40" width="160" height="170" rx="8" fill="#111f31" stroke="#5eead4"/>
+      <text x="780" y="66" fill="#8ee6d8" font-size="12" text-anchor="middle">筛选 + 排序</text>
+      <circle cx="780" cy="125" r="30" fill="#134e4a" stroke="#5eead4" stroke-width="3"/>
+      <text x="780" y="220" fill="#94a3b8" font-size="11" text-anchor="middle">取前 N 个输出</text>
+      <path d="M220 125 L255 125" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+      <path d="M440 125 L475 125" stroke="#c4b5fd" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+      <path d="M660 125 L695 125" stroke="#fb923c" stroke-width="2" marker-end="url(#arrow-blob-main)"/>
+    </svg></div>
+    <div class="caption">从检测域到最终输出：先定“看哪里”，再定“哪些像素算前景”，最后按特征留下目标区域。</div>    </div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先定分割，再定筛选，最后定输出</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>阈值方式</td><td>枚举，默认“单阈值”</td><td>决定前景怎么从灰度里分出来：<span class="pill">不进行二值化</span><span class="pill">单阈值</span><span class="pill">双阈值</span><span class="pill">自动阈值</span><span class="pill">软阈值（固定）</span><span class="pill">软阈值（相对）</span>。</td><td>先试自动阈值；已有 0/255 图选“不进行二值化”。</td></tr><tr><td>低阈值</td><td>int，默认 128（0~255）</td><td>单阈值下限；双阈值与固定软阈值的区间下限。</td><td>先按直方图谷底设；固定软阈值要求低 ≤ 高。</td></tr><tr><td>高阈值</td><td>int，默认 255（0~255）</td><td>双阈值与固定软阈值的区间上限。</td><td>软阈值区间太窄会把边缘抹掉。</td></tr><tr><td>软阈值柔和度</td><td>int，默认 10（0~255）</td><td>固定/相对软阈值的权重阶梯数；0 表示用区间中点做硬阈值。</td><td><span class="cond">软阈值（固定/相对）时显示</span>；亮暗过渡平缓时加大。</td></tr><tr><td>低尾部比例(%)</td><td>double，默认 1（0~100）</td><td>相对软阈值低灰度端截断比例，两端比例之和须小于 100%。</td><td><span class="cond">软阈值（相对）时显示</span>；有少量极暗噪点时加大。</td></tr><tr><td>高尾部比例(%)</td><td>double，默认 1（0~100）</td><td>相对软阈值高灰度端截断比例。</td><td><span class="cond">软阈值（相对）时显示</span>；有少量极亮噪点时加大。</td></tr><tr><td>低阈值比例(%)</td><td>double，默认 25（0~100）</td><td>在分位区间 [A,B] 内生成软阈值下限：A+(B-A)×该比例。</td><td><span class="cond">软阈值（相对）时显示</span>；一般 25 起步。</td></tr><tr><td>高阈值比例(%)</td><td>double，默认 75（0~100）</td><td>在分位区间 [A,B] 内生成软阈值上限；不得小于低阈值比例。</td><td><span class="cond">软阈值（相对）时显示</span>；一般 75 起步。</td></tr><tr><td>极性</td><td>枚举，默认“亮于背景”</td><td><span class="pill">亮于背景</span><span class="pill">暗于背景</span>；决定哪一侧算前景。</td><td><span class="cond">单阈值 / 自动 / 软阈值时显示</span>；先拿一张图确认。</td></tr><tr><td>查找个数</td><td>int，默认 100（1~10000）</td><td>排序后最终保留的 Blob 数量上限。</td><td>设为工艺需要的最大目标数；过大可能带出噪声区域。</td></tr><tr><td>填充面积阈值</td><td>double，默认 0（0~1e9）</td><td>0 不填充；大于 0 时填掉面积不超过该值的孔洞。</td><td>目标内部有细小孔洞时从小值试起。</td></tr><tr><td>连通性</td><td>枚举，默认“8连通”</td><td><span class="pill">4连通</span><span class="pill">8连通</span>；决定斜角相接算不算同一个区域。</td><td><span class="cond">启用高级参数时显示</span>；噪点粘连用 4 连通。</td></tr><tr><td>面积使能</td><td>筛选组，默认关</td><td>开启后按面积范围保留 Blob，范围默认 0~1e9。</td><td>最常用筛选；先设下限滤掉小噪声。</td></tr><tr><td>排序特征</td><td>枚举，默认“面积”</td><td>按面积、周长、圆形度等 18 种特征之一排序。</td><td><span class="cond">启用高级参数且排序方式不是“不排序”时显示</span>；常按面积取最大目标。</td></tr><tr><td>排序方式</td><td>枚举，默认“降序”</td><td><span class="pill">不排序</span><span class="pill">升序</span><span class="pill">降序</span>。</td><td><span class="cond">启用高级参数时显示</span>；需要取最大目标用降序。</td></tr><tr><td>像素超界使能</td><td>bool，默认 false</td><td>剔除碰到检测域边缘的 Blob。</td><td><span class="cond">启用高级参数时显示</span>；裁边目标多时谨慎开。</td></tr><tr><td>最大超界像素</td><td>int，默认 0（0~1e9）</td><td>接触边缘的像素数超过该值才剔除。</td><td><span class="cond">启用高级参数且像素超界使能时显示</span>；按目标贴边程度设置。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>几何、质量、图像三类结果配合看</p></div>    <div class="result-grid">
+      <div class="result-card"><h3 class="tag-geo">几何与计数</h3><div class="sub">定位与对位直接可用</div><ul><li>Blob个数 / 总面积</li><li>最小外接矩形 / 中心 / Blob矩形框</li><li>轴对齐最大内接矩形</li></ul></div>
+      <div class="result-card"><h3 class="tag-quality">形状与质量</h3><div class="sub">判断区域是否像目标</div><ul><li>面积 / 周长 / 圆形度 / 矩形度</li><li>轴比 / 质心偏移 / 对比度</li><li>最小灰度 / 最大灰度</li></ul></div>
+      <div class="result-card"><h3 class="tag-run">图像与轮廓</h3><div class="sub">回查分割与给下游用</div><ul><li>二值化图 / Blob图 / 灰度直方图</li><li>轮廓点集 / 有序轮廓 / 无序轮廓</li><li>输出图像尺寸与像素格式</li></ul></div>
+    </div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody><tr><td>Blob个数</td><td>最终保留的 Blob 数量；0 表示没有合格区域，节点返回 NG。</td></tr><tr><td>总面积</td><td>所有输出 Blob 的面积之和；软阈值下按权重累加。</td></tr><tr><td>Blob特征及轮廓</td><td>按最终顺序保存的全部 Blob 结果集合，可按下标或特征订阅。</td></tr><tr><td>最小外接矩形</td><td>各 Blob 的最小外接旋转矩形；宽为长轴，角度归一到 [-90,90)。</td></tr><tr><td>外接矩形中心</td><td>最小外接矩形的中心点，可直接给单点对位。</td></tr><tr><td>Blob矩形框</td><td>各 Blob 的轴对齐外接矩形。</td></tr><tr><td>轴对齐最大内接矩形</td><td>排序后前 N 个 Blob 的轴对齐最大内接矩形；非任意角度全局最大。</td></tr><tr><td>圆形度</td><td>面积 / (π × 质心到最远区域像素中心距离²)，截断到 [0,1]；单像素为 1。</td></tr><tr><td>矩形度</td><td>面积 / 最小外接矩形面积，截断到 [0,1]。</td></tr><tr><td>轴比</td><td>短轴 / 长轴，范围 0~1。</td></tr><tr><td>轮廓点集</td><td>所有输出 Blob 的轮廓点合并集合。</td></tr><tr><td>有序轮廓</td><td>各 Blob 与孔洞的独立边界链，按线对象保存。</td></tr><tr><td>无序轮廓</td><td>仅“输出无序轮廓”时有值，是打散的点集。</td></tr><tr><td>灰度直方图(0～255)</td><td>检测域内灰度计数；“直方图信息输出”开启时输出。</td></tr><tr><td>二值化图像</td><td>填孔前的 0/255 支撑区域图，原图尺寸 Mono8。</td></tr><tr><td>Blob图像</td><td>筛选后 Blob 并集图，原图尺寸 Mono8。</td></tr><tr><td>输出图像尺寸</td><td>二值图与 Blob 图的尺寸，与原图一致。</td></tr><tr><td>二值化图像宽度</td><td>二值图宽度；未输出时为 0。</td></tr><tr><td>二值化图像高度</td><td>二值图高度；未输出时为 0。</td></tr><tr><td>二值化图像像素格式</td><td>二值图像素格式；未输出时为 0，Mono8 为 17301505。</td></tr><tr><td>Blob图像宽度</td><td>Blob 图宽度；未输出时为 0。</td></tr><tr><td>Blob图像高度</td><td>Blob 图高度；未输出时为 0。</td></tr><tr><td>Blob图像像素格式</td><td>Blob 图像素格式；未输出时为 0，Mono8 为 17301505。</td></tr><tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr><tr><td>模块状态(INT)</td><td>整数状态：1 / 0；由运行状态只读派生。</td></tr><tr><td>模块状态</td><td>文本状态：OK / NG；判断不通过或 Blob个数为 0 时为 NG。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象查，不要盲调</p></div>    <ol class="checklist">
+      <li>先看「二值化图像」：前景是否把目标完整覆盖，背景是否被误判成前景。</li>
+      <li>目标被切成好几块：增大填充面积阈值或换 8 连通；噪点粘连则换 4 连通。</li>
+      <li>小噪点太多：开面积使能并设下限，或按周长 / 圆形度再加一层筛选。</li>
+      <li>相邻目标粘成一团：先调阈值让边界分开，再考虑形态学，不要只靠筛选硬凑。</li>
+      <li>中心点漂移：检查 ROI 与位置修正；软阈值下确认权重是否把质心拉偏。</li>
+      <li>有目标被当成贴边剔除：关掉像素超界使能，或调大最大超界像素。</li>
+      <li>数量不稳定：先看直方图是否双峰，再调阈值比例；最后才调查找个数。</li>
+      <li>结果判断总 NG：逐项看失败提示，按提示范围回查对应特征，不要一次性放宽全部范围。</li>
+    </ol></section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>图像输入、ROI区域、屏蔽区、位置修正都是条件显隐：配置了或启用了才在界面出现。本节点重写了 ROI 与屏蔽区Presenter，因此 ROI 与屏蔽区均已启用；位置修正随 ROI 启用。未配置项仍列出，避免误以为节点不支持。</div>
+<section class="section"><div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 默认值与范围</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>阈值方式</td><td>枚举，默认“单阈值”</td><td>分割规则总开关：不进行二值化 / 单阈值 / 双阈值 / 自动阈值 / 软阈值（固定） / 软阈值（相对）。</td><td>先试自动阈值；已有 0/255 图选不进行二值化。</td></tr><tr><td>软阈值柔和度</td><td>int，默认 10（0~255）</td><td>内部权重阶梯数；0 采用区间中点硬阈值。</td><td><span class="cond">软阈值（固定/相对）时显示</span></td></tr><tr><td>低尾部比例(%)</td><td>double，默认 1（0~100）</td><td>相对软阈值低灰度端截断比例，与高尾部比例之和须小于 100%。</td><td><span class="cond">软阈值（相对）时显示</span></td></tr><tr><td>高尾部比例(%)</td><td>double，默认 1（0~100）</td><td>相对软阈值高灰度端截断比例。</td><td><span class="cond">软阈值（相对）时显示</span></td></tr><tr><td>低阈值比例(%)</td><td>double，默认 25（0~100）</td><td>在分位区间 [A,B] 内生成软阈值下限：A+(B-A)×该比例。</td><td><span class="cond">软阈值（相对）时显示</span></td></tr><tr><td>高阈值比例(%)</td><td>double，默认 75（0~100）</td><td>在分位区间 [A,B] 内生成软阈值上限；不得小于低阈值比例。</td><td><span class="cond">软阈值（相对）时显示</span></td></tr><tr><td>极性</td><td>枚举，默认“亮于背景”</td><td>亮于背景 / 暗于背景；决定哪一侧灰度算前景。</td><td><span class="cond">单阈值 / 自动阈值 / 软阈值时显示</span></td></tr><tr><td>低阈值</td><td>int，默认 128（0~255）</td><td>单阈值下限；双阈值与固定软阈值的区间下限。</td><td><span class="cond">单阈值 / 双阈值 / 软阈值（固定）时显示</span></td></tr><tr><td>高阈值</td><td>int，默认 255（0~255）</td><td>双阈值与固定软阈值的区间上限；固定软阈值要求低 ≤ 高。</td><td><span class="cond">双阈值 / 软阈值（固定）时显示</span></td></tr><tr><td>查找个数</td><td>int，默认 100（1~10000）</td><td>排序后最终保留的 Blob 数量上限。</td><td>按工艺最大目标数设置。</td></tr><tr><td>填充面积阈值</td><td>double，默认 0（0~1e9）</td><td>0 表示不填充；大于 0 时填掉面积不超过该值的孔洞。</td><td>有小孔洞时从小值试起。</td></tr><tr><td>面积使能</td><td>筛选组，默认关</td><td>按面积范围筛选 Blob；范围默认 0~1e9。</td><td>最常用筛选，先设下限滤噪。</td></tr><tr><td>启用高级参数</td><td>bool，默认 false</td><td>高级参数面板的显隐开关；隐藏时已配置的值仍参与执行。</td><td>需要形状筛选/排序/内接矩形时开启。</td></tr><tr><td>连通性</td><td>枚举，默认“8连通”</td><td>4连通 / 8连通；决定斜角相接是否算同一区域。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>输出轮廓类型</td><td>枚举，默认“不输出轮廓”</td><td>不输出轮廓 / 输出无序轮廓 / 输出有序轮廓。</td><td>需要轮廓给下游时再开。</td></tr><tr><td>二值化图输出</td><td>bool，默认 true</td><td>是否输出填孔前的 0/255 支撑区域图。</td><td>排查分割时保持开启。</td></tr><tr><td>Blob图像输出</td><td>bool，默认 true</td><td>是否输出筛选后 Blob 并集图。</td><td>需要看最终区域时开启。</td></tr><tr><td>直方图信息输出</td><td>bool，默认 false</td><td>是否输出检测域内 0~255 的灰度计数。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>角度使能</td><td>筛选组，默认关</td><td>按最小外接矩形长轴角度筛选，单位度。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>RECT宽使能</td><td>筛选组，默认关</td><td>按轴对齐矩形框宽度筛选，单位像素。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>RECT高使能</td><td>筛选组，默认关</td><td>按轴对齐矩形框高度筛选，单位像素。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>周长使能</td><td>筛选组，默认关</td><td>按轮廓周长范围筛选。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>短轴使能</td><td>筛选组，默认关</td><td>按最小外接矩形短轴长度筛选。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>长轴使能</td><td>筛选组，默认关</td><td>按最小外接矩形长轴长度筛选。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>圆形度使能</td><td>筛选组，默认关</td><td>按圆形度筛选，范围 0~1。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>矩形度使能</td><td>筛选组，默认关</td><td>按矩形度筛选，范围 0~1。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>质心偏移使能</td><td>筛选组，默认关</td><td>按质心到最小外接矩形中心的距离筛选。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>轴比使能</td><td>筛选组，默认关</td><td>按短轴与长轴之比筛选，范围 0~1。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>排序特征</td><td>枚举，默认“面积”</td><td>面积 / 周长 / 圆形度 / 矩形度 / 轴比 / 质心偏移 / 质心X / 质心Y / 长轴 / 短轴 / 最小外接矩形长轴角度 / RECT宽 / RECT高 / BOX宽 / BOX高 / 矩形左上顶点X / 矩形左上顶点Y / 二阶中心矩主轴角度。</td><td><span class="cond">启用高级参数且排序方式不是“不排序”时显示</span></td></tr><tr><td>排序方式</td><td>枚举，默认“降序”</td><td>不排序 / 升序 / 降序。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>最大内接矩形输出数量</td><td>int，默认 0（0~10000）</td><td>对排序后前 N 个 Blob 求轴对齐最大内接矩形；0 关闭。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>像素超界使能</td><td>bool，默认 false</td><td>剔除与检测域边缘接触的 Blob。</td><td><span class="cond">启用高级参数时显示</span></td></tr><tr><td>最大超界像素</td><td>int，默认 0（0~1e9）</td><td>接触边缘的像素数超过该值才剔除。</td><td><span class="cond">启用高级参数且像素超界使能时显示</span></td></tr></tbody></table></div><div class="note"><b>筛选规则：</b>所有启用的特征筛选取交集；范围默认 0~1e9（圆形度、矩形度、轴比为 0~1），最小不得大于最大。高级面板仅控制显隐，隐藏时已配置值仍生效。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项按 Order 排列</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源；本节点仅支持 byte 灰度或 RGB。</td><td>接图像源；有上游图像时显示。</td></tr><tr><td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td><td>选择形状 ROI 或图像掩膜 ROI，默认形状。</td><td>形状 ROI 用绘制区域；掩膜 ROI 订阅同尺寸 8 位单通道图。</td></tr><tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜，非零为有效区域。</td><td><span class="cond">ROI区域类型 = 图像掩膜时显示</span></td></tr><tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">ROI区域类型 = 形状时显示</span></td></tr><tr><td>选择ROI</td><td>选择前序 ROI 结果作为本节点检测域。</td><td><span class="cond">ROI创建 = 继承时显示</span></td></tr><tr><td>形状</td><td>设置 ROI 绘制形状：全屏、旋转矩形、圆、多边形。</td><td><span class="cond">ROI创建 = 绘制时显示</span></td></tr><tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">ROI创建 = 绘制且已有 ROI 时显示</span></td></tr><tr><td>ROI区域（形状参数）</td><td>当前 ROI 的具体几何参数；源码 Display 名为空，对应 IROIShape。</td><td><span class="cond">ROI创建 = 绘制时显示</span></td></tr><tr><td>输出掩膜</td><td>输出检测域掩膜图像，默认关。</td><td><span class="cond">ROI 已启用时显示</span></td></tr><tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区。</td><td>节点已启用屏蔽区；按需选择创建方式。</td></tr><tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">屏蔽区创建 = 继承时显示</span></td></tr><tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr><tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr><tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行；源码 Display 名为空。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息、点或坐标输入基准与运行位姿，修正 ROI 而不改原图。</td><td><span class="cond">ROI 已启用时显示</span>；来料漂移时配合轮廓匹配。</td></tr></tbody></table></div><div class="note"><b>检测域：</b>有效区域 = ROI ∩ 掩膜 − 屏蔽区，再做位置修正。域边缘按 3×3 腐蚀定义，用于像素超界剔除。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="6">图像显示</td><td>最小外接矩形</td><td>显示各 Blob 的最小外接旋转矩形。</td><td>需要看形状与角度时开启。</td></tr><tr><td>外接矩形中心</td><td>显示各 Blob 最小外接矩形的中心点。</td><td>给下游单点对位前先打开核对。</td></tr><tr><td>Blob矩形框</td><td>显示各 Blob 的轴对齐矩形框。</td><td>需要看位置范围时开启。</td></tr><tr><td>最大内接矩形</td><td>显示排序后前 N 个 Blob 的轴对齐最大内接矩形。</td><td><span class="cond">最大内接矩形输出数量 > 0 时显示</span></td></tr><tr><td>有序轮廓</td><td>显示各 Blob 及孔洞的独立边界链。</td><td><span class="cond">输出轮廓类型 = 有序轮廓时显示</span></td></tr><tr><td>无序轮廓</td><td>显示打散的轮廓点集。</td><td><span class="cond">输出轮廓类型 = 无序轮廓时显示</span></td></tr><tr><td class="grp" rowspan="30">结果判断</td><td>Blob个数判断</td><td>开关：是否判断 Blob 个数合格。默认关。</td><td>按目标数量验收时开启。</td></tr><tr><td>Blob个数判断范围</td><td>允许的Blob个数范围，int，默认范围 0~99999。</td><td><span class="cond">Blob个数判断开启时显示</span></td></tr><tr><td>Blob面积判断</td><td>开关：是否判断Blob面积合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>Blob面积判断范围</td><td>允许的Blob面积范围，double，默认范围 0~99999。</td><td><span class="cond">Blob面积判断开启时显示</span></td></tr><tr><td>Blob总面积判断</td><td>开关：是否判断Blob总面积合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>Blob总面积判断范围</td><td>允许的Blob总面积范围，double，默认范围 0~99999。</td><td><span class="cond">Blob总面积判断开启时显示</span></td></tr><tr><td>质心X判断</td><td>开关：是否判断质心X合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>质心X判断范围</td><td>允许的质心X范围，double，默认范围 -99999~99999。</td><td><span class="cond">质心X判断开启时显示</span></td></tr><tr><td>质心Y判断</td><td>开关：是否判断质心Y合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>质心Y判断范围</td><td>允许的质心Y范围，double，默认范围 -99999~99999。</td><td><span class="cond">质心Y判断开启时显示</span></td></tr><tr><td>Box角度判断</td><td>开关：是否判断Box角度合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>Box角度判断范围</td><td>允许的Box角度范围，double，默认范围 -180~180。</td><td><span class="cond">Box角度判断开启时显示</span></td></tr><tr><td>中心X判断</td><td>开关：是否判断中心X合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>中心X判断范围</td><td>允许的中心X范围，double，默认范围 -99999~99999。</td><td><span class="cond">中心X判断开启时显示</span></td></tr><tr><td>中心Y判断</td><td>开关：是否判断中心Y合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>中心Y判断范围</td><td>允许的中心Y范围，double，默认范围 -99999~99999。</td><td><span class="cond">中心Y判断开启时显示</span></td></tr><tr><td>Box高度判断</td><td>开关：是否判断Box高度合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>Box高度判断范围</td><td>允许的Box高度范围，double，默认范围 0~99999。</td><td><span class="cond">Box高度判断开启时显示</span></td></tr><tr><td>Box宽度判断</td><td>开关：是否判断Box宽度合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>Box宽度判断范围</td><td>允许的Box宽度范围，double，默认范围 0~99999。</td><td><span class="cond">Box宽度判断开启时显示</span></td></tr><tr><td>周长判断</td><td>开关：是否判断周长合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>周长判断范围</td><td>允许的周长范围，double，默认范围 0~99999。</td><td><span class="cond">周长判断开启时显示</span></td></tr><tr><td>长轴判断</td><td>开关：是否判断长轴合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>长轴判断范围</td><td>允许的长轴范围，double，默认范围 0~99999。</td><td><span class="cond">长轴判断开启时显示</span></td></tr><tr><td>短轴判断</td><td>开关：是否判断短轴合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>短轴判断范围</td><td>允许的短轴范围，double，默认范围 0~99999。</td><td><span class="cond">短轴判断开启时显示</span></td></tr><tr><td>圆形度判断</td><td>开关：是否判断圆形度合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>圆形度判断范围</td><td>允许的圆形度范围，double，默认范围 0~1。</td><td><span class="cond">圆形度判断开启时显示</span></td></tr><tr><td>矩形度判断</td><td>开关：是否判断矩形度合格。默认关。</td><td>按工艺公差开启。</td></tr><tr><td>矩形度判断范围</td><td>允许的矩形度范围，double，默认范围 0~1。</td><td><span class="cond">矩形度判断开启时显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认已注入“模块状态”，可插入 Blob个数 / 总面积等结果。</td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡 Blob。</td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr><tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr><tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr><tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr><tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr></tbody></table></div><div class="note"><b>判断结果：</b>15 个判断默认全关；任一启用项不通过时节点为 NG，但结果数据仍保留。失败提示按“Blob总面积 → Blob面积 → 质心X → 质心Y → Box角度 → 中心X → 中心Y → Box高度 → Box宽度 → 周长 → 长轴 → 短轴 → 圆形度 → 矩形度 → Blob个数”顺序取第一项。Blob个数为 0 时也返回 NG。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody><tr><td>Blob个数</td><td>最终保留的 Blob 数量；0 表示没有合格区域，节点返回 NG。</td></tr><tr><td>总面积</td><td>所有输出 Blob 的面积之和；软阈值下按权重累加。</td></tr><tr><td>Blob特征及轮廓</td><td>按最终顺序保存的全部 Blob 结果集合，可按下标或特征订阅。</td></tr><tr><td>最小外接矩形</td><td>各 Blob 的最小外接旋转矩形；宽为长轴，角度归一到 [-90,90)。</td></tr><tr><td>外接矩形中心</td><td>最小外接矩形的中心点，可直接给单点对位。</td></tr><tr><td>Blob矩形框</td><td>各 Blob 的轴对齐外接矩形。</td></tr><tr><td>轴对齐最大内接矩形</td><td>排序后前 N 个 Blob 的轴对齐最大内接矩形；非任意角度全局最大。</td></tr><tr><td>圆形度</td><td>面积 / (π × 质心到最远区域像素中心距离²)，截断到 [0,1]；单像素为 1。</td></tr><tr><td>矩形度</td><td>面积 / 最小外接矩形面积，截断到 [0,1]。</td></tr><tr><td>轴比</td><td>短轴 / 长轴，范围 0~1。</td></tr><tr><td>轮廓点集</td><td>所有输出 Blob 的轮廓点合并集合。</td></tr><tr><td>有序轮廓</td><td>各 Blob 与孔洞的独立边界链，按线对象保存。</td></tr><tr><td>无序轮廓</td><td>仅“输出无序轮廓”时有值，是打散的点集。</td></tr><tr><td>灰度直方图(0～255)</td><td>检测域内灰度计数；“直方图信息输出”开启时输出。</td></tr><tr><td>二值化图像</td><td>填孔前的 0/255 支撑区域图，原图尺寸 Mono8。</td></tr><tr><td>Blob图像</td><td>筛选后 Blob 并集图，原图尺寸 Mono8。</td></tr><tr><td>输出图像尺寸</td><td>二值图与 Blob 图的尺寸，与原图一致。</td></tr><tr><td>二值化图像宽度</td><td>二值图宽度；未输出时为 0。</td></tr><tr><td>二值化图像高度</td><td>二值图高度；未输出时为 0。</td></tr><tr><td>二值化图像像素格式</td><td>二值图像素格式；未输出时为 0，Mono8 为 17301505。</td></tr><tr><td>Blob图像宽度</td><td>Blob 图宽度；未输出时为 0。</td></tr><tr><td>Blob图像高度</td><td>Blob 图高度；未输出时为 0。</td></tr><tr><td>Blob图像像素格式</td><td>Blob 图像素格式；未输出时为 0，Mono8 为 17301505。</td></tr><tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr><tr><td>模块状态(INT)</td><td>整数状态：1 / 0；由运行状态只读派生。</td></tr><tr><td>模块状态</td><td>文本状态：OK / NG；判断不通过或 Blob个数为 0 时为 NG。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；默认串行。流程级设为并行会覆盖节点设置。</td><td>一般保持串行。</td></tr><tr><td>预览延迟</td><td>生成图像后预览等待时间。</td><td>默认即可；预览跟不上时再调。</td></tr><tr><td>执行延迟</td><td>执行完成后的等待时间。</td><td>默认即可；用于节拍配合。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字。</td><td>按流程可读性命名。</td></tr><tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>一般保持开启。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div><div class="note"><b>说明：</b>“其他参数”Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与 Blob分析业务无关，也不参与分割与筛选，保持默认即可。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>    <ol class="steps">
+      <li>接图像源，确认图像为 byte 灰度或 RGB；必要时先接轮廓匹配与位置修正。</li>
+      <li>画 ROI 与屏蔽区，确认检测域只覆盖目标区域。</li>
+      <li>选阈值方式：有 0/255 图用“不进行二值化”，否则先试“自动阈值”。</li>
+      <li>按直方图调低/高阈值或极性，让“二值化图像”只保留目标。</li>
+      <li>目标有孔洞时调填充面积阈值；相邻目标断开时确认连通性。</li>
+      <li>开面积使能并设下限，滤掉小噪声区域。</li>
+      <li>需要形状筛选时开高级参数，再按需开启角度、矩形度、圆形度等筛选组。</li>
+      <li>设排序特征与排序方式，按查找个数截断。</li>
+      <li>需要轮廓或内接矩形时配置输出轮廓类型与内接矩形数量。</li>
+      <li>最后开结果判断并填范围，配置文本显示与图像显示样式。</li>
+    </ol></section>
+  <a class="next-doc" href="GUID-077CCCFA-347D-4416-A862-B4790B74561B.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>定位 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

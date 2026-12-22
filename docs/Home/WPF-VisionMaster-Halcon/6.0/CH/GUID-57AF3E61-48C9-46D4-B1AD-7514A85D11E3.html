@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>边缘模型缺陷检测 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 缺陷检测</div>
+    <h1>边缘模型缺陷检测 <span>完整指南</span></h1>
+    <p class="lead">沿有序轨迹建立标准边缘模型，用 HALCON 矩形卡尺逐点比较当前边缘与标准点，检出位置偏移、断裂与阶梯三类缺陷，输出缺陷框、卡尺、边缘点与展示项，图像保持不变。上篇从现场视角讲建模、接流程、阈值怎么调；下篇按源码里的 Tab 与分组逐项拆解参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：缺陷检测（源码 Display GroupName=缺陷检测，Order=40）</span>
+      <span>输入：byte 灰度 / RGB 图像 + 有序轨迹点集；输入须先完成位置修正</span>
+      <span>输出：缺陷（类型 6/8/9）、卡尺、边缘点/理想点、模型点数与结果形状</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>沿开放或闭合轨迹布卡尺建标准边缘模型，测量当前边缘相对标准点的位移，检出位置偏移/断裂/阶梯，用于轮廓一致性检测</span></div>
+    <div class="meta"><b>输入底线</b><span>当前图像与建模图像须同尺寸、byte 灰度或 RGB；完整卡尺须位于图像有效域与 ROI 内；最多 10000 个卡尺</span></div>
+    <div class="meta"><b>核心产出</b><span>缺陷个数/缺陷结果（类型 6 位置、8 断裂、9 阶梯）、卡尺结果/边缘点/理想点/轮廓点状态、缺陷与卡尺展示形状</span></div>
+    <div class="meta"><b>关键前提</b><span>须先点“生成边缘模型”；轨迹、卡尺参数（间距/尺寸/滤波）变更后必须重新生成；不自动估计位姿，输入须先做位置修正</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、怎么建模、流程怎么接、阈值怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>适用与不适用</p></div>
+    <div class="card">
+      <div class="note"><b>一句话：</b>当有一条固定轮廓（零件边缘、封边、焊线），需要在同尺寸图像上查处轮廓的局部外凸/内凹（位置偏移）、缺口（断裂）与台阶（阶梯）时，用本节点沿轨迹建模型再逐卡尺比较。</div>
+      <table>
+        <thead><tr><th>场景</th><th>是否适合</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>固定轮廓的局部外凸/内凹、缺口、台阶检测</td><td><span class="pill">适合</span></td><td>三类缺陷独立使能：位置偏移(6)、断裂(8)、阶梯(9)。</td></tr>
+          <tr><td>轮廓为开放线段或闭合环</td><td><span class="pill">适合</span></td><td>开放轨迹至少 2 点、闭合至少 3 点；闭合轨迹合并首尾连续缺陷。</td></tr>
+          <tr><td>需要输出逐卡尺边缘点与缺陷框用于显示/统计</td><td><span class="pill">适合</span></td><td>发布旋转卡尺、理想点、检测点与红色轴对齐缺陷框。</td></tr>
+          <tr><td>输入位姿变化大、需要先找位置</td><td><span class="pill">注意</span></td><td>本节点不自动估计位姿，须上游先做位置修正并统一到模型尺寸。</td></tr>
+          <tr><td>需要缺陷分类、灰度评分与原软件模板兼容</td><td><span class="pill">不适合</span></td><td>仅三类几何缺陷；灰度评分与追踪为近似实现；模板为自有 JSON，不兼容原软件。</td></tr>
+          <tr><td>要求模型随项目保存、跨机迁移</td><td><span class="pill">适合</span></td><td>模型随节点保存，并可用“保存/载入边缘模型”导出、导入 JSON 模板。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>建模到判废</p></div>
+    <div class="card">
+      <svg viewBox="0 0 680 150" width="100%" role="img" aria-label="边缘模型缺陷检测推荐流程">
+        <defs>
+          <marker id="ar-em" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+        <rect x="8" y="52" width="112" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="64" y="80" text-anchor="middle" font-size="13" fill="#101c2c">建模图像</text>
+        <line x1="122" y1="75" x2="168" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-em)"/>
+        <rect x="170" y="52" width="130" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="235" y="80" text-anchor="middle" font-size="13" fill="#101c2c">生成边缘模型</text>
+        <line x1="302" y1="75" x2="348" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-em)"/>
+        <rect x="350" y="52" width="112" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="406" y="80" text-anchor="middle" font-size="13" fill="#101c2c">边缘检测</text>
+        <line x1="464" y1="75" x2="510" y2="75" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ar-em)"/>
+        <rect x="512" y="52" width="150" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="587" y="80" text-anchor="middle" font-size="13" fill="#101c2c">缺陷判定 / 输出</text>
+        <text x="235" y="122" text-anchor="middle" font-size="11" fill="#ea580c">按弧长布卡尺，逐点须找到边缘</text>
+        <text x="406" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">当前图像须先位置修正</text>
+        <text x="64" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">配置有序轨迹点集</text>
+      </svg>
+      <div class="steps">
+        <div style="margin-bottom:8px">按轨迹顺序录入轨迹点集（X 为列、Y 为行），开放轨迹至少 2 点、闭合至少 3 点；按需开启“闭合轨迹”。</div>
+        <div style="margin-bottom:8px">设卡尺高度/宽度/间距/滤波尺寸与极性，点“生成边缘模型”；每个卡尺都必须找到边缘，否则建模失败。</div>
+        <div style="margin-bottom:8px">当前图像先做位置修正，尺寸与建模图像一致；必要时设 ROI 限定卡尺有效范围。</div>
+        <div style="margin-bottom:8px">按需开启位置/断裂/阶梯缺陷，设位置偏移阈值、缺陷长度阈值、阶梯高度与最小阶梯长度。</div>
+        <div>运行后按“缺陷个数 / 缺陷结果”判废；查看卡尺与红色缺陷框核对位置，输出图像供后续分析。</div>
+      </div>
+      <div class="note"><b>说明：</b>生成模型前须先配好卡尺参数；轨迹、闭合轨迹、卡尺间距、边缘精细检测变更后必须重新生成模型。极性随轨迹顺序改变，轨迹方向反了会导致测不到边缘。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>建模 + 卡尺测量 + 缺陷判定</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>环节</th><th>做法</th><th>现场含义</th></tr></thead>
+        <tbody>
+          <tr><td>建立标准模型</td><td>沿轨迹按弧长等间距布卡尺，逐点用 measure_pos 亚像素测边，记录标准点、法线与两侧灰度；可选“边缘精细检测”用首次测量点重估局部切线再测一次。</td><td>每个卡尺都须找到边缘；卡尺总数 = ceil(轨迹长/间距)+开放补偿，最多 10000 个。</td></tr>
+          <tr><td>卡尺测量</td><td>卡尺高度沿法线、宽度沿轨迹；滤波尺寸作高斯 Sigma。当前边缘按“边缘类型”（最强/第一/最后）与“极性”选取候选。</td><td>滤波尺寸须小于卡尺高度的一半；极性随轨迹方向变化。</td></tr>
+          <tr><td>位置偏移(6)</td><td>检测点与理想点欧氏距离 &gt; 位置偏移阈值即为候选；连续段的标准轨迹弧长须严格大于缺陷长度阈值才算缺陷。</td><td>短于阈值的零星偏移被过滤，避免噪声误报。</td></tr>
+          <tr><td>断裂(8)</td><td>模型有标准点但当前未找到边缘的连续段判为断裂，不受缺陷长度阈值限制。</td><td>缺口/断线检出；ROI 或有效域外的卡尺不计入断裂。</td></tr>
+          <tr><td>阶梯(9)</td><td>相邻卡尺相对模型的法向偏移差 &gt; 阶梯偏离高度，连续候选点个数须严格大于最小阶梯长度。</td><td>检出台阶/高度突变；闭合轨迹从第 0 点起环绕比较。</td></tr>
+          <tr><td>输出</td><td>缺陷合并连续段（闭合轨迹合并首尾），输出轴对齐缺陷框（角度 0）、旋转卡尺框、理想点与检测点，图像原样输出。</td><td>缺陷存在时模块状态为 0（NG），但流程仍输出图像供后续分析。</td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><b>边界：</b>“灰度辅助检测”与“追踪容忍”是基于两侧灰度均值和上一有效点偏移预测的近似实现（权重各 0.5、候选按序号乘 0.8 次幂），文档未公开原软件公式，不保证一致。本节点不自动估计位姿、不支持原软件模板格式/擦除工具/独立训练参数页；仅支持 byte 灰度/RGB。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先建模后检测</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>顺序</th><th>调什么</th><th>建议</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 轨迹</td><td>轨迹点集 / 闭合轨迹</td><td>按边缘走向顺序录入；方向决定法线与极性，闭合环去掉重复首点。</td></tr>
+          <tr><td>2 · 卡尺</td><td>卡尺高度 / 宽度 / 间距 / 滤波尺寸</td><td>高度覆盖可能位移，间距密一些更准但卡尺更多；滤波尺寸 &lt; 高度一半。</td></tr>
+          <tr><td>3 · 边缘选取</td><td>边缘类型 / 边缘极性 / 边缘强度</td><td>噪声多选“最强”，极性不符会导致找不到边缘；阈值按图像对比度调。</td></tr>
+          <tr><td>4 · 生成模型</td><td>建模图像 / 边缘精细检测</td><td>用标准 OK 图建模；轮廓弯曲可开精细检测重估切线。</td></tr>
+          <tr><td>5 · 位置/断裂</td><td>位置缺陷使能·偏移阈值·缺陷长度阈值 / 断裂缺陷使能</td><td>偏移阈值定灵敏度，长度阈值滤掉短噪声段；断裂不受长度阈值限制。</td></tr>
+          <tr><td>6 · 阶梯</td><td>阶梯缺陷使能 / 偏离高度 / 最小阶梯长度</td><td>按需开启；高度定台阶灵敏度，长度滤掉单点抖动。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>缺陷 + 卡尺 + 边缘点</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>结果</th><th>读法</th></tr></thead>
+        <tbody>
+          <tr><td>缺陷个数 / 缺陷结果</td><td>缺陷结果含类型（6 位置 / 8 断裂 / 9 阶梯）、起止卡尺索引、长度、卡尺数与轴对齐框。</td></tr>
+          <tr><td>模型点数 / 卡尺结果</td><td>模型点数为标准点数；每个卡尺含中心、角度、四角、是否找到、边缘点与法向偏移。</td></tr>
+          <tr><td>边缘点 / 边缘点个数</td><td>仅“已找到”卡尺的检测边缘点集合；个数为找到的卡尺数。</td></tr>
+          <tr><td>理想卡尺点 / 轮廓点状态</td><td>理想点为标准位置；状态 1=找到边缘、0=未找到（对应断裂候选）。</td></tr>
+          <tr><td>显示形状</td><td>旋转卡尺框、金色理想点、红色/绿色检测点、红色轴对齐缺陷框。</td></tr>
+          <tr><td>输出图像与状态</td><td>图像原样输出；缺陷数&gt;0 时模块状态为 0（NG），但仍输出图像供后续分析。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>异常与对策</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>对策</th></tr></thead>
+        <tbody>
+          <tr><td>建模提示“请按顺序配置有效轨迹点集”</td><td>轨迹点不足或含 NaN/Inf</td><td>开放≥2 点、闭合≥3 点，检查坐标有限。</td></tr>
+          <tr><td>建模卡尺 i 未找到边缘</td><td>轨迹偏离边缘、极性不对、卡尺尺寸/强度不当</td><td>校准轨迹点、切换极性、调整卡尺高度/宽度与边缘强度。</td></tr>
+          <tr><td>“卡尺超过 10000 个”</td><td>轨迹过长或间距过小</td><td>增大卡尺间距或分段建模。</td></tr>
+          <tr><td>“滤波尺寸须小于卡尺高度的一半”</td><td>滤波尺寸 ≥ 卡尺高度/2</td><td>减小滤波尺寸或加大卡尺高度。</td></tr>
+          <tr><td>运行提示尺寸与模型不一致</td><td>当前图像与建模图像分辨率不同</td><td>上游统一尺寸；先做位置修正再检测。</td></tr>
+          <tr><td>“完整卡尺须位于图像及 ROI 内”</td><td>卡尺越界或落在 ROI 外</td><td>调整轨迹/卡尺尺寸或扩大 ROI，避免边界处建模。</td></tr>
+          <tr><td>断裂误报（边缘处）</td><td>极性错误、边缘强度过高、ROI 裁掉卡尺</td><td>检查轨迹方向与极性，降低边缘强度，确认卡尺在有效域内。</td></tr>
+          <tr><td>阶梯/位置误报</td><td>阈值过小、长度阈值过小、未先位置修正</td><td>调大偏移/高度阈值与长度阈值，先完成位姿对齐。</td></tr>
+          <tr><td>模型保存/载入失败</td><td>未设模板 JSON 路径或模板版本不符</td><td>设置“模板 JSON 路径”后重试；仅载入本实现生成的 Version=1 模板。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head" id="part-source">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 Tab 与 GroupName 逐项拆解：基本参数 → 边缘模型 → 运行参数 → 结果显示 → 结果参数 → 框架保留 Tab → 快捷命令与模板 → 推荐配置顺序。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>基本参数</h2><p>Tab：基本参数 · 来自 HalconNodeDataBase</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>前序结果图像作为当前图；须与建模图像同尺寸、byte 灰度或 RGB。</td><td>接图像源；尺寸不符会返回失败。</td></tr>
+          <tr><td class="grp" rowspan="1">ROI区域</td><td>搜索 ROI</td><td>用 CreateROIRegion 取有效区域，完整卡尺四角须在 ROI 与图像内。</td><td>ROI 外的卡尺不计作断裂；卡尺越界会执行失败。</td></tr>
+          <tr><td class="grp" rowspan="1">屏蔽区</td><td>屏蔽区</td><td>本节点以卡尺有效性控制检测范围，未启用继承屏蔽区形状机制。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>本节点不自动估计位姿，须上游先完成位置修正并把图像对齐到模型尺寸。</td><td><span class="cond">当前节点不内置，由上游流程完成</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>当前图像与建模图像须同尺寸、byte 灰度或 RGB；每个完整卡尺都必须位于图像有效域与 ROI 内，否则执行失败——这是为避免边界裁剪伪造缺陷。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>边缘模型</h2><p>Tab：边缘模型 · 本节点专有</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式 / 约束</th></tr></thead>
+        <tbody>
+          <tr><td>轨迹点集（Trajectory）</td><td>点列表，默认空，GroupName=边缘模型</td><td>按轨迹顺序输入 X（列）、Y（行）；开放轨迹至少 2 点，闭合至少 3 点。</td><td>列表编辑器；相邻点不能重合；修改后需重新生成模型。</td></tr>
+          <tr><td>标准模型（Model）</td><td>EdgeModelTemplate，Browsable=false</td><td>生成的标准点/法线/灰度模型，随节点保存，也可导出为 JSON。</td><td>由“生成边缘模型”或“载入边缘模型”创建；不直接编辑。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>坐标约定：</b>X 为列、Y 为行，长度单位像素。轨迹单位切线 (tx,ty) 对应搜索法线 (−ty,tx)，极性随轨迹顺序改变——轨迹方向反过来，法线方向也反，需重新核对极性。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>运行参数</h2><p>Tab：运行参数 · 模块自有主参数（共 20 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td>闭合轨迹（ClosedTrajectory）</td><td>bool 开关，默认 false，GroupName=边缘模型</td><td>开启=闭合环，合并首尾连续缺陷；关闭=开放轨迹。</td><td>开关控件；改后须重新生成模型。</td></tr>
+          <tr><td>边缘精细检测（FineDetection）</td><td>bool 开关，默认 false，GroupName=边缘模型</td><td>用首次测量点重估局部切线后再测一次，适应弯曲轮廓。</td><td>开关控件；改后须重新生成模型。</td></tr>
+          <tr><td>建模图像（ReferenceImagePath）</td><td>文件，GroupName=边缘模型</td><td>建模型用的标准图；空时使用当前输入图像。</td><td>打开文件对话框；仅在生成模型时读取。</td></tr>
+          <tr><td>模板 JSON 路径（ModelPath）</td><td>文件，GroupName=边缘模型</td><td>“保存/载入边缘模型”使用的路径。</td><td>打开文件对话框；不兼容原软件模板格式。</td></tr>
+          <tr><td>卡尺间距（CaliperSpacing）</td><td>double，默认 5，范围 0.5~2048，GroupName=边缘模型</td><td>按弧长等间距布卡尺的间距，像素。</td><td>滑块 + 文本；改后须重新生成模型。</td></tr>
+          <tr><td>边缘类型（Selection）</td><td>枚举，默认“最强”（3 项）</td><td><span class="pill">最强</span><span class="pill">第一条</span><span class="pill">最后一条</span>；多候选时的选取规则。</td><td>GroupName=卡尺参数；切换即刷新运行。</td></tr>
+          <tr><td>边缘极性（Polarity）</td><td>枚举，默认“任意极性”（3 项）</td><td><span class="pill">任意极性</span><span class="pill">从黑到白</span><span class="pill">从白到黑</span>。</td><td>GroupName=卡尺参数；随轨迹方向改变。</td></tr>
+          <tr><td>边缘强度（EdgeThreshold）</td><td>double，默认 20，范围 0~255</td><td>measure_pos 的边缘幅度阈值。</td><td>GroupName=卡尺参数；滑块 + 文本。</td></tr>
+          <tr><td>卡尺高度（CaliperHeight）</td><td>double，默认 20，范围 2~2048</td><td>法线搜索方向的总长度，像素。</td><td>GroupName=卡尺参数；须大于 2×滤波尺寸。</td></tr>
+          <tr><td>卡尺宽度（CaliperWidth）</td><td>double，默认 5，范围 1~2048</td><td>沿轨迹平均灰度的总宽度，像素。</td><td>GroupName=卡尺参数；滑块 + 文本。</td></tr>
+          <tr><td>滤波尺寸（FilterSize）</td><td>double，默认 1，范围 1~100</td><td>本实现为 HALCON 高斯 Sigma。</td><td>GroupName=卡尺参数；须小于卡尺高度的一半。</td></tr>
+          <tr><td>灰度辅助检测（GrayAssistedDetection）</td><td>bool 开关，默认 false</td><td>近似评分：边缘两侧均灰度与邻域各占 0.5，候选权重乘 0.8 的序号次幂。</td><td>GroupName=卡尺参数；近似实现，不保证与原软件一致。</td></tr>
+          <tr><td>追踪容忍（TrackingTolerance）</td><td>double，默认 0，范围 0~2048</td><td>0 不修正；正值在上一有效点偏移预测附近优先选点。</td><td>GroupName=卡尺参数；近似实现。</td></tr>
+          <tr><td>位置缺陷使能（PositionDetectionEnabled）</td><td>bool 开关，默认 true，GroupName=缺陷参数</td><td>开启位置偏移(6)检测；切换即时刷新。</td><td>开关控件；关闭后相关阈值不显示。</td></tr>
+          <tr><td>缺陷长度阈值（DefectLengthThreshold）</td><td>double，默认 10，范围 0~1000000，GroupName=缺陷参数</td><td>连续位置候选段的标准轨迹弧长须严格大于此值才算缺陷。</td><td><span class="cond">位置缺陷使能时显示</span>；滑块 + 文本。</td></tr>
+          <tr><td>位置偏移阈值（PositionThreshold）</td><td>double，默认 3，范围 0~2048，GroupName=缺陷参数</td><td>检测点与理想点欧氏距离超过此值即为候选。</td><td><span class="cond">位置缺陷使能时显示</span>；滑块 + 文本。</td></tr>
+          <tr><td>断裂缺陷使能（BreakDetectionEnabled）</td><td>bool 开关，默认 true，GroupName=缺陷参数</td><td>开启断裂(8)检测：模型有点但当前未找到边缘的连续段。</td><td>开关控件；不受缺陷长度阈值限制。</td></tr>
+          <tr><td>阶梯缺陷使能（StepDetectionEnabled）</td><td>bool 开关，默认 false，GroupName=缺陷参数</td><td>开启阶梯(9)检测；切换即时刷新。</td><td>开关控件；关闭后阶梯参数不显示。</td></tr>
+          <tr><td>阶梯偏离高度（StepHeight）</td><td>double，默认 2，范围 0~2048，GroupName=缺陷参数</td><td>相邻点相对模型的法向偏移之差超过此值即为阶梯候选。</td><td><span class="cond">阶梯缺陷使能时显示</span>；滑块 + 文本。</td></tr>
+          <tr><td>最小阶梯长度（MinimumStepLength）</td><td>int，默认 2，范围 0~10000，GroupName=缺陷参数</td><td>连续候选点个数须严格大于此值才算阶梯。</td><td><span class="cond">阶梯缺陷使能时显示</span>；滑块 + 文本。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>刷新行为：</b>边缘类型、极性、边缘强度、卡尺高度/宽度、滤波尺寸、两个辅助项与各类缺陷参数在变更时直接触发一次运行；轨迹、闭合轨迹、精细检测、建模图像、模板路径与卡尺间距仅影响建模，须重新生成模型。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="4">图像显示</td><td>旋转卡尺框</td><td>每个卡尺一个旋转四边形（角度为宽度轴相对 X 轴顺时针角）。</td><td>核对卡尺是否覆盖边缘。</td></tr>
+          <tr><td>理想 / 检测边缘点</td><td>金色理想点、检测点（缺陷内红色、正常绿色）。</td><td>核对偏离位置与方向。</td></tr>
+          <tr><td>缺陷框</td><td>每个缺陷一个红色轴对齐包围框（角度 0），标题含类型与起止索引。</td><td>核对缺陷位置是否真实。</td></tr>
+          <tr><td>输出图像</td><td>原图保持不变输出，供后续模块分析。</td><td>缺陷数 &gt; 0 时状态 NG 但图像仍输出。</td></tr>
+          <tr><td class="grp" rowspan="6">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式。</td><td>本节点未重写默认文本注入，模块状态由基类注入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡轮廓。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>缺陷存在即 NG。</td></tr>
+          <tr><td>字号 / 透明度 / 自动缩放</td><td>文字大小、透明度与是否随图像缩放。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属结果参数。</td><td>在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>模型点数（ModelPointCountResult）</td><td>模型中标准点（卡尺）数量。</td></tr>
+          <tr><td>缺陷个数（DefectCountResult）</td><td>合并后的缺陷段数量。</td></tr>
+          <tr><td>缺陷结果（DefectsResult）</td><td>每项含类型（6 位置 / 8 断裂 / 9 阶梯）、起止索引、卡尺数、长度与轴对齐框。</td></tr>
+          <tr><td>卡尺结果（CalipersResult）</td><td>每项含索引、中心、尺寸、角度、四角、是否找到、边缘点与法向偏移。</td></tr>
+          <tr><td>边缘点 / 边缘点个数</td><td>已找到边缘的检测点集合及其数量。</td></tr>
+          <tr><td>轮廓点状态（PointStatusResult）</td><td>逐卡尺 1=找到、0=未找到。</td></tr>
+          <tr><td>理想卡尺点（IdealPointsResult）</td><td>模型中每个卡尺的标准点位置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>流程控制 / 显示参数 / 其他参数</h2><p>框架保留 Tab</p></div>
+    <div class="card"><div class="note"><b>本节点未列入。</b>源码 GetUseTabNames() 仅返回：基本参数、边缘模型、运行参数、结果显示、结果参数五个 Tab。流程控制、显示参数、其他参数三个 Tab 不在本节点显示，由框架保留，无需配置。</div></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>快捷命令与模板</h2><p>快捷访问工具栏</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>命令</th><th>作用</th><th>要点</th></tr></thead>
+        <tbody>
+          <tr><td>生成边缘模型</td><td>按当前轨迹与卡尺参数建模并立即检测。</td><td>每个卡尺须找到边缘；轨迹/卡尺变更后必须重新生成。</td></tr>
+          <tr><td>清空边缘模型</td><td>清除模型与结果。</td><td>清空后运行会提示模型未生成。</td></tr>
+          <tr><td>保存边缘模型</td><td>把模型序列化为 JSON 写到“模板 JSON 路径”。</td><td>须先设置路径；仅本实现模板，不兼容原软件。</td></tr>
+          <tr><td>载入边缘模型</td><td>从 JSON 读取模型并校验后运行一次。</td><td>仅 Version=1 且标准点/法线/灰度合法的模板可载入。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>模型随项目保存：</b>模型随节点保存于项目，加载即可用；JSON 命令用于跨项目/跨机迁移。载入时会校验尺寸、点数（≥2/3，≤10000）、法线单位长度与灰度范围。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>落地步骤</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>步骤</th><th>操作</th><th>关键点</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>上游完成位置修正并统一图像尺寸</td><td>本节点不自动估计位姿；当前图须与建模图同尺寸。</td></tr>
+          <tr><td>2</td><td>按顺序录入轨迹点集、设闭合轨迹</td><td>X 列 Y 行；方向决定法线与极性；闭合环去重复首点。</td></tr>
+          <tr><td>3</td><td>设卡尺尺寸/间距/滤波与边缘类型/极性/强度</td><td>滤波尺寸 &lt; 卡尺高度/2；卡尺须全在有效域内。</td></tr>
+          <tr><td>4</td><td>点“生成边缘模型”</td><td>逐卡尺须找到边缘；弯曲轮廓可开精细检测。</td></tr>
+          <tr><td>5</td><td>配置位置/断裂/阶梯三类缺陷阈值</td><td>位置与阶梯须设长度阈值；断裂不受长度阈值限制。</td></tr>
+          <tr><td>6</td><td>运行并按缺陷个数/缺陷结果判废</td><td>缺陷存在状态为 0（NG），图像仍输出供后续分析。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <a class="next-doc" href="GUID-38CF4A32-6150-442B-9DB5-65C1C78289DF.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>缺陷检测 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

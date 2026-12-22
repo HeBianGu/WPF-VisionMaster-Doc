@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>目标跟踪 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 定位</div>
+    <h1>目标跟踪 <span>完整指南</span></h1>
+    <p class="lead">订阅前序模块输出的目标框，在检测区内跨帧关联、预测并按检测线计数，主输出为输入图像副本。上篇从现场视角讲什么时候用、流程怎么接、参数怎么调、结果怎么读；下篇按源码里的 Tab 与分组逐项拆解参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：定位（源码 Display GroupName=定位，Order=90）</span>
+      <span>输入：连续帧图像 + Box 输入（VisionRotatedRect / ResultDetectBox 集合）+ 旋转矩形检测区</span>
+      <span>输出：目标数 / 计数总数 / 单帧计数 + 目标 ID·框顶点 + 检测区·检测线回显 + 图像副本</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>订阅前序检测结果框，用速度预测 + 旋转框交并比跨帧关联同一目标，目标中心轨迹穿过检测线时计数</span></div>
+    <div class="meta"><b>输入底线</b><span>按采集时间序列排列的连续帧；Box 输入为目标信息矩形或检测区域（旋转矩形）；检测区为绘制/继承的旋转矩形 ROI</span></div>
+    <div class="meta"><b>核心产出</b><span>当前帧目标数、累计/单帧计数、目标 ID 与框顶点、跟踪框、检测区与检测线及其派生量</span></div>
+    <div class="meta"><b>典型场景</b><span>流水线物体计数 / 越线统计；前序一般为 DL 目标检测、轮廓匹配、Blob 分析等能输出目标框的模块</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景，再决定要不要上这个模块</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>流水线上运动目标的计数与越线统计：前序已能输出目标框，需要跨帧去重并累计通过数量。</li>
+          <li>目标在连续帧间移动，需要给同一目标分配稳定 ID、跟踪其框位置与运动方向。</li>
+          <li>目标可能短时漏检，希望在允许的缺帧数内保持同一轨迹、不重复计数。</li>
+          <li>现成的前序是 DL 目标检测 / 轮廓匹配 / Blob 分析等定位类模块，可直接订阅其目标框。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>前序输出不了目标框（只有图像）——本节点不自己检测目标，Box 输入为空会直接报错。</li>
+          <li>只有单张静态图像、没有时间序列——跨帧关联与计数无从谈起。</li>
+          <li>要按目标外观 / 遮挡重识别来跟踪——本实现只做位置 + 速度 + 框重叠关联，无外观特征。</li>
+          <li>要目标真实轮廓边缘点——本实现输出的是目标框四个旋转顶点，Box 输入不带边缘点。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 轮廓匹配 → 目标跟踪 → 数据记录 / 逻辑判断</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1160 240" role="img" aria-label="源码节点流程图：全局相机提供连续帧，轮廓匹配输出目标框，目标跟踪订阅目标框在检测区内跨帧关联并计数，后接数据记录或逻辑判断；虚线框标注节点内部项" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-ot-flow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#7c8da0"/>
+          </marker>
+          <marker id="arrow-ot-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1160" height="240" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="24" y="44" width="152" height="58" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="100" y="68" fill="#e6eef7" font-size="14" font-weight="600">全局相机</text>
+          <text x="100" y="88" fill="#8fa6bf" font-size="11">连续帧图像</text>
+
+          <rect x="216" y="44" width="152" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="292" y="68" fill="#8ee6d8" font-size="14" font-weight="600">轮廓匹配</text>
+          <text x="292" y="88" fill="#99f6e4" font-size="11">输出目标框</text>
+
+          <rect x="408" y="44" width="190" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="503" y="68" fill="#8ee6d8" font-size="14" font-weight="600">目标跟踪</text>
+          <text x="503" y="88" fill="#99f6e4" font-size="11">关联 · 预测 · 越线计数</text>
+
+          <rect x="638" y="44" width="160" height="58" rx="9" fill="#4c1d95" stroke="#a78bfa"/>
+          <text x="718" y="68" fill="#ede9fe" font-size="14" font-weight="600">数据记录</text>
+          <text x="718" y="88" fill="#ddd6fe" font-size="11">订阅计数结果</text>
+
+          <rect x="838" y="44" width="160" height="58" rx="9" fill="#4c1d95" stroke="#a78bfa"/>
+          <text x="918" y="68" fill="#ede9fe" font-size="14" font-weight="600">逻辑 / 分支</text>
+          <text x="918" y="88" fill="#ddd6fe" font-size="11">按计数判定</text>
+
+          <line x1="176" y1="73" x2="216" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ot-flow)"/>
+          <line x1="368" y1="73" x2="408" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ot-flow)"/>
+          <line x1="598" y1="73" x2="638" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ot-flow)"/>
+          <line x1="798" y1="73" x2="838" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ot-flow)"/>
+
+          <rect x="24" y="150" width="152" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="100" y="172" fill="#e8c08f" font-size="11">也可替换为</text>
+          <text x="100" y="190" fill="#e8c08f" font-size="11">DL目标检测 / Blob</text>
+          <line x1="100" y1="102" x2="100" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ot-note)"/>
+
+          <rect x="216" y="150" width="152" height="56" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="292" y="172" fill="#8ee6d8" font-size="11">目标信息矩形 /</text>
+          <text x="292" y="190" fill="#8ee6d8" font-size="11">检测区域集合</text>
+          <line x1="292" y1="102" x2="292" y2="150" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="360" y="150" width="286" height="70" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="503" y="170" fill="#8ee6d8" font-size="11">节点内（非独立节点）：</text>
+          <text x="503" y="188" fill="#b8c9d8" font-size="11">旋转框 IoU 关联 · 速度预测 · 计数线判定</text>
+          <text x="503" y="206" fill="#b8c9d8" font-size="11">缺帧管理 · 输出图像复制透传</text>
+          <line x1="503" y1="102" x2="503" y2="150" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="838" y="150" width="160" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="918" y="172" fill="#e8c08f" font-size="11">计数总数 / 目标数</text>
+          <text x="918" y="190" fill="#e8c08f" font-size="11">供 OK/NG 判定</text>
+          <line x1="918" y1="102" x2="918" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ot-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线框为源码中的节点（Display 名）：全局相机 → 轮廓匹配 → 目标跟踪 → 数据记录 / 逻辑判断；虚线框是节点内部项或替换说明，不单独占一个流程节点。</div>
+    </div>
+    <div class="note"><b>关键点：</b>目标跟踪自己不检测目标，而是订阅前序输出的 Box（目标框），在旋转矩形检测区内做跨帧关联与越线计数。前序须能输出 VisionRotatedRect 或 ResultDetectBox 集合，且图像按采集时间序列连续输入；后序无特殊要求，接收计数/目标数的模块都可接。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从输入目标框到计数结果，九步走完</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>校验图像</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>取检测区</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>读目标框</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>定计数线</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>预测关联</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 6</b><span>建新轨迹</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 7</b><span>缺帧淘汰</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 8</b><span>计数写结果</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 9</b><span>判成败</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>校验图像：</b>输入须可转灰度，宽高均 ≥ 2 像素，否则抛异常"图像尺寸不足以进行目标跟踪"。</li>
+        <li><b>取旋转矩形检测区：</b>由基类 GetInputROIShape 取到 IROIRotatedRectShape（画不出就报错），经矩形变换得到检测区 region，要求非空且宽高 &gt; 0；有效域 = 检测区 ∩ 图像有效域（含屏蔽区扣除）。</li>
+        <li><b>读输入 Box：</b>依次尝试 VisionRotatedRect[] / List / 单个 / List&lt;ResultDetectBox&gt;，过滤空框与非有限坐标，得到本帧目标框列表；未设置或类型不匹配抛异常。</li>
+        <li><b>定计数线：</b>按主运动方向取检测区中线——活跃轨迹横向速度绝对值之和大于纵向则取竖直中线，否则取水平中线；这是本次实现的选择（官方未公开方向推断规则）。</li>
+        <li><b>预测与关联：</b>每条已有轨迹按上一帧速度分别乘 X/Y 方向速度增益得到预测框；对未占用的本帧框逐一算旋转框 IoU（交并比 ×100），取最大且 ≥ 轨迹重叠率的框关联，更新轨迹中心/速度/缺帧清零。</li>
+        <li><b>新建轨迹：</b>未被任何轨迹关联的本帧框，分配递增 ID（从 1 起）新建轨迹。</li>
+        <li><b>缺帧淘汰：</b>本帧未出现的轨迹缺帧数 +1，超过允许缺帧数即删除；之后再出现会分配新 ID，不与旧目标合并计数。</li>
+        <li><b>计数与写结果：</b>目标中心轨迹由上一帧到当前帧严格穿过计数线、且至少一端在检测区内时计数一次（同一目标只计一次）；汇总目标数、累计/单帧计数、目标 ID 与框顶点、检测区与检测线及各派生量。</li>
+        <li><b>判成败：</b>按启用的结果判断项（计数总数 / 目标数 / 单帧计数）校验，任一项越界即 NG；异常时清空结果并返回 NG。主图像复制透传。</li>
+      </ol>
+      <svg viewBox="0 0 940 320" role="img" aria-label="旋转矩形检测区内一条竖直计数线，目标框自左向右移动穿过计数线计数，配速度预测与 IoU 关联、缺帧淘汰规则说明" style="width:100%;height:auto;">
+        <defs>
+          <pattern id="ot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0 L0 0 0 24" fill="none" stroke="#1b2b40" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="940" height="320" rx="12" fill="#0d1624"/>
+        <rect x="0" y="0" width="940" height="320" rx="12" fill="url(#ot-grid)"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="40" y="34" width="470" height="252" rx="6" fill="#123b3a" fill-opacity="0.08" stroke="#0f766e" stroke-dasharray="5 4"/>
+          <text x="275" y="28" fill="#8ee6d8">旋转矩形检测区（绘制 / 继承 ROI）</text>
+
+          <line x1="275" y1="48" x2="275" y2="272" stroke="#e8a06a" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="275" y="290" fill="#e8c08f" font-size="11">计数线（横向运动时取竖直中线）</text>
+
+          <rect x="92" y="120" width="46" height="40" rx="3" fill="#1e3a5f" stroke="#5fd1c2" stroke-width="1.5"/>
+          <text x="115" y="145" fill="#b8c9d8" font-size="11">ID 1</text>
+          <rect x="168" y="120" width="46" height="40" rx="3" fill="#1e3a5f" stroke="#5fd1c2" stroke-width="1.5"/>
+          <text x="191" y="145" fill="#b8c9d8" font-size="11">ID 1</text>
+          <rect x="242" y="120" width="46" height="40" rx="3" fill="#1e3a5f" stroke="#5fd1c2" stroke-width="1.5"/>
+          <text x="265" y="145" fill="#b8c9d8" font-size="11">ID 1</text>
+          <rect x="410" y="120" width="46" height="40" rx="3" fill="#3b2a5e" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="433" y="145" fill="#ddd6fe" font-size="11">ID 2</text>
+
+          <g stroke="#2dd4bf" stroke-width="1.6" marker-end="url(#arrow-ot-note)">
+            <line x1="140" y1="108" x2="166" y2="108"/>
+            <line x1="216" y1="108" x2="240" y2="108"/>
+            <line x1="290" y1="108" x2="408" y2="108"/>
+          </g>
+          <text x="205" y="100" fill="#8ee6d8" font-size="10">速度预测 + IoU 关联同一目标</text>
+          <circle cx="275" cy="140" r="7" fill="none" stroke="#fbbf24" stroke-width="2"/>
+          <text x="275" y="182" fill="#fbbf24" font-size="10">穿线计数 +1</text>
+
+          <rect x="534" y="34" width="380" height="252" rx="8" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="724" y="62" fill="#e6eef7" font-size="13" font-weight="600">关联与计数规则</text>
+          <text x="548" y="94" fill="#5fd1c2" font-size="11" text-anchor="start">① 预测框 = 上帧位置 + 速度 × X/Y 增益</text>
+          <text x="548" y="122" fill="#a78bfa" font-size="11" text-anchor="start">② 用旋转框 IoU 匹配，取最大且达阈值者</text>
+          <text x="548" y="150" fill="#fbbf24" font-size="11" text-anchor="start">③ 中心轨迹严格穿线且一端在区内 → 计数</text>
+          <text x="548" y="178" fill="#8ee6d8" font-size="11" text-anchor="start">④ 同一目标只计一次，穿线后不再累加</text>
+          <text x="548" y="206" fill="#b8c9d8" font-size="11" text-anchor="start">⑤ 缺帧超过允许值删除轨迹，再现分配新 ID</text>
+          <text x="548" y="234" fill="#fb923c" font-size="11" text-anchor="start">⑥ 速度是预测增益（默认 1.0），非像素/秒</text>
+          <text x="548" y="262" fill="#e8c08f" font-size="11" text-anchor="start">⑦ 轮廓点 = 框四顶点，ID 位置 = 框左上角</text>
+        </g>
+      </svg>
+      <div class="caption">图：旋转矩形检测区内，目标框自左向右移动穿过竖直计数线时计数一次；速度预测与旋转框 IoU 用于跨帧关联同一目标。</div>
+    </div>
+    <div class="note warn"><b>口径差异（以源码为准）：</b>官方说"跟踪框对目标物体的跟踪速度"，源码里 X/Y 方向速度是<b>预测增益</b>（上一帧观测位移 × 增益得到预测位移，默认 1.0），不是像素/秒；官方"允许缺帧数：超过则认为前后是同一个目标，不进行计数"表述与源码相反——源码是<b>缺帧未超过时保留同一轨迹，超过才删除、再现分配新 ID</b>；官方"两个目标框重叠率超过阈值认为同一目标"，源码明确为<b>预测框与当前框的旋转框 IoU（交并比百分比）≥ 轨迹重叠率</b>。官方未公开计数线方向推断与轨迹滤波公式，本实现取"横向运动取竖直中线"且不做外观特征跟踪。以上均以源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先把前序目标框和检测区接准，再定速度与重叠率</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead>
+        <tbody>
+          <tr><td>Box 输入</td><td>订阅前序输出的目标信息矩形 / 检测区域集合</td><td>接 DL 目标检测 / 轮廓匹配 / Blob 分析的目标框；先确认前序确实输出框。</td><td>未订阅或类型不匹配会报"未设置 Box 输入"或类型错误 NG。</td></tr>
+          <tr><td>检测区（旋转矩形 ROI）</td><td>决定跟踪/计数范围与计数线位置</td><td>尽量位于图像中央、宽度接近图像宽、高度容 3~5 个目标高；按官方建议。</td><td>ROI 非旋转矩形直接报错；过窄/偏边导致漏计数。</td></tr>
+          <tr><td>X 方向速度</td><td>横向预测增益，默认 1.0（0.01~100）</td><td>跟踪偏慢增大、偏快减小，小幅微调（1.1/1.2…或 0.9/0.8…）。</td><td>增益过大预测超前、关联错目标；过小跟不上快目标。</td></tr>
+          <tr><td>Y 方向速度</td><td>纵向预测增益，默认 1.0（0.01~100）</td><td>纵向运动场景同理微调。</td><td>增益不当导致纵向目标关联错或漏跟。</td></tr>
+          <tr><td>允许缺帧数</td><td>缺帧不超过该值保留轨迹，默认 0（0~1000）</td><td>前序偶发漏检时给 1~3；画面稳定保持 0 避免误合并。</td><td>过小：一帧漏检就换 ID 重复计数；过大：不同目标被并计。</td></tr>
+          <tr><td>轨迹重叠率(%)</td><td>预测框与当前框 IoU 达到该百分比认为同一目标，默认 30（1~100）</td><td>目标密集时调高防串，目标位移大时调低防断。</td><td>过高断轨换 ID；过低相邻目标被认作同一个而漏计。</td></tr>
+          <tr><td>清空计数</td><td>按钮：清累计计数与全部历史轨迹，下一帧从 0 重计</td><td>换批次 / 重新验证时点一下；执行前、Clear、Dispose 也会重置帧结果。</td><td>忘记清空会把上一批累计带进新统计。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>调参顺序：</b>先接好前序目标框并画准检测区（真正的旋转矩形），确认每帧 Box 都能读到；再设轨迹重叠率保证同一目标不断轨、相邻目标不串；然后按主运动方向微调 X/Y 方向速度，让跟踪框贴合目标；前序偶发漏检再给允许缺帧数；最后核对计数总数/目标数是否符合现场实际，必要时用结果判断设 OK/NG 阈值。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>计数、目标 ID 与几何回显，各司其职</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-quality">计数结果</h3>
+        <div class="sub">核心产出</div>
+        <ul>
+          <li>计数总数：过去所有帧跨过检测线的目标累计数量。</li>
+          <li>单帧计数：当前帧跨过检测线的目标数量。</li>
+          <li>目标数：当前帧检测区内跟踪到的目标总数（缺帧为 0 且在区内）。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-geo">目标与轨迹</h3>
+        <div class="sub">逐目标查看</div>
+        <ul>
+          <li>目标 ID：当前帧目标的跟踪编号，从 1 起按 ID 升序。</li>
+          <li>跟踪框：当前帧有效目标的框（VisionRotatedRect 集合，按 ID 升序）。</li>
+          <li>轮廓点 X/Y：每个目标框四顶点坐标；边缘点个数 = 顶点数。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">几何回显与节拍</h3>
+        <div class="sub">验收与诊断</div>
+        <ul>
+          <li>检测区 / 检测线及其中心、宽高、角度、起终点回显。</li>
+          <li>X/Y 方向速度结果：本次执行实际使用的速度参数。</li>
+          <li>耗时(ms)：单次运行时间；主图像为输入副本，透传。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>关注项</th><th>怎么读</th></tr></thead>
+        <tbody>
+          <tr><td>计数总数 / 单帧计数</td><td>累计越线数 / 本帧越线数；目标中心轨迹严格穿线且至少一端在检测区内才 +1，同一目标只计一次。</td></tr>
+          <tr><td>目标数</td><td>当前帧缺帧数为 0 且中心落在检测区内的目标数；判断画面里此刻有几个目标。</td></tr>
+          <tr><td>目标 ID / 跟踪框</td><td>跟踪编号从 1 起按 ID 升序；跟踪框为对应的旋转矩形集合，缺帧淘汰后再现会换新 ID。</td></tr>
+          <tr><td>轮廓点 X / Y / 边缘点个数</td><td>每个目标框四个旋转顶点的坐标集合；边缘点个数 = 顶点数（Box 输入不携带真实边缘点）。</td></tr>
+          <tr><td>目标 Id 位置 X / Y</td><td>目标框左上角坐标，作为 ID 标签的显示位置。</td></tr>
+          <tr><td>检测区及中心/宽/高/角度</td><td>矩形 ROI 经矩形变换后的结果及派生量；角度顺时针为正、单位度。</td></tr>
+          <tr><td>检测线及起点/终点/直线角度</td><td>按主运动方向取自检测区中线的计数线；直线角度归一化到 ±90°。</td></tr>
+          <tr><td>X/Y 方向速度结果 / 耗时 / 模块状态</td><td>本次实际使用的速度增益 / 节拍 / 结果判断通过为 OK，异常清空结果返回 NG。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象定位，逐条排除</p></div>
+    <ol class="checklist">
+      <li><b>报"未设置 Box 输入"/类型不匹配：</b>在基本参数里订阅前序的目标框，确认前序确实输出 VisionRotatedRect 或 ResultDetectBox 集合。</li>
+      <li><b>报"未能获取目标跟踪 ROI"：</b>检测区必须是旋转矩形，请绘制或继承矩形 ROI，而不是圆/多边形/线。</li>
+      <li><b>计数为 0、目标穿线不累加：</b>检查计数线方向是否与主运动方向匹配（横向运动取竖直中线），目标中心轨迹是否真正跨过线且一端在检测区内。</li>
+      <li><b>同一目标被重复计数：</b>速度增益过大导致预测超前、或轨迹重叠率过低断轨换 ID；调低 X/Y 速度、调低重叠率或增大允许缺帧数。</li>
+      <li><b>相邻目标被并计、漏数：</b>轨迹重叠率过低把不同目标认作同一目标；调高重叠率，或降低速度增益减小预测偏差。</li>
+      <li><b>前序偶发漏检就换 ID：</b>允许缺帧数过小（默认 0），给 1~3 让短时漏检保持同一轨迹。</li>
+      <li><b>跟踪框跟不上 / 超前目标：</b>调 X/Y 方向速度——偏慢增大、偏快减小，小幅逐步逼近。</li>
+      <li><b>模块 NG 但目标数正常：</b>检查结果判断项（计数总数 / 目标数 / 单帧计数）是否启用且范围设得过窄。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>下表按属性面板的显示条件整理。目标跟踪 <code>GetUseTabNames()</code> 只启用 4 个 Tab（基本参数 / 运行参数 / 结果显示 / 结果参数）；流程控制、显示参数、其他参数三个 Tab <b>当前节点未启用，不显示</b>，为保持结构完整仍列出并注明。源码显式重写 <code>UseROIType()/UseROICreate()/UseFromImageExpression()/UsePositionCorrection()/UseUseOutputMask()</code> 均为 false，且未重写 <code>GetExclusionGotoStatePresenters()</code>（屏蔽区默认不启用）；但重写了 <code>GetROIGotoStatePresenters()</code> 提供全屏与旋转矩形两种 ROI。"继承"不等于"不用"——旋转矩形 ROI 会决定检测区与计数线的位置。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 模块自有主参数（共 5 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td>X 方向速度</td><td>double 表达式，默认 1.0（0.01~100）</td><td>横向跟踪预测增益：上一帧观测位移 × 该增益 = 预测位移；跟踪偏慢增大、偏快减小。</td><td>Tab：运行参数 · 组"检测区速度"。切换即时刷新。</td></tr>
+          <tr><td>Y 方向速度</td><td>double 表达式，默认 1.0（0.01~100）</td><td>纵向跟踪预测增益，调整方式同 X 方向。</td><td>Tab：运行参数 · 组"检测区速度"。</td></tr>
+          <tr><td>允许缺帧数</td><td>int 表达式，默认 0（0~1000）</td><td>输入 Box 缺帧不超过该值时保留轨迹；超过则删除，之后再出现分配新 ID。</td><td>Tab：运行参数（组名=运行参数）。</td></tr>
+          <tr><td>轨迹重叠率(%)</td><td>int 表达式，默认 30（1~100）</td><td>预测框与当前框旋转框 IoU（交并比 ×100）达到该百分比时认为是同一目标。</td><td>Tab：运行参数（组名=运行参数）。</td></tr>
+          <tr><td>清空计数</td><td>命令按钮（DisplayCommand）</td><td>清除累计计数与全部历史轨迹，下一帧从 0 重新计数；不改参数。</td><td>Tab：运行参数（组名=运行参数）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>校验口径：</b>ValidatePropertyParameters 要求 X/Y 方向速度为有限值且在 0.01~100、允许缺帧数 0~1000、轨迹重叠率 1~100，否则抛"目标跟踪参数无效"。官方只给了 X/Y 速度默认 1.0 与轨迹重叠率默认 30/范围 1~100，未给允许缺帧数默认值与速度范围——本实现取 0 与 0.01~100，属实现选择。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 按显示条件对照</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="2">Box输入</td><td>输入 Box</td>
+            <td>订阅前序模块输出的目标信息矩形或检测区域集合；可接 VisionRotatedRect / 数组 / List / ResultDetectBox / List&lt;ResultDetectBox&gt;。</td>
+            <td>Tab：基本参数 · 组"Box输入"。未设置或类型不匹配会抛异常。</td>
+          </tr>
+          <tr><td>图像输入</td><td>连续帧图像，按采集时间序列排列；本节点只复制透传，不检测目标。</td><td><span class="cond">UseFromImageExpression() = false，图像输入表达式不显示</span>；图像来自流程前序。</td></tr>
+          <tr>
+            <td class="grp" rowspan="2">ROI区域</td><td>检测区（旋转矩形）</td>
+            <td>跟踪与计数的旋转矩形 ROI；其位置修正结果同时用于计数线与目标是否在区内的判定。</td>
+            <td><span class="cond">只接受 IROIRotatedRectShape</span>；由 GetROIGotoStatePresenters 提供全屏 / 旋转矩形两种绘制入口。</td>
+          </tr>
+          <tr><td>ROI 类型 / ROI 创建</td><td>框架通用项：ROI 类型下拉与创建方式。</td><td><span class="cond">UseROIType() = false、UseROICreate() = false，当前节点未启用，不显示</span>；固定用旋转矩形。</td></tr>
+          <tr>
+            <td class="grp" rowspan="1">屏蔽区</td><td>屏蔽区</td>
+            <td>框架通用项：独立于检测 ROI 的多边形屏蔽区。</td>
+            <td><span class="cond">当前节点未启用，不显示</span>（未重写 GetExclusionGotoStatePresenters，基类默认 yield break）。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>框架通用项：按前序位姿修正 ROI。</td>
+            <td><span class="cond">UsePositionCorrection() = false，当前节点未启用，不显示</span>；检测区直接取 ROI 矩形变换。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">输出掩膜</td><td>输出掩膜</td>
+            <td>框架通用项：输出 ROI 区域掩膜。</td>
+            <td><span class="cond">UseUseOutputMask() = false，当前节点未启用，不显示</span>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>连续帧按采集时间序列输入；Box 输入须为 VisionRotatedRect 或 ResultDetectBox 集合且非空框、有限坐标；检测区必须是旋转矩形（宽高 &gt; 0）。X 为列、Y 为行，长度单位像素，角度从图像正 X 轴起算顺时针为正、单位度。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="3">图像显示</td><td>跟踪框</td><td>显示当前帧有效目标的跟踪框（VisionRotatedRectsStyledInput）。</td><td>核对框是否贴合目标、ID 是否稳定。</td></tr>
+          <tr><td>检测区域</td><td>显示旋转矩形 ROI 的检测区结果（VisionRotatedRectStyledInput）。</td><td>核对检测区是否覆盖跟踪与计数范围。</td></tr>
+          <tr><td>检测线</td><td>显示按主运动方向取自检测区中线的计数线（VisionLineStyledInput）。</td><td>核对计数线方向是否与目标运动方向匹配。</td></tr>
+          <tr><td class="grp" rowspan="6">结果判断</td><td>计数总数判断</td><td>开关，默认 false；启用后判断计数总数是否落在范围内。</td><td>开启后显示下方范围项。</td></tr>
+          <tr><td>计数总数范围</td><td>计数总数允许范围，默认 0~99999（IntRangeInput）。</td><td><span class="cond">计数总数判断 = true 时显示</span>。</td></tr>
+          <tr><td>目标数判断</td><td>开关，默认 false；启用后判断目标数是否落在范围内。</td><td>开启后显示下方范围项。</td></tr>
+          <tr><td>目标数范围</td><td>目标数允许范围，默认 0~99999。</td><td><span class="cond">目标数判断 = true 时显示</span>。</td></tr>
+          <tr><td>单帧计数判断</td><td>开关，默认 false；启用后判断单帧计数是否落在范围内。</td><td>开启后显示下方范围项。</td></tr>
+          <tr><td>单帧计数范围</td><td>单帧计数允许范围，默认 0~99999。</td><td><span class="cond">单帧计数判断 = true 时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式。</td><td>默认注入 3 项：检测区域中心点X / 中心点Y / 直线角度；模块状态由基类注入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡跟踪框。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点<b>重写了 CheckResultJudgment()</b>：按启用的三项整数判断（计数总数 / 目标数 / 单帧计数）逐一校验，任一项越界即返回首个失败说明、模块 NG；三项均为整数标量判定，全部通过为 OK。GetDefaultTextResultNames() 注入 3 项：检测区域中心点X / 中心点Y / 直线角度，模块状态由基类统一注入。异常时清空结果并返回 NG。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>目标数 / 计数总数 / 单帧计数</td><td>当前帧区内目标数 / 累计越线数 / 本帧越线数；穿线判定见上文。</td></tr>
+          <tr><td>轮廓点 X / 轮廓点 Y / 边缘点个数</td><td>全部目标框四顶点坐标集合；边缘点个数 = 顶点数（每个目标 4 个）。</td></tr>
+          <tr><td>目标 Id 位置 X / Y</td><td>目标框左上角坐标，作为 ID 标签位置。</td></tr>
+          <tr><td>目标 Id / 跟踪框</td><td>跟踪编号（从 1 起按 ID 升序）/ 对应旋转框集合（按 ID 升序）。</td></tr>
+          <tr><td>检测区域及中心点 / 中心点X / 中心点Y / 宽 / 高 / 角度</td><td>旋转矩形 ROI 经矩形变换后的结果及派生量。</td></tr>
+          <tr><td>X 方向速度结果 / Y 方向速度结果</td><td>本次执行实际使用的 X / Y 方向速度增益。</td></tr>
+          <tr><td>检测线及起点 / 终点 / 起点X·Y / 终点X·Y / 直线角度</td><td>计数线及其派生量；直线角度归一化到 ±90°。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态 / 文本结果</td><td>整数 1/0 与文本 OK/NG（结果判断通过为 OK）；文本显示内容解析后的字符串。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>官方 vs 实现：</b>官方结果列了耗时、模块状态、目标数、计数总数、单帧计数、轮廓点 X/Y、目标 Id 位置 X/Y、边缘点个数、目标 Id、检测区域及中心/宽/高/角度、X/Y 方向速度、检测线及起终点、直线角度，与源码基本一致；源码这些结果项均有对应属性。"轮廓点"官方称"目标轮廓顶点"，源码实为<b>目标框四顶点</b>（Box 输入不带真实边缘点）。以上均以源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；框架通用项，默认串行。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点 GetUseTabNames() 不含流程控制。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间（毫秒）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间（毫秒）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字（框架通用项）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div>
+    <div class="note"><b>说明：</b>"其他参数"Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与目标跟踪业务无关，保持默认即可。本节点 GetUseTabNames() 未包含该 Tab，当前不显示。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>接全局相机等图像源，确认按采集时间序列输入连续帧。</li>
+      <li>接前序目标检测模块（如轮廓匹配 / DL 目标检测 / Blob 分析），确认其输出目标框。</li>
+      <li>在基本参数订阅 Box 输入，选目标信息矩形或检测区域。</li>
+      <li>画旋转矩形检测区：位于图像中央、宽度接近图像宽、高度容 3~5 个目标高。</li>
+      <li>设轨迹重叠率（默认 30），保证同一目标不断轨、相邻目标不串。</li>
+      <li>按主运动方向微调 X / Y 方向速度（默认 1.0），让跟踪框贴合目标。</li>
+      <li>前序偶发漏检时给允许缺帧数（默认 0），避免短时漏检换 ID 重复计数。</li>
+      <li>核对计数总数 / 目标数 / 单帧计数，必要时启用结果判断三项并设阈值、配置显示样式与文本显示。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-077CCCFA-347D-4416-A862-B4790B74561B.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>定位 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>发送事件 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 通信管理 · 源码对照</div>
+    <h1>发送事件 <span>说明</span></h1>
+    <p class="lead">按源码整理发送事件的创建与管理、两种处理方式、绑定设备、输入配置与组装配置、输出数据表、触发流程与推荐配置顺序。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>SendCommunicationPresenter.xaml.cs</span></div>
+    <div class="meta"><b>处理方式</b><span>文本-直接输出 / 文本-组装输出</span></div>
+    <div class="meta"><b>触发</b><span>发送数据模块 · 设备 ReceiveData</span></div>
+    <div class="meta"><b>输出</b><span>UTF8 文本 → 绑定设备 SendData</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>与旧帮助的差异：</b>旧帮助列出三种方式（含“脚本”），当前源码的创建弹窗 <span class="soft">CreateSendPresenter.GetCommunicationSendDatas()</span> 只提供 <span class="pill">文本-直接输出</span><span class="pill">文本-组装输出</span> 两种，<span class="soft">SendEventTest.py</span> 脚本发送不再作为独立方式出现在创建弹窗中。另：源码中发送事件的名称属性 <span class="soft">SendName</span> 的 Display Name 写作“接收事件名称”，实为发送事件名，本文按源码保留该字样。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>从通信管理到一次发出</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>SendCommunicationPresenter</td><td>发送事件页，负责事件的增删清空、选中项与页签切换；在通信管理中 Order=3。</td></tr>
+          <tr><td>事件集合</td><td>ObservableCollection&lt;ICommunicationSendData&gt;</td><td>当前所有发送事件，选中项由 SelectedCommunicationSendData 指向。</td></tr>
+          <tr><td>事件基类</td><td>CommunicationSendDataBase</td><td>持有事件名称（SendName→Name）与绑定设备 SelectedDevice。</td></tr>
+          <tr><td>文本基类</td><td>TextCommunicationSendDataBase</td><td>两类文本事件共用的基类。</td></tr>
+          <tr><td>具体事件</td><td>TextDirectOutput / TextAssembleOutput CommunicationSendData</td><td>两种处理方式，分别持有输入参数或组装参数。</td></tr>
+          <tr><td>创建入口</td><td>CreateSendPresenter</td><td>弹窗中选择处理方式，生成对应事件实例。</td></tr>
+          <tr><td>流程桥接</td><td>SendToTypeSendEvent</td><td>发送数据模块用它把流程数据订阅到组装输出事件的参数并触发发送。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>页签规则：</b>选中“文本-直接输出”时隐藏“组装配置”页签（AssembleConfigVisibility = Collapsed），“文本-组装输出”保留“输入配置 / 组装配置”；若当前停在组装页签而新事件隐藏了它，会自动回退到输入配置页签。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>事件管理操作</h2><p>事件的增删与选中</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>新增</td><td>AddSendCommand</td><td>打开创建弹窗选择处理方式；确认后加入集合，无选中项时自动选中第一个。</td></tr>
+          <tr><td>删除</td><td>DeleteCommand</td><td>二次确认后 Dispose 该事件并移除；若删的是选中项，选中回退到第一个。</td></tr>
+          <tr><td>清空</td><td>ClearCommand</td><td>二次确认后逐个 Dispose 并清空事件集合，选中置空；集合为空时不可用。</td></tr>
+          <tr><td>重命名</td><td>SendName</td><td>发送事件名称映射到 Name，可在列表中修改。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>解除对绑定设备 ReceiveData 事件的订阅，避免重复发送。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>处理方式对比</h2><p>两种源码方式与旧帮助脚本方式</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>处理方式</th><th>数据形态</th><th>核心能力</th><th>能否参数订阅</th></tr></thead>
+        <tbody>
+          <tr><td>文本-直接输出</td><td>参数列表按分割符顺序拼接</td><td>仅保留分割符与输入参数配置，无组装配置页签。</td><td>不能（无组装配置）</td></tr>
+          <tr><td>文本-组装输出</td><td>输入配置 + 组装配置</td><td>把订阅值写入输入参数，再按组装列表取值拼接后发出。</td><td>能</td></tr>
+          <tr><td>脚本（旧帮助）</td><td>python 脚本 SendEventTest.py</td><td>由脚本把 VM 数据发给外部设备；当前源码创建弹窗已不提供。</td><td>不适用</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>共同点：</b>两种源码内方式都必须先“绑定设备”，最终都通过 <span class="soft">SelectedDevice.SendData(UTF8 字节)</span> 发出；区别在文本-组装输出支持把流程数据订阅到参数、再由组装列表引用并拼接。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>绑定设备与通用配置</h2><p>所有事件共有 · 绑定设备组</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>接收事件名称（SendName）</td><td>string，继承 Name</td><td>事件列表中显示的名称；源码 Display Name 写作“接收事件名称”。</td><td>起一个能区分用途的名字。</td></tr>
+          <tr><td>绑定设备</td><td>ICommunicationDeviceData</td><td>从当前项目的设备管理列表选择发送目标；组装输出时切换会退订旧设备、订阅新设备的 ReceiveData。</td><td>先在设备管理里建好并启动设备，再回这里选。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>范围：</b>发送事件仅能绑定通信设备；PLC 类型设备的寄存器地址在设备管理侧配置，发送事件本身只有“绑定设备”一项。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>文本-直接输出</h2><p>TextDirectOutputCommunicationSendData</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分割符</td><td>枚举 / 自定义，string</td><td>输入参数多条数据拼接时的分隔符，选项 <span class="pill">;</span><span class="pill">,</span><span class="pill">_</span><span class="pill">\r</span><span class="pill">\n</span><span class="pill">\r\n</span>。</td><td>与对端约定一致。</td></tr>
+          <tr><td>参数列表 · 名称</td><td>string</td><td>每条输入参数名称，可自定义。</td><td>按字段含义命名。</td></tr>
+          <tr><td>参数列表 · 类型</td><td>枚举</td><td><span class="pill">int</span><span class="pill">float</span><span class="pill">string</span>，决定该字段按哪种类型解析。</td><td>与字段实际内容一致。</td></tr>
+          <tr><td>数据结果</td><td>只读</td><td>显示解析后的值。</td><td>用于现场核对。</td></tr>
+          <tr><td>状态</td><td>只读 bool</td><td>最后一次接收是否解析成功。</td><td>排查时先看状态。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>源码现状：</b>当前 <span class="soft">TextDirectOutputCommunicationSendData</span> 只保留“分割符 + 输入参数”配置，没有组装列表与发送实现；发送数据模块若选中此类事件，<span class="soft">SendToTypeSendEvent.Invoke()</span> 会返回“所选发送事件不支持参数订阅”。需要使用流程数据主动发送时，应选“文本-组装输出”。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>文本-组装输出 · 输入配置</h2><p>AnalysisParameters · 把数据写入参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分割符</td><td>枚举 / 自定义，string</td><td>把设备或订阅来的字符串切成若干字段，选项同上。</td><td>与报文一致。</td></tr>
+          <tr><td>参数列表 · 名称</td><td>string</td><td>输入参数名称，作为组装列表可订阅的标识。</td><td>按字段含义命名，便于订阅。</td></tr>
+          <tr><td>参数列表 · 类型</td><td>枚举</td><td><span class="pill">int</span><span class="pill">float</span><span class="pill">string</span>，决定字段解析与写入的类型。</td><td>与字段实际内容一致。</td></tr>
+          <tr><td>数据结果</td><td>只读</td><td>显示解析或写入后的值。</td><td>用于核对订阅是否生效。</td></tr>
+          <tr><td>状态</td><td>只读 bool</td><td>该参数解析 / 写入是否成功。</td><td>失败时先查类型与订阅值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>订阅入口：</b>输入参数以“发送事件名称”作为分组暴露（如 <span class="soft">事件名.out</span>），供组装列表与发送数据模块的“输出数据”表引用。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>文本-组装输出 · 组装配置</h2><p>AssembleParameters · 生成发送文本</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分隔符</td><td>枚举 / 自定义，string</td><td>组装多条数据时的连接符，选项同上。</td><td>与对端约定一致。</td></tr>
+          <tr><td>组装列表 · 名称</td><td>string</td><td>每条组装项名称，新增时默认 out 加序号。</td><td>区分各条用途。</td></tr>
+          <tr><td>组装列表 · 类型</td><td>枚举</td><td><span class="pill">int</span> 用 int.TryParse、<span class="pill">float</span> 用 double.TryParse、<span class="pill">string</span> 直接取值；转换失败则整项失败。</td><td>与订阅值的类型一致。</td></tr>
+          <tr><td>组装列表 · 内容</td><td>字面量 / 订阅表达式</td><td>可填固定文本，或订阅输入配置参数、前序模块结果、变量管理中的值。</td><td>需要动态值时用订阅。</td></tr>
+          <tr><td>数据结果</td><td>只读</td><td>显示组装后的每条数据。</td><td>发送前核对。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>拼接规则：</b>按组装列表从上到下逐条取值，任一条失败则整体组装失败、不发送；全部成功后用分隔符拼接为文本，编码为 UTF8，由绑定设备的 SendData 发出。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>输出数据表与发送数据模块</h2><p>SendToTypeSendEvent · 流程侧订阅</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>发送事件</td><td>NameKey</td><td>从方案中已添加的发送事件中选择；仅组装输出支持参数订阅。</td><td>先在通信管理中建好发送事件。</td></tr>
+          <tr><td>忽略错误数据</td><td>bool，false</td><td>开启后单项订阅失败则跳过、继续其余参数；关闭时任一失败即中止。</td><td>需要容错时开启。</td></tr>
+          <tr><td>输出数据 · 序号</td><td>只读 int</td><td>按所选事件的输入参数顺序生成。</td><td>自动。</td></tr>
+          <tr><td>输出数据 · 名称</td><td>只读 string</td><td>对应输入参数的名称。</td><td>自动。</td></tr>
+          <tr><td>输出数据 · 类型</td><td>只读 枚举</td><td>对应输入参数的类型。</td><td>自动。</td></tr>
+          <tr><td>输出数据 · 订阅</td><td>IInputExpressionKey</td><td>订阅前序模块结果或变量，把值写入同名输入参数。</td><td>按数据来源选择。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>重建与回写：</b>选择发送事件后，“输出数据”表按该事件的输入参数自动重建，同名项的订阅会保留；Invoke() 依次 Apply 订阅值 → TryBuild → SendData，并把发出字节的 HEX 记入 SentHexData。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>分隔符与类型转换速查</h2><p>拼接与解析的边界规则</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>主题</th><th>选项 / 规则</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>分割符选项</td><td><span class="pill">;</span><span class="pill">,</span><span class="pill">_</span><span class="pill">\r</span><span class="pill">\n</span><span class="pill">\r\n</span></td><td>输入解析与组装连接共用同一组选项（GetSplitChars）。</td></tr>
+          <tr><td>转义还原</td><td>\r → 回车，\n → 换行，\r\n → 回车换行</td><td>拼接时由 GetActualChar 还原，其余按字面字符处理。</td></tr>
+          <tr><td>int 转换</td><td>int.TryParse</td><td>失败即该项失败，订阅值须为整数文本。</td></tr>
+          <tr><td>float 转换</td><td>double.TryParse（CurrentCulture）</td><td>再以 InvariantCulture 输出；注意小数点受区域设置影响。</td></tr>
+          <tr><td>string 转换</td><td>直接取文本</td><td>不做数值校验。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">10</span><h2>触发流程与结果</h2><p>两条有效路径，均针对组装输出</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>触发方式</th><th>入口</th><th>流程</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>设备数据触发</td><td>SelectedDevice_ReceiveData</td><td>设备收到数据 → 按分割符切分 → 解析输入参数 → 全部成功 → TryBuild → SendData。</td><td>文本发回绑定设备。</td></tr>
+          <tr><td>流程模块触发</td><td>SendToTypeSendEvent.Invoke</td><td>输出数据表订阅流程值 → Apply 写入输入参数 → TryBuild → SendData。</td><td>返回成功/失败信息，并记录 SentHexData。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>适用范围：</b>两条路径都由“文本-组装输出”实现（它重写了 SelectedDevice 的 ReceiveData 订阅并提供 TryBuild）；文本-直接输出在当前源码中没有对应发送实现。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">11</span><h2>推荐配置顺序</h2><p>按依赖自上而下</p></div>
+    <ol class="steps">
+      <li>在设备管理中建好通信设备并启动，确认能正常收发。</li>
+      <li>通信管理 → 发送事件 → 新增，选择“文本-组装输出”。</li>
+      <li>在“绑定设备”中选择刚建好的通信设备。</li>
+      <li>输入配置：按对端报文设置分割符，逐条添加参数（名称 / 类型）。</li>
+      <li>组装配置：设置分隔符，逐条添加组装项（类型 / 内容，内容可订阅输入参数）。</li>
+      <li>在流程中加入“发送数据”模块，选择该发送事件，配置“输出数据”的订阅。</li>
+      <li>运行流程，观察数据结果、状态与 SentHexData，确认发出内容符合预期。</li>
+    </ol>
+    <div class="note"><b>返回：</b><a href="GUID-678E97A4-FFD7-4E2A-A5FA-21CD93AB48BD.html" style="color:var(--teal);font-weight:700">通信管理 · 分类总览</a></div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

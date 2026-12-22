@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>点线测量 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 测量</div>
+    <h1>点线测量 <span>完整指南</span></h1>
+    <p class="lead">订阅一个点与一条直线，输出点到无限直线的垂足、垂直距离、垂线角度，以及点到输入端点所夹线段的最近与最远距离；可换算到标定坐标系输出物理距离。上篇从现场视角讲清什么时候用、怎么接流程、结果怎么看；下篇按源码里的 Tab 与分组逐项说明运行参数、基本参数、结果判断与结果参数。</p>
+    <div class="hero-tags">
+      <span>分类：测量</span>
+      <span>输入：点 + 直线（订阅 / 参数）</span>
+      <span>输出：垂直距离 + 垂足 + 垂线角度</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>纯几何测量类，算点到无限直线的垂距，不做点查找、找线和卡尺拟合</span></div>
+    <div class="meta"><b>输入底线</b><span>点坐标有限，直线两端点有限且不重合，且点与直线处于同一坐标系</span></div>
+    <div class="meta"><b>核心产出</b><span>垂直距离、垂足点、垂线角度、测量直线角度、最近与最远距离</span></div>
+    <div class="meta"><b>典型场景</b><span>工件顶点到单边距离、孔点到边线距离、齿顶到对边距离</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用点线测量</h3>
+        <ul class="clean">
+          <li>已经拿到一个点和一条直线的结果（顶点检测、直线查找、圆查找或手动输入），想测点到线的距离。</li>
+          <li>要的是点到直线的<b>垂直距离</b>，而不是点到线段端点或点到圆的距离。</li>
+          <li>需要垂足坐标和垂线角度，做方向、偏斜或位置判定。</li>
+          <li>需要毫米等实际物理距离，用特定坐标系把像素换算成标定单位。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>手上只有图像、还没有点和线——本节点不查找、不卡尺、不拟合，需前序先定位。</li>
+          <li>想让本节点自己去边上找线——这里只消费现成的直线，不提供边缘查找与拟合。</li>
+          <li>要测点到圆的距离——请用点圆测量，本节点只处理点与直线。</li>
+          <li>点与直线两端点重合——直线长度为 0，直接返回 NG。</li>
+          <li>把最近距离当成垂直距离——最近距离是到输入端点所夹有限线段的最短距离，口径不同。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>点线测量 = "一个点 + 一条直线 → 作垂线 → 垂直距离 / 垂足 / 垂线角度"。它是纯几何计算节点，不读像素、不裁剪区域；点和线从哪来由前序节点负责，本节点只负责算。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 顶点检测 → 直线查找 → 点线测量 → 条件检测</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1020 250" role="img" aria-label="源码节点流程图：全局相机采图，顶点检测给出测量点，直线查找给出直线，点线测量订阅两者计算垂足与距离，条件检测判断距离是否合格；虚线框标注节点内部输入方式与结果判断" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-pl-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-pl-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1020" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="12" y="86" width="120" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="72" y="112" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="72" y="131" fill="#9fb3c8" font-size="10">采图</text>
+
+          <rect x="156" y="86" width="120" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="216" y="112" fill="#fff" font-size="13" font-weight="600">顶点检测</text>
+          <text x="216" y="131" fill="#9fb3c8" font-size="10">给测量点</text>
+
+          <rect x="300" y="86" width="120" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="360" y="112" fill="#fff" font-size="13" font-weight="600">直线查找</text>
+          <text x="360" y="131" fill="#9fb3c8" font-size="10">给直线端点</text>
+
+          <rect x="452" y="78" width="196" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="550" y="106" fill="#bff0e6" font-size="15" font-weight="600">点线测量</text>
+          <text x="550" y="126" fill="#8fc7bb" font-size="11">垂足 / 垂距 / 角度</text>
+          <text x="550" y="144" fill="#8fc7bb" font-size="10">最近 / 最远距离</text>
+
+          <rect x="700" y="86" width="120" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="760" y="112" fill="#fff" font-size="13" font-weight="600">条件检测</text>
+          <text x="760" y="131" fill="#9fb3c8" font-size="10">判距离合格</text>
+
+          <line x1="132" y1="116" x2="156" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-pl-flow)"/>
+          <line x1="276" y1="116" x2="300" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-pl-flow)"/>
+          <line x1="420" y1="116" x2="452" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-pl-flow)"/>
+          <line x1="648" y1="116" x2="700" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-pl-flow)"/>
+
+          <rect x="396" y="196" width="308" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="550" y="212" fill="#e8a06a" font-size="10">节点内（非独立节点）：点输入 / 线输入</text>
+          <text x="550" y="227" fill="#e8a06a" font-size="10">+ 结果判断（角度 / 垂直距离）</text>
+          <line x1="550" y1="196" x2="550" y2="154" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-pl-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项（非独立节点）。顶点检测与直线查找的顺序可互换，只要都在本节点前把点和线准备好。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>点和线也可以在"点输入 / 线输入"里手动按点、按坐标、按线、按点或按坐标填写，静态图调试时不必接查找节点。测量默认走图像坐标系、单位为像素；要物理距离时选"特定坐标系"并在"坐标系矩阵"里挂上标定文件。本流程不含位置修正；是否合格交给"条件检测"或本节点自带的结果判断项。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>读点线 → 可选标定换算 → 算垂距与垂足 → 求线段距离与角度 → 判断</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>读取并检查输入。</b>按点输入读取测量点（按点订阅或按坐标手填），按线输入读取直线（按线订阅、按两个点或按四个坐标）；校验坐标系与角度范围枚举有效、坐标有限、直线长度有限且大于 0，否则返回 NG 并清空结果。</li>
+        <li><b>可选标定换算。</b>选"特定坐标系"时读取坐标系矩阵，先用同一个 3×3 矩阵把测量点和直线两端点都变换到物理坐标，再在物理坐标中完成后续计算；单位由标定数据决定，不固定为毫米。</li>
+        <li><b>算垂足与垂直距离。</b>设直线起点 A、终点 B、测量点 P，单位方向 u=(B−A)/|B−A|，单位法向 n=(−uY,uX)。有符号垂距 s=(P−A)·n，垂足 F=P−s·n，垂直距离 = |s|。用单位向量避免大坐标下方向向量平方溢出。</li>
+        <li><b>求最近、最远与角度。</b>最近距离是 P 到 A、B 所夹有限线段的最短距离（投影夹到 0~|B−A|）；最远距离是 max(|P−A|,|P−B|)。垂线角度按 P 指向 F 计算：图像坐标取 atan2(−dy,dx)，向上为正；特定坐标系按数学 XY 取 atan2(dy,dx)，并按输出角度范围归一化。测量直线角度另按起点指向终点、顺时针为正输出，不套用该范围。</li>
+        <li><b>映射回图像并判断。</b>物理垂足用逆矩阵映射回像素供画面叠加；逆映射失败时保留数值结果但不画垂足。再按启用项校验角度与垂直距离，失败保留测量快照并返回 NG，成功返回 OK。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="点线测量几何示意：测量点在直线外，垂足落在输入端点之外；垂直距离是点到无限直线的垂距，最近距离是点到有限线段端点的距离，最远距离是到较远端点的距离" style="width:100%;height:auto;">
+        <defs>
+          <marker id="ar-pl2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="350" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <text x="340" y="28" fill="#fff" font-size="14" font-weight="600">垂距 / 垂足 / 有限线段距离</text>
+
+          <line x1="80" y1="234" x2="600" y2="182" stroke="#5f7185" stroke-width="2" stroke-dasharray="7 5"/>
+          <line x1="220" y1="220" x2="520" y2="190" stroke="#2f8f7a" stroke-width="4"/>
+          <text x="370" y="205" fill="#8fc7bb" font-size="10">输入端点 A — B（有限线段）</text>
+
+          <circle cx="140" cy="110" r="7" fill="#ea580c"/>
+          <text x="140" y="96" fill="#f5b98a" font-size="12">P 测量点</text>
+
+          <circle cx="152" cy="227" r="6" fill="#7c3aed"/>
+          <text x="152" y="250" fill="#c4b5fd" font-size="11">F 垂足</text>
+          <line x1="140" y1="110" x2="152" y2="227" stroke="#c4b5fd" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <text x="96" y="172" fill="#c4b5fd" font-size="10">垂直距离</text>
+
+          <circle cx="220" cy="220" r="5" fill="#7dd3c0"/>
+          <text x="220" y="240" fill="#7dd3c0" font-size="11">A</text>
+          <circle cx="520" cy="190" r="5" fill="#7dd3c0"/>
+          <text x="520" y="210" fill="#7dd3c0" font-size="11">B</text>
+
+          <line x1="140" y1="110" x2="220" y2="220" stroke="#e8a06a" stroke-width="1.6" marker-end="url(#ar-pl2)"/>
+          <text x="164" y="150" fill="#e8a06a" font-size="10">最近距离</text>
+          <line x1="140" y1="110" x2="520" y2="190" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#ar-pl2)"/>
+          <text x="360" y="128" fill="#e8a06a" font-size="10">最远距离</text>
+
+          <rect x="70" y="278" width="540" height="52" rx="10" fill="#243a52" stroke="#2f8f7a"/>
+          <text x="340" y="298" fill="#bff0e6" font-size="11">垂足 F 可落在 A—B 之外：垂直距离仍按无限直线算</text>
+          <text x="340" y="317" fill="#8fc7bb" font-size="10">最近 / 最远距离只按 A—B 这段有限线段算，口径不要混用</text>
+        </g>
+      </svg>
+      <div class="caption">图示故意把测量点放在线段左外侧，用来区分"无限直线垂距"与"有限线段最近 / 最远距离"。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>坐标系选择</td><td>图像坐标系出像素值；特定坐标系结合矩阵出物理值</td><td>只要相对关系用图像坐标系；要毫米等实尺用特定坐标系</td><td>没挂矩阵却选特定坐标系 → 读取矩阵失败返回 NG</td></tr>
+          <tr><td>坐标系矩阵</td><td>像素到世界坐标的 3×3 标定矩阵</td><td>挂项目标定文件；确认矩阵可逆且量纲一致</td><td>矩阵无效或不可逆 → 标定换算失败返回 NG</td></tr>
+          <tr><td>输出角度范围</td><td>垂线角度按 ±90° 还是 ±180° 周期输出</td><td>只关心垂线轴线方向用 ±90°；要完整方向用 ±180°</td><td>范围选错 → 同一几何的角度值对不上工艺基准</td></tr>
+          <tr><td>点输入 · 输入方式</td><td><span class="pill">按点</span>订阅点对象，或 <span class="pill">按坐标</span>手填 X/Y</td><td>前序是顶点检测用"按点"；固定点用"按坐标"</td><td>切到按点却没订阅到点 → 读取点输入失败返回 NG</td></tr>
+          <tr><td>点 · 点</td><td>订阅前序输出的 Point 对象。</td><td>顶点检测之后直接订阅其结果。</td><td>订阅到无效坐标 → 校验失败 NG。</td></tr>
+          <tr><td>点 · X坐标</td><td>按坐标方式输入测量点的 X 值。</td><td>静态调试时直接填像素 X。</td><td>非有限值 → 距离计算溢出返回 NG。</td></tr>
+          <tr><td>点 · Y坐标</td><td>按坐标方式输入测量点的 Y 值。</td><td>与 X 使用同一图像坐标系。</td><td>坐标填反或单位不一致 → 角度方向反转。</td></tr>
+          <tr><td>线输入 · 输入方式</td><td><span class="pill">按线</span>订阅直线，<span class="pill">按点</span>用两端点，<span class="pill">按坐标</span>用四个坐标</td><td>前序是直线查找用"按线"；固定边线用"按坐标"</td><td>两端点填成同一个点 → 直线长度 0，直接 NG</td></tr>
+          <tr><td>线 · 直线</td><td>订阅前序输出的 VisionLine，保留起点到终点方向。</td><td>直线查找之后直接订阅其结果。</td><td>订阅到空直线 → 直接 NG。</td></tr>
+          <tr><td>线 · 起点</td><td>按点方式输入直线起点。</td><td>手工给定边线时先填起点。</td><td>起点非有限值 → 校验失败 NG。</td></tr>
+          <tr><td>线 · 终点</td><td>按点方式输入直线终点。</td><td>与起点同坐标系；方向决定直线角度正负。</td><td>终点与起点重合 → 直线长度 0，直接 NG。</td></tr>
+          <tr><td>线 · 起点X</td><td>按坐标方式输入直线起点 X。</td><td>静态调试时填像素 X。</td><td>非有限值 → 校验失败 NG。</td></tr>
+          <tr><td>线 · 起点Y</td><td>按坐标方式输入直线起点 Y。</td><td>与起点 X 配套填写。</td><td>非有限值 → 校验失败 NG。</td></tr>
+          <tr><td>线 · 终点X</td><td>按坐标方式输入直线终点 X。</td><td>静态调试时填像素 X。</td><td>与起点 X 相同且 Y 也相同 → 直线长度 0。</td></tr>
+          <tr><td>线 · 终点Y</td><td>按坐标方式输入直线终点 Y。</td><td>与终点 X 配套填写。</td><td>坐标填反 → 直线角度方向反转。</td></tr>
+          <tr><td>角度判断</td><td>开关：垂线角度是否落在"角度范围"内；点在线上时判定不通过。</td><td>默认关闭；方向敏感时开启并填范围。</td><td>范围过窄 → 合格件被判 NG，但测量快照仍保留。</td></tr>
+          <tr><td>垂直距离判断</td><td>开关：垂直距离是否落在"垂直距离范围"内。</td><td>默认关闭；边距、间距管控时开启。</td><td>范围过窄 → 合格件被判 NG，但测量快照仍保留。</td></tr>
+          <tr><td>输入源</td><td>继承的流程图像，仅用于透传和画面叠加</td><td>一般需要前序图像时保持默认继承</td><td>本节点不读像素；几何计算不依赖图像内容</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>垂直距离是点到<b>无限直线</b>的垂距，垂足可以落在输入端点之外；最近距离和最远距离只针对输入端点所夹的<b>有限线段</b>。三者不是同一口径，不要拿最近距离去当垂直距离。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>测量结果 / 状态结果 / 图像几何，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">测量结果</h3>
+        <div class="sub">核心几何量</div>
+        <ul>
+          <li>垂直距离、垂足点及垂足点 X/Y</li>
+          <li>垂线角度、垂线方向有效</li>
+          <li>最近距离、最远距离</li>
+          <li>测量直线角度、测量点及测量点 X/Y</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">状态结果</h3>
+        <div class="sub">成功 / 失败判定</div>
+        <ul>
+          <li>模块状态：成功 1（OK）/ 失败 0（NG）</li>
+          <li>结果判断不通过 → NG，但保留本次测量快照</li>
+          <li>输入非法 / 直线长度为 0 / 数值异常 → NG 且清空结果</li>
+          <li>点在线上时垂线角度约定为 0，且垂线方向有效为 false</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">图像几何 &amp; 通用项</h3>
+        <div class="sub">画面叠加与排错</div>
+        <ul>
+          <li>图像测量点、图像测量直线</li>
+          <li>图像垂足、图像垂足有效、图像距离连线</li>
+          <li>逆映射失败时不显示图像垂足与连线</li>
+          <li>耗时(ms)、模块状态、文本结果</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>类型</th><th>读法提示</th></tr></thead>
+        <tbody>
+          <tr><td>垂直距离</td><td>double</td><td>测量点到无限直线的垂距，本节点核心结果。</td></tr>
+          <tr><td>垂足点</td><td>Point</td><td>无限直线上的投影点，可位于输入端点之外。</td></tr>
+          <tr><td>垂线角度</td><td>double</td><td>点指向垂足，图像坐标向上为正，单位度；零距离时约定为 0。</td></tr>
+          <tr><td>垂线方向有效</td><td>bool</td><td>垂直距离大于 0 时为真；点在线上时为 false。</td></tr>
+          <tr><td>最近距离</td><td>double</td><td>点到输入端点所夹有限线段的最短距离。</td></tr>
+          <tr><td>最远距离</td><td>double</td><td>点到两个输入端点的距离最大值。</td></tr>
+          <tr><td>测量直线角度</td><td>double</td><td>从起点指向终点，顺时针为正，单位度；不受输出角度范围限制。</td></tr>
+          <tr><td>测量点X</td><td>double</td><td>参与测量的点 X 坐标。</td></tr>
+          <tr><td>测量点Y</td><td>double</td><td>参与测量的点 Y 坐标。</td></tr>
+          <tr><td>测量直线起点X</td><td>double</td><td>参与测量的直线起点 X 坐标。</td></tr>
+          <tr><td>测量直线起点Y</td><td>double</td><td>参与测量的直线起点 Y 坐标。</td></tr>
+          <tr><td>测量直线终点X</td><td>double</td><td>参与测量的直线终点 X 坐标。</td></tr>
+          <tr><td>测量直线终点Y</td><td>double</td><td>参与测量的直线终点 Y 坐标。</td></tr>
+          <tr><td>图像垂足有效</td><td>bool</td><td>物理垂足能逆映射回像素时为真。</td></tr>
+          <tr><td>耗时(ms)</td><td>double</td><td>模块单次运行时长，用来盯节拍。</td></tr>
+          <tr><td>模块状态</td><td>int / string</td><td>1 / OK 为成功，0 / NG 为失败。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认前序已输出有效的点和直线；本节点不查找、不拟合，只消费现成几何。</li>
+      <li>点坐标必须有限，直线两端点必须有限且不重合，否则直接 NG。</li>
+      <li>确认点和直线处于同一坐标系：都用像素，或都已换算到同一标定坐标系。</li>
+      <li>核对距离口径：垂直距离是无限直线垂距，最近 / 最远距离是有限线段口径。</li>
+      <li>垂线角度按"点指向垂足"理解：图像坐标向上为正、特定坐标系按数学 XY；先确认输出范围。</li>
+      <li>测量直线角度按"起点指向终点、顺时针为正"，与垂线角度不是同一约定。</li>
+      <li>垂足落在输入端点之外是正常的；只要直线有效，垂直距离仍按无限直线计算。</li>
+      <li>要物理距离时挂对标定矩阵；逆映射失败时数值结果仍有效，只是不画图像垂足。</li>
+      <li>判断项默认关闭；启用角度 / 垂直距离判断后按工艺填范围，别把合格件判成 NG。</li>
+      <li>结果判断不通过会保留测量快照——看到 NG 先看提示是哪项失败，别误当计算失败。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 PointToLineMesauseNodeData 与基类 MesauseNodeDataBase 的 Tab 与分组逐项列出；参数名、Display 名、默认值、Order 均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点继承 MesauseNodeDataBase → InhertImageNodeDataBase → ExclusionNodeDataBase，是几何测量节点链，不走 Halcon 的卡尺/边缘链。ROI 区域、屏蔽区、位置修正三项在当前节点未启用（只读取上游点与直线的几何、不读像素、不裁剪区域），属性面板不显示，下表逐行标注；图像输入仅透传并用于画面叠加。边缘类型、滤波尺寸、剔除点数等属于查找类节点参数，本实现不提供卡尺绘制与边缘拟合，故不在表中。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 来自基类 MesauseNodeDataBase（3 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>坐标系选择</td><td>枚举 MeasureCoordinateSystem，默认 <span class="pill">图像坐标系</span></td><td>图像坐标系直接输出像素数据；特定坐标系结合坐标系矩阵换算为物理数据。</td><td>单选切换；切换时触发重新测量。</td></tr>
+          <tr><td>坐标系矩阵</td><td>CalculationFileInput</td><td>加载项目标定文件或订阅像素到世界坐标的 3×3 矩阵；变换点与直线端点后在物理坐标中计算。</td><td><span class="cond">坐标系选择 = 特定坐标系时显示</span>；矩阵无效或不可逆时失败。</td></tr>
+          <tr><td>输出角度范围</td><td>枚举 MeasureAngleRange，默认 <span class="pill">-90°～90°</span></td><td>垂线角度按 180° 或 360° 周期输出；只控制垂线角度，不影响测量直线角度。</td><td>单选切换；切换时触发重新测量。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码）：</b>坐标系选择 <span class="pill">图像坐标系</span> <span class="pill">特定坐标系</span>；输出角度范围 <span class="pill">-90°～90°</span> <span class="pill">-180°～180°</span>。定义在 NodeData/Measure/MesauseNodeDataBase.cs。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + 点/线 测量输入 + 未启用的继承项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像；本节点只透传，不读像素，用于画面叠加。</td><td><span class="cond">有上游图像节点可选时显示</span>，默认“继承”。</td></tr>
+
+          <tr><td class="grp" rowspan="5">测量输入 · 点</td><td>输入方式</td><td><span class="pill">按点</span>订阅点对象，或 <span class="pill">按坐标</span>手填 X / Y，默认“按点”。</td><td>始终显示；切换时尝试同步已读点。</td></tr>
+          <tr><td>点</td><td>手动输入或订阅前序输出的 Point 对象。</td><td><span class="cond">输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>X坐标</td><td>按坐标方式输入测量点的 X 值。</td><td><span class="cond">输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>Y坐标</td><td>按坐标方式输入测量点的 Y 值。</td><td><span class="cond">输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>点有效性</td><td>点坐标必须为有限数值才参与计算。</td><td>运行时校验，不作为可配参数。</td></tr>
+
+          <tr><td class="grp" rowspan="9">测量输入 · 线</td><td>输入方式</td><td><span class="pill">按线</span>订阅直线，<span class="pill">按点</span>用两端点，<span class="pill">按坐标</span>用四个坐标，默认“按线”。</td><td>始终显示；切换时尝试同步已读直线。</td></tr>
+          <tr><td>直线</td><td>订阅前序输出的 VisionLine，保留起点到终点方向。</td><td><span class="cond">输入方式 = 按线时显示</span>。</td></tr>
+          <tr><td>起点</td><td>按点方式输入直线起点。</td><td><span class="cond">输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>终点</td><td>按点方式输入直线终点。</td><td><span class="cond">输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>起点X</td><td>按坐标方式输入直线起点 X。</td><td><span class="cond">输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>起点Y</td><td>按坐标方式输入直线起点 Y。</td><td><span class="cond">输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>终点X</td><td>按坐标方式输入直线终点 X。</td><td><span class="cond">输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>终点Y</td><td>按坐标方式输入直线终点 Y。</td><td><span class="cond">输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线有效性</td><td>两端点有限且不重合，直线长度必须大于 0。</td><td>运行时校验，不作为可配参数。</td></tr>
+
+          <tr><td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td><td>选择 ROI 的形状类型（形状 / 图像掩膜）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI创建</td><td>ROI 的创建方式：绘制 / 继承。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>选择ROI</td><td>选择前序模块输出的 ROI 对象。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>形状</td><td>绘制 ROI 的几何形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI参数</td><td>ROI 的位置、尺寸等几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI区域形状</td><td>当前 ROI 几何，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形，或继承前序模块的屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形（至少 3 个不同顶点）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区参数</td><td>显示 / 隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正区域位置，不改原图。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>测量几何显示样式</td><td>图像测量点、图像测量直线、图像垂足、图像距离连线等几何结果的显示样式；不改变测量结果。</td><td>在结果图像上按需调整颜色、线宽，便于现场核对。</td></tr>
+
+          <tr><td class="grp" rowspan="4">结果判断</td><td>角度判断</td><td>开关：是否判断垂线角度落在范围内，默认关闭；点在线上时判定不通过。</td><td>方向敏感的场景开启。</td></tr>
+          <tr><td>角度范围</td><td>垂线角度允许范围，默认 -180~180，单位度。</td><td><span class="cond">“角度判断”开启时显示</span>；按工艺填上下限。</td></tr>
+          <tr><td>垂直距离判断</td><td>开关：是否判断点到直线的垂直距离落在范围内，默认关闭。</td><td>边距、间距管控时开启。</td></tr>
+          <tr><td>垂直距离范围</td><td>垂直距离允许范围，默认 0~99999，单位为像素或标定单位。</td><td><span class="cond">“垂直距离判断”开启时显示</span>；按工艺填上下限。</td></tr>
+
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入当前节点的结果，用 <span class="pill">[]</span> 插入前序模块的表达式；两者都支持快捷插入与换行。</td><td>点输入框从下拉里选结果项；当前节点默认只注入“模块状态”，业务结果需用 <span class="pill">{}</span> 自行插入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到图像空白处，避免遮挡测量几何。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分即可。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>需要叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景下保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>按“角度 → 垂直距离”顺序取第一个失败项作为提示。任一启用项不通过时节点为 NG，但本次测量快照（点、直线、垂足、距离等）仍保留；只有输入非法、标定失败或数值异常才清空结果。</div>
+    <div class="note"><b>内容与结果的关系：</b>“内容”决定显示什么文字，“文本结果”是它解析后的成品。花括号 <span class="pill">{}</span> 优先取本节点当前结果，找不到才回退到同名前序结果；方括号 <span class="pill">[]</span> 始终取前序结果表达式。本节点未重写默认业务结果注入，所以初始内容里只有“模块状态”。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 测量量与图像几何，可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>测量点</td><td>参与测量的点对象。</td></tr>
+          <tr><td>测量点X</td><td>测量点的 X 坐标。</td></tr>
+          <tr><td>测量点Y</td><td>测量点的 Y 坐标。</td></tr>
+          <tr><td>测量直线</td><td>参与测量的无限直线对象，由两个输入端点确定。</td></tr>
+          <tr><td>测量直线起点</td><td>参与测量的直线起点对象。</td></tr>
+          <tr><td>测量直线起点X</td><td>测量直线起点的 X 坐标。</td></tr>
+          <tr><td>测量直线起点Y</td><td>测量直线起点的 Y 坐标。</td></tr>
+          <tr><td>测量直线终点</td><td>参与测量的直线终点对象。</td></tr>
+          <tr><td>测量直线终点X</td><td>测量直线终点的 X 坐标。</td></tr>
+          <tr><td>测量直线终点Y</td><td>测量直线终点的 Y 坐标。</td></tr>
+          <tr><td>测量直线角度</td><td>起点指向终点，顺时针为正，单位度；不套用输出角度范围。</td></tr>
+          <tr><td>垂足点</td><td>点在无限直线上的投影点，可位于输入端点之外。</td></tr>
+          <tr><td>垂足点X</td><td>垂足点的 X 坐标。</td></tr>
+          <tr><td>垂足点Y</td><td>垂足点的 Y 坐标。</td></tr>
+          <tr><td>测量垂线</td><td>测量点到垂足点的线段。</td></tr>
+          <tr><td>垂线角度</td><td>点指向垂足，图像坐标向上为正、特定坐标系按数学 XY，单位度；零距离时约定为 0。</td></tr>
+          <tr><td>垂线方向有效</td><td>垂直距离大于 0 时为真；点在线上时为 false。</td></tr>
+          <tr><td>垂直距离</td><td>点到无限直线的垂距；像素或标定单位，本节点核心结果。</td></tr>
+          <tr><td>最近距离</td><td>点到输入端点所夹有限线段的最短距离。</td></tr>
+          <tr><td>最远距离</td><td>点到两个输入端点的距离最大值。</td></tr>
+          <tr><td>图像测量点</td><td>测量点在图像上的像素坐标。</td></tr>
+          <tr><td>图像测量直线</td><td>原始输入端点构成的直线，用于图像叠加。</td></tr>
+          <tr><td>图像垂足</td><td>物理垂足逆映射后的像素坐标；不可映射时为空。</td></tr>
+          <tr><td>图像垂足有效</td><td>图像垂足能逆映射时为真。</td></tr>
+          <tr><td>图像距离连线</td><td>输入点到图像垂足的连线；物理标定后不一定在图像中垂直。</td></tr>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT)</td><td>整数状态 1 / 0，由运行状态只读派生。</td></tr>
+          <tr><td>模块状态</td><td>文本状态 OK / NG；结果判断不通过或异常时为 NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>读法提示：</b>垂直距离按无限直线算，最近 / 最远距离按有限线段算；垂线角度与测量直线角度是两套方向约定。图像几何只用于画面核对，逆映射失败时不影响数值结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>决定本节点执行后续节点的方式，默认“串行”。</td><td>常规流程保持串行；只有无依赖的分支才设并行，避免下游读到未就绪结果。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间，单位毫秒，默认 0。</td><td>默认即可；预览跟不上时再调。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间，单位毫秒，默认 0。</td><td>默认即可；用于流程节拍配合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>注意：</b>流程级“执行方式”设为“并行”时会覆盖各节点的单独设置；只有流程级为“串行”时，这里每个节点的“流程执行方式”才按自身值生效。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示参数</td><td>模块标题</td><td>节点在流程图中显示的标题文字，默认取节点名“点线测量”。</td><td>按工艺含义命名，便于现场识别；不影响计算。</td></tr>
+          <tr><td>输出历史记录</td><td><span class="pill">开</span><span class="pill">关</span>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>常规保持开启；高频流程不需要留痕时可关闭以减负。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的点线测量业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>确认前序已给出有效的点和直线（如顶点检测、直线查找），或在输入里手填坐标。</li>
+      <li>配"点输入"：前序给点用"按点"，手填用"按坐标"填 X / Y。</li>
+      <li>配"线输入"：前序给线用"按线"，手填用"按点"或"按坐标"填两端点；两端点不能重合。</li>
+      <li>选"坐标系选择"：要像素值用图像坐标系，要物理值用特定坐标系并挂好标定矩阵。</li>
+      <li>选"输出角度范围"：只关心垂线轴线方向用 ±90°，要完整方向用 ±180°。</li>
+      <li>需要判合格时启用"垂直距离判断"（必要时加"角度判断"），按工艺填允许范围。</li>
+      <li>运行看结果：模块状态 OK 后读垂直距离、垂足点、垂线角度与最近 / 最远距离；画面核对图像几何是否叠加正确。</li>
+      <li>结果异常时先查点和线是否有效、是否同坐标系、距离口径是否符合预期、直线长度是否为 0。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-99FA85CE-FBFE-48C3-8CBE-7A9A3C91E33A.html">返回上级</a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

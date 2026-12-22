@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>接收事件 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 通信管理 · 源码对照</div>
+    <h1>接收事件 <span>说明</span></h1>
+    <p class="lead">按源码整理接收事件的创建与管理、三种处理方式、绑定设备、文本与字节的解析比对、组装回复、比较规则与解析流程。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>ReceiveCommunicationPresenter.xaml.cs</span></div>
+    <div class="meta"><b>处理方式</b><span>文本解析 / 文本比对 / 字节比对</span></div>
+    <div class="meta"><b>数据来源</b><span>绑定设备的 ReceiveData 事件</span></div>
+    <div class="meta"><b>输出</b><span>解析结果 + 匹配成功事件</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>与旧帮助的差异：</b>旧帮助列出四种方式（含“脚本”），当前源码的创建弹窗 <span class="soft">CreateReceivePresenter.GetCommunicationReceiveDatas()</span> 只提供 <span class="pill">文本-协议解析</span><span class="pill">文本-协议比对</span><span class="pill">字节匹配-协议比对</span> 三种；解析列表由脚本 getOutputParam() 替换输出这一能力仍保留在参数层，但不再作为独立“处理方式”出现在创建弹窗中。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>从通信管理到单个接收事件</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>ReceiveCommunicationPresenter</td><td>接收事件页，负责事件的增删清空、选中项与页签切换；在通信管理中 Order=2。</td></tr>
+          <tr><td>事件集合</td><td>ObservableCollection&lt;ICommunicationReceiveData&gt;</td><td>当前所有接收事件，选中项由 SelectedCommunicationReceiveData 指向。</td></tr>
+          <tr><td>事件基类</td><td>CommunicationReceiveDataBase</td><td>持有接收事件名称与绑定设备；订阅设备 ReceiveData 事件，匹配成功时对外抛出 ReceiveDataMatchedSuccess。</td></tr>
+          <tr><td>文本基类</td><td>TextCommunicationReceiveDataBase</td><td>增加分割符、字符长度比较与字符长度，供两种文本事件共用。</td></tr>
+          <tr><td>具体事件</td><td>TextAnalysis / TextCompare / ByteMatch CommunicationReceiveData</td><td>三种处理方式，各自持有解析参数、比对参数与组装参数。</td></tr>
+          <tr><td>创建入口</td><td>CreateReceivePresenter</td><td>弹窗中选择处理方式，生成对应事件实例。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>页签规则：</b>选中“文本-协议解析”时隐藏“组装配置”页签（它没有组装数据），其余两种保留“解析配置 / 组装配置”两个页签；若当前停在组装页签而新事件隐藏了它，会自动回退到解析页签。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>事件管理操作</h2><p>事件的增删与选中</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>新增</td><td>AddReceiveCommand</td><td>打开创建弹窗选择处理方式；确认后加入集合，无选中项时自动选中第一个。</td></tr>
+          <tr><td>删除</td><td>DeleteCommand</td><td>二次确认后 Dispose 该事件并移除；若删的是选中项，选中回退到第一个。</td></tr>
+          <tr><td>清空</td><td>ClearCommand</td><td>二次确认后逐个 Dispose 并清空事件集合，选中置空；集合为空时不可用。</td></tr>
+          <tr><td>重命名</td><td>ReceiveName</td><td>接收事件名称映射到 Name，可在列表中修改。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>解除对绑定设备 ReceiveData 事件的订阅，避免重复接收。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>处理方式对比</h2><p>三种方式各适合什么场景</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>处理方式</th><th>数据形态</th><th>核心能力</th><th>能否回复设备</th></tr></thead>
+        <tbody>
+          <tr><td>文本-协议解析</td><td>字符串，按分隔符切分</td><td>按输出列表逐条解析成 int / float / string，全部成功才算解析成功。</td><td>不能（无组装配置）</td></tr>
+          <tr><td>文本-协议比对</td><td>字符串，按分隔符切分</td><td>在解析基础上增加单条比较规则，并把结果组装成新数据。</td><td>能</td></tr>
+          <tr><td>字节匹配-协议比对</td><td>HEX 字节或 ASCII 转字节</td><td>按字节起止位置取段、按字节序解析，支持边沿类比较规则。</td><td>能</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>共同前提：</b>三者都先“绑定设备”，只处理该设备 ReceiveData 事件送来的数据；解析成功都会触发 ReceiveDataMatchedSuccess，可被全局触发等下游订阅。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>绑定设备与通用配置</h2><p>所有事件共有 · 绑定设备 / 基本配置组</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>接收事件名称</td><td>string，继承 Name</td><td>事件列表中显示的名称。</td><td>起一个能区分用途的名字。</td></tr>
+          <tr><td>绑定设备</td><td>ICommunicationDeviceData</td><td>从当前项目的设备管理列表中选择数据来源设备；切换时先退订旧设备再订阅新设备。</td><td>先在设备管理里建好并启动设备，再回这里选。</td></tr>
+          <tr><td>分割符</td><td>枚举 / 自定义，string</td><td>文本类事件用于切分接收字符串，选项 <span class="pill">;</span><span class="pill">,</span><span class="pill">_</span><span class="pill">\r</span><span class="pill">\n</span><span class="pill">\r\n</span>。</td><td>与设备发送的分隔符一致；分隔符本身也算一个字符。</td></tr>
+          <tr><td>字符长度比较</td><td>bool，false</td><td>开启后只有接收字符串长度等于“字符长度”才解析，否则清空结果并退出。</td><td>需要按固定报文长度过滤时开启。</td></tr>
+          <tr><td>字符长度</td><td>int，0</td><td>期望的字符长度；仅在字符长度比较开启时显示。</td><td>默认 0 会导致长度比较失败，需按实际报文填写。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>文本-协议解析</h2><p>TextAnalysisCommunicationReceiveData</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分割符</td><td>见通用配置</td><td>把接收字符串切成若干字段。</td><td>与报文一致。</td></tr>
+          <tr><td>字符长度比较 / 字符长度</td><td>bool / int</td><td>见通用配置；长度不符时本轮所有输出值清空、状态置失败。</td><td>按需开启。</td></tr>
+          <tr><td>输出列表 · 名称</td><td>string</td><td>每条解析数据的名称，可自定义。</td><td>按字段含义命名，便于下游引用。</td></tr>
+          <tr><td>输出列表 · 类型</td><td>枚举</td><td><span class="pill">int</span><span class="pill">float</span><span class="pill">string</span>；决定字段按哪种类型解析。</td><td>与字段实际内容一致。</td></tr>
+          <tr><td>数据结果</td><td>只读</td><td>显示解析后的值；解析失败时不显示。</td><td>用于现场核对。</td></tr>
+          <tr><td>状态</td><td>只读 bool</td><td>最后一次接收是否解析成功，成功为绿、失败为红。</td><td>排查时先看状态再看数据结果。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>解析顺序：</b>先做字符长度比较（若开启）→ 按分割符切分 → 按输出列表从上到下逐条解析；任一条失败则整体失败，不触发匹配成功事件。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>文本-协议比对</h2><p>TextCompareCommunicationReceiveData</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>位置</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分割符 / 字符长度比较 / 字符长度</td><td>基本配置</td><td>与文本-协议解析一致，决定如何切分与前置过滤。</td><td>同上。</td></tr>
+          <tr><td>解析列表 · 名称</td><td>解析配置</td><td>解析后数据的名称。</td><td>按字段含义命名。</td></tr>
+          <tr><td>解析列表 · 类型</td><td>解析配置</td><td><span class="pill">int</span><span class="pill">float</span><span class="pill">string</span>。</td><td>与字段内容一致。</td></tr>
+          <tr><td>比较规则</td><td>解析配置</td><td><span class="pill">不比较</span><span class="pill">等于</span><span class="pill">不等于</span>；默认不比较。</td><td>需要按值筛选时选等于或不等于。</td></tr>
+          <tr><td>比较内容</td><td>解析配置</td><td>比较目标；int / float 支持“最小值~最大值”范围写法，string 按 Ordinal 精确比较。仅比较规则非“不比较”时显示。</td><td>数值填范围或单值，字符串填完整内容。</td></tr>
+          <tr><td>比对状态 / 数据结果</td><td>解析配置</td><td>只读；显示每条的比较结果与解析值。</td><td>用于核对命中的规则。</td></tr>
+          <tr><td>回复给设备</td><td>组装配置</td><td>开启后把组装结果发回绑定设备。</td><td>需要上位机应答时开启。</td></tr>
+          <tr><td>分隔符</td><td>组装配置</td><td>组装多条数据时的分隔符，默认逗号；仅在回复给设备开启时显示。</td><td>与对端约定一致。</td></tr>
+          <tr><td>结束符</td><td>组装配置</td><td>组装文本的结尾，可下拉选择；已包含时不会重复追加。仅在回复给设备开启时显示。</td><td>与对端约定的帧尾一致。</td></tr>
+          <tr><td>组装列表 · 名称 / 类型 / 内容</td><td>组装配置</td><td>每条组装项的名称、类型与内容；内容可订阅解析列表同类型数据，也可自定义。</td><td>从上到下依次组装。</td></tr>
+          <tr><td>数据结果</td><td>组装配置</td><td>只读；显示组装后的每条数据。</td><td>发送前核对。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>比对流程：</b>解析配置全部通过才进入组装；开启“回复给设备”且组装成功时，按分隔符拼接、按需补结束符，再以 UTF8 编码发回绑定设备，最后触发匹配成功事件。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>字节匹配-协议比对</h2><p>ByteMatchCommunicationReceiveData</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>字节长度比较</td><td>bool，false</td><td>开启后只有接收字节数等于“字节长度”才解析。</td><td>固定帧长报文时开启。</td></tr>
+          <tr><td>字节长度</td><td>int，0</td><td>期望字节数；最大不超过 512 字节。仅在字节长度比较开启时显示。</td><td>按实际帧长填写，默认 0 会失败。</td></tr>
+          <tr><td>ASCII数据</td><td>bool，false</td><td>关闭时把接收内容按 HEX 文本还原为字节（支持 0x、空格、逗号、短横线）；开启时直接取文本的 UTF8 字节。</td><td>设备发 HEX 字符串保持关闭，发可读文本时开启。</td></tr>
+          <tr><td>规则匹配逻辑</td><td>枚举，且</td><td><span class="pill">且</span>要求所有规则都满足，<span class="pill">或</span>只需满足一条。</td><td>按业务逻辑选择。</td></tr>
+          <tr><td>规则列表 · 起始位置</td><td>int，0</td><td>从 0 开始计数，含该字节。</td><td>按字段在帧中的偏移填写。</td></tr>
+          <tr><td>规则列表 · 终止位置</td><td>int，3</td><td>从 0 开始计数，含该字节。</td><td>与起始位置配对。</td></tr>
+          <tr><td>规则列表 · 类型</td><td>枚举</td><td><span class="pill">整数</span><span class="pill">浮点</span><span class="pill">字符串</span><span class="pill">字节</span>。</td><td>按字段类型选择。</td></tr>
+          <tr><td>规则列表 · 顺序</td><td>枚举，ABCD</td><td><span class="pill">ABCD</span><span class="pill">BADC</span><span class="pill">DCBA</span><span class="pill">CDAB</span>，决定多字节的高低序；类型为“字节”时无效。</td><td>与设备字节序一致。</td></tr>
+          <tr><td>规则列表 · 比较规则</td><td>枚举，不比较</td><td><span class="pill">不比较</span><span class="pill">等于</span><span class="pill">不等于</span><span class="pill">上升沿</span><span class="pill">下降沿</span><span class="pill">变化到</span>。</td><td>需要边沿判断时选上升沿 / 下降沿。</td></tr>
+          <tr><td>规则列表 · 比较内容</td><td>string</td><td>等于 / 不等于 / 变化到 时填写；数值可写范围，字符串或字节填具体内容。</td><td>仅上述比较规则时显示。</td></tr>
+          <tr><td>规则列表 · 数据结果 / 解析状态 / 状态</td><td>只读</td><td>显示解析值、是否解析成功、是否比较通过。</td><td>排查先看解析状态再看状态。</td></tr>
+          <tr><td>组装配置</td><td>同文本-协议比对</td><td>含回复给设备、分隔符、结束符、组装列表；额外支持组装 byte 类型数据。</td><td>见第 08 节。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断顺序：</b>字节长度符合要求 → 规则列表逐条按要求解析 → 结合“且 / 或”汇总比较结果；任何一步失败则整体解析失败，并重置比较参数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>组装配置与回复设备</h2><p>文本比对与字节比对共用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th><th>注意</th></tr></thead>
+        <tbody>
+          <tr><td>回复给设备</td><td>总开关；开启后解析通过时把组装结果发回绑定设备。</td><td>关闭时仍会触发匹配成功事件，只是不发数据。</td></tr>
+          <tr><td>分隔符</td><td>多条组装项之间的分隔，默认逗号；随开关显隐。</td><td>与对端约定的字段分隔一致。</td></tr>
+          <tr><td>结束符</td><td>组装文本的结尾；若文本已以该结束符结尾则不再追加。</td><td>字节比对会在输出字节后直接拼接结束符的 UTF8 字节。</td></tr>
+          <tr><td>组装列表</td><td>逐条定义名称、类型与内容；内容可订阅解析列表同类型数据或自定义。</td><td>按列表从上到下依次组装；字节比对额外支持 byte 类型。</td></tr>
+          <tr><td>发送前提</td><td>必须已绑定设备、解析通过且组装成功。</td><td>未绑定设备或组装失败时不会发送。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>比较规则速查</h2><p>文本与字节可用规则不同</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>规则</th><th>文本比对</th><th>字节比对</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>不比较</td><td>支持</td><td>支持</td><td>只按类型解析，不做比较。</td></tr>
+          <tr><td>等于 / 不等于</td><td>支持</td><td>支持</td><td>数值可写“最小值~最大值”范围，字符串按 Ordinal 比较。</td></tr>
+          <tr><td>上升沿</td><td>不支持</td><td>支持（整数）</td><td>与上次解析值比较，由其他值变为 1 时满足。</td></tr>
+          <tr><td>下降沿</td><td>不支持</td><td>支持（整数）</td><td>与上次解析值比较，由 1 变为其他值时满足。</td></tr>
+          <tr><td>变化到</td><td>不支持</td><td>支持</td><td>与上次解析值比较，变化为指定值时满足。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>注意：</b>不同数据类型实际可选的规则以界面显示为准；边沿类规则依赖上一次解析值，首次接收没有历史值时不成立。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">10</span><h2>解析流程与结果</h2><p>从设备数据到下游事件</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>环节</th><th>行为</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>数据到达</td><td>绑定设备的 ReceiveData 事件</td><td>设备每收到一帧就推送文本；接收事件只处理绑定设备的数据。</td></tr>
+          <tr><td>线程切换</td><td>Dispatcher</td><td>若非 UI 线程收到数据，切回 UI 线程后再执行解析。</td></tr>
+          <tr><td>前置过滤</td><td>字符长度 / 字节长度比较</td><td>长度不符时清空结果并退出，不触发成功。</td></tr>
+          <tr><td>解析比对</td><td>按输出 / 解析 / 规则列表</td><td>逐条解析、按规则比较，结合“且 / 或”或全部成功判定。</td></tr>
+          <tr><td>组装回复</td><td>ReplyToDevice</td><td>比对事件可组装数据并按约定发回设备。</td></tr>
+          <tr><td>匹配成功</td><td>ReceiveDataMatchedSuccess</td><td>解析与比对整体通过时触发，供全局触发等下游使用。</td></tr>
+          <tr><td>结果输出</td><td>GetOutputExpressions</td><td>把各条解析数据作为表达式输出，供流程中其他节点订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>失败不广播：</b>任一环节失败都不会触发 ReceiveDataMatchedSuccess，数据结果可能被清空或标红；排查时先看长度比较，再看分隔符与类型，最后看比较规则。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">11</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>先在“设备管理”里建好设备并启动，确认能收到数据。</li>
+      <li>在接收事件页点“新增”，按数据形态选文本解析 / 文本比对 / 字节比对。</li>
+      <li>填接收事件名称并绑定设备，确认下拉里能看到刚建的设备。</li>
+      <li>按报文设置分隔符（文本）或 ASCII 模式与字节范围（字节）。</li>
+      <li>需要固定长度过滤时再开字符 / 字节长度比较，并填正确长度。</li>
+      <li>逐条配置输出 / 解析 / 规则列表，先用“不比较”跑通解析，再加比较规则。</li>
+      <li>需要回复设备时在组装配置里开“回复给设备”，设好分隔符与结束符。</li>
+      <li>观察数据结果与状态，确认成功后把 ReceiveDataMatchedSuccess 接到全局触发等下游。</li>
+    </ol>
+  </section>
+
+  <div class="note" style="margin-top:30px">
+    <b>返回：</b><a href="GUID-678E97A4-FFD7-4E2A-A5FA-21CD93AB48BD.html" style="color:var(--teal);font-weight:700">通信管理 · 分类总览</a>
+  </div>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

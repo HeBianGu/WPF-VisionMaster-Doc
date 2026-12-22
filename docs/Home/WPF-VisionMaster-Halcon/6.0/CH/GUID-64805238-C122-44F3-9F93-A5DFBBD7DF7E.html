@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多图采集 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 采集</div>
+    <h1>多图采集 <span>完整指南</span></h1>
+    <p class="lead">多图采集一次取得 3~8 张不同角度、不同打光的图像，通常作为流程起点，主要搭配「多图融合」消除多角度光照造成的亮度不均与反光。官方说明支持本地图像与相机两种图像源：本地图像逐张读取并配分布角 / 照射角，相机则按取图间隔连拍并可调曝光、增益与光源。需要特别说明：本项目中该节点目前是<b>占位实现</b>（<code>TodoNodeData</code>），尚未落地官方描述的采集逻辑；本页按官方说明的参数与结果口径整理，供方案设计与后续实现对照。</p>
+    <div class="hero-tags">
+      <span>分类：采集</span>
+      <span>位置：流程起点，无前序</span>
+      <span>官方图像源：本地图像 / 相机</span>
+      <span>当前实现：占位节点，尚未落地</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>流程起点，一次输出 3~8 张多角度 / 打光图像，主搭配多图融合</span></div>
+    <div class="meta"><b>输入底线</b><span>取图数量 3~8；本地图像须设路径，相机须关联全局相机</span></div>
+    <div class="meta"><b>核心产出</b><span>3~8 张输出图像（数据 / 宽高 / 格式 / 分布角 / 照射角）+ 帧号 / 丢帧数等</span></div>
+    <div class="meta"><b>典型场景</b><span>有无辨别、瑕疵污点、凹凸字识别等需消除反光与亮度不均的场景</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看是不是"要多角度 / 多打光取图"的场景</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合</h3>
+        <ul class="clean">
+          <li>有无辨别、瑕疵污点、字符识别（凹字 / 凸字）等需要消除反光与亮度不均的场景。</li>
+          <li>单张图特征不明显：用不同角度、不同亮度的多张图融合出更清晰的纹理。</li>
+          <li>搭配「多图融合」使用，把 3~8 张不同打光的图像合成一张特征更明显的图。</li>
+          <li>需要标记每张图的打光信息：每张输出图都带分布角与照射角。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合</h3>
+        <ul class="clean">
+          <li>只要一张图就够：普通「图像源」更简单，官方也说明图像源一般不接多图融合。</li>
+          <li>取图数量少于 3 或多于 8：官方限定 3~8 张，超出无法配置。</li>
+          <li>图像过曝、过暗、模糊：会直接拉低后续融合与检测精度。</li>
+          <li>当前项目实现为占位节点，尚无实际采集逻辑：不能指望它真的采到图。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 官方说明中的节点，虚线 = 说明</p></div>
+    <div class="card">
+      <div class="flowchart">
+        <svg viewBox="0 0 920 300" role="img" aria-label="流程图：多图采集作为流程起点，一次输出三到八张不同角度和打光的图像，送给多图融合，再进入定位、测量和检测识别等后续模块；虚线框说明本地图像与相机两种图像源以及图像配置n的分布角、照射角、曝光、增益和光源参数" style="width:100%;height:auto;">
+          <defs>
+            <marker id="mc-arrow-flow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/>
+            </marker>
+            <marker id="mc-arrow-dash" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,4 L0,8 z" fill="#a78bfa"/>
+            </marker>
+          </defs>
+
+          <text x="20" y="24" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">推荐路径（实线节点，名称取自官方说明）</text>
+
+          <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+            <rect x="20" y="104" width="150" height="56" rx="10" fill="#4c1d95" stroke="#a78bfa" stroke-width="2"/>
+            <text x="95" y="128" fill="#ede9fe" font-size="14" font-weight="600">多图采集</text>
+            <text x="95" y="147" fill="#ddd6fe" font-size="11">流程起点 · 无前序</text>
+
+            <rect x="230" y="104" width="150" height="56" rx="10" fill="#134e4a" stroke="#2dd4bf"/>
+            <text x="305" y="128" fill="#ccfbf1" font-size="14" font-weight="600">多图融合</text>
+            <text x="305" y="147" fill="#99f6e4" font-size="11">3~8 张融合成一张</text>
+
+            <rect x="440" y="104" width="130" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="505" y="128" fill="#e2e8f0" font-size="14" font-weight="600">定位 / 测量</text>
+            <text x="505" y="147" fill="#94a3b8" font-size="11">找特征 · 量尺寸</text>
+
+            <rect x="630" y="104" width="130" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="695" y="128" fill="#e2e8f0" font-size="14" font-weight="600">检测 / 识别</text>
+            <text x="695" y="147" fill="#94a3b8" font-size="11">判缺陷 · 读字符</text>
+
+            <rect x="820" y="104" width="86" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="863" y="128" fill="#e2e8f0" font-size="13" font-weight="600">发送</text>
+            <text x="863" y="147" fill="#94a3b8" font-size="11">下发结果</text>
+          </g>
+
+          <g fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#mc-arrow-flow)">
+            <path d="M170 132 H226"/>
+            <path d="M380 132 H436"/>
+            <path d="M570 132 H626"/>
+            <path d="M760 132 H816"/>
+          </g>
+
+          <rect x="26" y="212" width="238" height="62" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="145" y="236" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">图像源：本地图像 / 相机</text>
+          <text x="145" y="257" text-anchor="middle" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">本地逐张读图，或相机按间隔连拍</text>
+          <line x1="95" y1="160" x2="145" y2="212" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="320" y="212" width="586" height="62" rx="8" fill="#2b1d4a" stroke="#a78bfa" stroke-dasharray="4 3"/>
+          <text x="613" y="236" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="Microsoft YaHei, sans-serif">图像配置n：每组决定一张图的打光 —— 分布角（水平方向）/ 照射角（垂直方向）</text>
+          <text x="613" y="257" text-anchor="middle" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">相机来源还可配相机曝光、相机增益、光源设备 / 通道 / 亮度、触发时间</text>
+          <line x1="95" y1="160" x2="480" y2="212" stroke="#a78bfa" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#mc-arrow-dash)"/>
+        </svg>
+      </div>
+      <div class="note"><b>怎么用：</b>多图采集无前序模块，通常是流程里第一个节点。按官方说明，它一次输出 3~8 张来自不同角度 / 打光的图像，交给「多图融合」合成一张特征更明显的图，再进入定位、测量、检测 / 识别等节点。图像数据源可选本地图像（逐张读取并设分布角 / 照射角）或相机（关联全局相机、按取图间隔连拍并调曝光 / 增益 / 光源）。</div>
+      <div class="alt-flow"><b>实现状态：</b>本项目中该节点由 <code>TodoNodeData</code> 占位注册（Display 名"待完成节点"，"不包含实际逻辑，占位显示用于待完成的节点显示"），HALCON 采集组为空，源码中也没有对应的真实实现类。因此官方说明的采集功能<b>尚未落地</b>；本页参数与结果按官方说明口径整理，供方案设计与后续实现对照。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么采图</h2><p>选图像源 → 配图像配置n → 输出 3~8 张图</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>选图像源</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>设取图数量</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>配图像配置n</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>输出多张图像</span></div>
+      </div>
+
+      <div class="diagram">
+        <svg viewBox="0 0 780 350" role="img" aria-label="多图采集示意图：图像源可选本地图像或相机，取图数量三到八决定图像配置n的组数，每组设定分布角与照射角形成不同打光，相机来源还可调曝光增益和光源；右侧列出取图间隔、图像数量、格式和每张图携带的打光角度等规则" style="width:100%;height:auto;">
+          <defs>
+            <pattern id="mc-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M32 0H0V32" fill="none" stroke="#1c2c42" stroke-width="1" />
+            </pattern>
+            <marker id="mc-arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,4 L0,8 z" fill="#fb923c"/>
+            </marker>
+          </defs>
+          <rect width="780" height="350" fill="url(#mc-grid)" />
+
+          <text x="20" y="24" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">图像源 → 图像配置n → 多张输出</text>
+
+          <rect x="24" y="52" width="120" height="44" rx="8" fill="#134e4a" stroke="#2dd4bf"/>
+          <text x="84" y="72" text-anchor="middle" fill="#ccfbf1" font-size="13" font-family="Microsoft YaHei, sans-serif">图像源</text>
+          <text x="84" y="88" text-anchor="middle" fill="#99f6e4" font-size="10" font-family="Microsoft YaHei, sans-serif">本地图像 / 相机</text>
+
+          <rect x="190" y="52" width="140" height="44" rx="8" fill="#1e293b" stroke="#fb923c"/>
+          <text x="260" y="72" text-anchor="middle" fill="#fdba74" font-size="13" font-family="Microsoft YaHei, sans-serif">取图数量 3~8</text>
+          <text x="260" y="88" text-anchor="middle" fill="#fdba74" font-size="10" font-family="Microsoft YaHei, sans-serif">决定配置组数</text>
+
+          <text x="24" y="132" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">图像配置n（每组一张图）</text>
+
+          <rect x="40" y="146" width="150" height="40" rx="4" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="115" y="171" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">配置1 · 打光角度A</text>
+          <rect x="40" y="194" width="150" height="40" rx="4" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="115" y="219" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">配置2 · 打光角度B</text>
+          <rect x="40" y="242" width="150" height="40" rx="4" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="115" y="267" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">配置n · 打光角度…</text>
+
+          <rect x="248" y="146" width="80" height="136" rx="4" fill="#4c1d95" stroke="#a78bfa" stroke-width="1.5"/>
+          <rect x="248" y="146" width="80" height="34" fill="#6d28d9" opacity="0.7"/>
+          <rect x="248" y="182" width="80" height="34" fill="#7c3aed" opacity="0.6"/>
+          <rect x="248" y="218" width="80" height="34" fill="#8b5cf6" opacity="0.5"/>
+          <text x="288" y="300" text-anchor="middle" fill="#c4b5fd" font-size="10" font-family="Microsoft YaHei, sans-serif">输出 3~8 张</text>
+
+          <g fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#mc-arrow)">
+            <path d="M190 74 H186"/>
+            <path d="M190 166 C220 166 220 176 244 176"/>
+            <path d="M190 214 C220 214 220 214 244 214"/>
+            <path d="M190 262 C220 262 220 252 244 252"/>
+          </g>
+          <text x="350" y="182" fill="#fdba74" font-size="11" font-family="Microsoft YaHei, sans-serif">分布角：水平入射方向</text>
+          <text x="350" y="208" fill="#fdba74" font-size="11" font-family="Microsoft YaHei, sans-serif">照射角：垂直光轴夹角</text>
+
+          <rect x="452" y="52" width="308" height="226" rx="9" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="468" y="78" fill="#8ee6d8" font-size="13" font-family="Microsoft YaHei, sans-serif">关键规则</text>
+          <text x="468" y="104" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">取图数量 3~8，图像配置n 组数须与之一致</text>
+          <text x="468" y="128" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">本地图像：设图像路径，逐张读取</text>
+          <text x="468" y="152" fill="#fbbf24" font-size="11" font-family="Microsoft YaHei, sans-serif">相机：关联相机 + 取图间隔（ms）</text>
+          <text x="468" y="176" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">相机来源可调曝光 / 增益 / 光源亮度</text>
+          <text x="468" y="200" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">每张输出图带分布角 / 照射角</text>
+          <text x="468" y="224" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">结果含帧号 / 丢帧数 / 丢包数 / 失败次数</text>
+          <text x="468" y="252" fill="#7c8a9b" font-size="10" font-family="Microsoft YaHei, sans-serif">当前项目为占位实现，官方采集逻辑尚未落地</text>
+        </svg>
+      </div>
+      <div class="caption">示意：图像源 → 图像配置n → 多张输出；取图数量 / 打光角度 / 相机参数规则见右栏。</div>
+
+      <div class="note">
+        <b>一句话理解：</b>多图采集先选图像源（本地图像或相机）、定取图数量（3~8），再为每一张图配一组图像配置（分布角 + 照射角；相机来源还能调曝光、增益、光源），一次性输出多张不同打光的图像，并给每张图附上打光角度。它们通常交给「多图融合」合成一张特征更明显的图。
+      </div>
+      <div class="alt-flow"><b>实现范围说明：</b>官方说明列出本地图像 / 相机两种图像源及完整参数与结果；当前项目中该节点仅以 <code>TodoNodeData</code> 占位注册，HALCON 采集组为空，无真实采集实现。本页所有参数与结果均按<b>官方说明口径</b>整理，并标注其来源类型，便于后续实现时逐项核对。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按"控制量 → 建议 → 翻车症状"查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr><th>参数</th><th>实际控制的量</th><th>现场建议</th><th>出问题时的样子</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>图像源</td>
+            <td>选择本地图像或相机，决定后续参数集。</td>
+            <td>调试阶段用本地图像；生产阶段用相机连拍不同打光。</td>
+            <td>选错图像源，关联相机 / 图像路径等参数不匹配。</td></tr>
+          <tr><td>取图数量</td>
+            <td>单次运行输出的图像张数，限定 3~8 张。</td>
+            <td>按融合需要设，一般 3~8 张；数量决定图像配置n 的组数。</td>
+            <td>少于 3 或多于 8 无法配置；数量与配置组数不一致会少图。</td></tr>
+          <tr><td>图像路径 / 关联相机</td>
+            <td>本地图像的文件路径，或相机来源关联的全局相机。</td>
+            <td>本地图覆盖各种状态；相机来源先在相机管理里建好全局相机。</td>
+            <td>路径无效或未关联相机 → 取不到图。</td></tr>
+          <tr><td>取图间隔</td>
+            <td>相机来源下相邻两次取图的时间间隔（ms）。</td>
+            <td>留出光源切换与相机曝光的稳定时间。</td>
+            <td>间隔太小，光源 / 曝光未稳定就取图，图像不一致。</td></tr>
+          <tr><td>图像配置n · 分布角</td>
+            <td>俯视下光线水平入射方向：0°右侧、90°顶部、180°左侧。</td>
+            <td>各组取不同分布角，形成多角度打光。</td>
+            <td>角度集中在一侧，融合时反光/阴影消不掉。</td></tr>
+          <tr><td>图像配置n · 照射角</td>
+            <td>侧视下相机光轴与入射光线的夹角。</td>
+            <td>配合分布角拉开打光差异，突出凹凸 / 纹理。</td>
+            <td>角度搭配不当，凹凸特征不明显。</td></tr>
+          <tr><td>相机曝光 / 相机增益</td>
+            <td>相机来源下图像亮度：优先调曝光，不够再调增益。</td>
+            <td>增益越高越亮但噪声越大，尽量低增益。</td>
+            <td>过曝 / 过暗或噪声过大，影响融合精度。</td></tr>
+          <tr><td>光源设备 / 通道 / 亮度 / 触发时间</td>
+            <td>关联光源设备与通道、亮度，以及触发后点亮时长。</td>
+            <td>每组图像配置对应不同光源通道 / 亮度，触发时间覆盖曝光。</td>
+            <td>光源未关联或触发时间过短 → 打光不到位。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>取图数量须在 3~8 之间，且图像配置n 的组数与之一致；本地图像须设有效图像路径，相机来源须关联已创建的全局相机并设置取图间隔。图像过曝、过暗、模糊都会拉低后续融合与检测精度。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>多张图像 + 打光角度 + 采集状态</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">交给多图融合</div>
+        <ul>
+          <li>输出图像数据（数量 3~8）</li>
+          <li>输出图像0~7：每张图像数据</li>
+          <li>每张图宽度 / 高度</li>
+          <li>像素格式（Mono8 / RGB24）</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">打光信息</h3>
+        <div class="sub">每张图携带</div>
+        <ul>
+          <li>输出图像*分布角（0~7）</li>
+          <li>输出图像*照射角（0~7）</li>
+          <li>水平入射方向标记</li>
+          <li>垂直光轴夹角标记</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">采集状态</h3>
+        <div class="sub">流程输出</div>
+        <ul>
+          <li>帧号（当前第几帧）</li>
+          <li>丢帧数 / 丢包数</li>
+          <li>相机获取失败次数</li>
+          <li>耗时（ms）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>类型</th><th>读法提示</th></tr></thead>
+        <tbody>
+          <tr><td>图像数量</td><td>int</td><td>单次执行输出图像数量，3~8 张。</td></tr>
+          <tr><td>输出图像数据</td><td>image</td><td>本次多图采集的输出图像集合。</td></tr>
+          <tr><td>输出图像0~7 数据</td><td>image</td><td>逐张输出的图像数据，序号 0~7。</td></tr>
+          <tr><td>输出图像*宽度 / 高度</td><td>int</td><td>每张输出图像的像素宽 / 高。</td></tr>
+          <tr><td>输出图像*格式</td><td>int</td><td>17301505 = Mono8，35127316 = RGB24。</td></tr>
+          <tr><td>输出图像*分布角</td><td>float</td><td>拍摄时光源在水平方向上的分布角度。</td></tr>
+          <tr><td>输出图像*照射角</td><td>float</td><td>拍摄时光源在垂直方向上的角度。</td></tr>
+          <tr><td>帧号</td><td>int</td><td>当前图像为相机本次采图时的第几帧。</td></tr>
+          <tr><td>丢帧数 / 丢包数</td><td>int</td><td>本次采图丢弃的图像帧数 / 图像数据包数。</td></tr>
+          <tr><td>相机获取失败次数</td><td>int</td><td>连接相机时累计获取失败次数。</td></tr>
+          <tr><td>耗时（ms）</td><td>float</td><td>该模块单次运行时长。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>从上到下，别跳步</p></div>
+    <ol class="checklist">
+      <li>确认当前项目该节点为占位实现：若流程里取不到图，先核对实现状态，不要当成已落地功能排查。</li>
+      <li>确认图像源选对：本地图像要设有效路径，相机来源要关联已创建的全局相机。</li>
+      <li>取图数量限定 3~8，并配齐同组数的图像配置n，避免少图。</li>
+      <li>各组图像配置拉开分布角 / 照射角，避免打光方向集中导致反光消不掉。</li>
+      <li>相机来源：取图间隔留足光源切换与曝光稳定时间，优先调曝光再调增益。</li>
+      <li>光源来源：确认设备已关联、通道 / 亮度正确、触发时间覆盖曝光。</li>
+      <li>核对图像质量：过曝、过暗、模糊都会降低后续融合与检测精度。</li>
+      <li>读采集状态：帧号、丢帧数、丢包数、相机获取失败次数定位采集异常。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按官方说明的参数分组整理，逐项说明含义、取值与设置方式，并标注当前实现状态。</p>
+  </div>
+
+  <div class="note">
+    <b>关于实现状态与参数口径：</b>官方说明的多图采集支持本地图像 / 相机两种图像源，参数分"输入配置"与"图像配置n"两组。当前项目中该节点由 <code>TodoNodeData</code>（OpenCV 侧，Display 名"待完成节点"）占位注册，HALCON 采集组为空，无真实采集实现。因此本页参数与结果按<b>官方说明口径</b>逐项列出（并注明适用图像源），供方案设计与后续实现对照；它们并非从某个已落地节点类读取的属性。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>按官方说明的输入配置 / 图像配置n 分组</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>取值 / 适用图像源</th><th>含义与设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">输入配置（本地图像）</td><td>取图数量</td><td>3~8；本地图像 / 相机</td>
+            <td>最终输出的图像数量，最少 3 张、最多 8 张；同时决定图像配置n 的组数。</td></tr>
+          <tr><td>图像路径</td><td>路径；仅本地图像</td>
+            <td>选择图像文件路径并导入本地图像，按路径逐张读取。</td></tr>
+          <tr><td class="grp" rowspan="2">输入配置（相机）</td><td>关联相机</td><td>全局相机；仅相机</td>
+            <td>关联快捷工具条"相机管理"中已创建的全局相机。</td></tr>
+          <tr><td>取图间隔</td><td>ms；仅相机</td>
+            <td>相邻两次取图的时间间隔，给光源切换与曝光留稳定时间。</td></tr>
+          <tr><td class="grp" rowspan="8">图像配置n</td><td>分布角</td><td>角度（0/90/180…）；两种图像源</td>
+            <td>俯视下图像中心指向右侧的方向与投影到水平成像平面的光线方向之间的夹角：0°右侧射入、90°顶部射入、180°左侧射入。</td></tr>
+          <tr><td>照射角</td><td>角度；两种图像源</td>
+            <td>侧视下相机光轴与入射光线的夹角；光轴为镜头中心到成像面中心的连线。</td></tr>
+          <tr><td>相机曝光</td><td>数值；仅相机</td>
+            <td>增大曝光提高亮度；调整亮度时建议优先调曝光。</td></tr>
+          <tr><td>相机增益</td><td>数值；仅相机</td>
+            <td>曝光仍不足时调增益；增益越高越亮但噪声越大。</td></tr>
+          <tr><td>光源设备</td><td>设备；仅相机</td>
+            <td>关联控制管理器中已添加的光源设备。</td></tr>
+          <tr><td>触发时间</td><td>ms；仅相机</td>
+            <td>光源触发后的持续点亮时间。</td></tr>
+          <tr><td>光源通道</td><td>通道；仅相机</td>
+            <td>选择对应的光源通道，不同通道可形成不同打光。</td></tr>
+          <tr><td>光源亮度</td><td>数值；仅相机</td>
+            <td>控制对应通道光源的亮度。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>可见性与组数：</b>图像配置n 的数量与取图数量一致：取图数量设为 3 就配 3 组。图像路径仅本地图像可见；关联相机 / 取图间隔 / 相机曝光 / 相机增益 / 光源设备 / 触发时间 / 光源通道 / 光源亮度仅相机来源可见；分布角 / 照射角两种来源都可设。当前实现为占位节点，以上参数尚未落到具体节点属性。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>继承项 · 占位节点均未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像输入</td><td>输入图像</td>
+            <td>本节点是流程起点，图像来自本地文件或相机采集，不从上游继承。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td>
+            <td>继承的 ROI 类型设置。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI创建</td><td>ROI 的创建方式：绘制 / 继承。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>选择ROI</td><td>选择前序模块输出的 ROI 对象。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>形状</td><td>ROI 的几何形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI参数</td><td>ROI 的位置、尺寸等几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI区域形状</td><td>当前 ROI 的几何，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td>
+            <td>绘制多边形，或继承前序模块的屏蔽区。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形（至少 3 个不同顶点）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区参数</td><td>显示 / 隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>继承的位置修正输入；本节点是图像起点，未启用。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于本表：</b>占位节点不启用 ROI / 屏蔽区 / 位置修正等继承项，按规则保留行并标注"当前节点未启用，不显示"。官方说明的多图采集为图像采集类起点节点，也未涉及这些几何输入。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>本节点未启用几何 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像显示</td><td>输出几何</td>
+            <td>本节点输出多张图像本身，无专属结果几何叠加项。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">结果判断</td><td>结果判断</td>
+            <td>本节点无个数 / 字符判断开关；是否成功看采集状态（帧号 / 失败次数）。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">文本显示</td><td>内容</td>
+            <td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td>
+            <td><span class="cond">当前节点未启用该 Tab</span></td>
+          </tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>字号</td><td>结果文本的字号大小。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>透明度</td><td>结果文本的透明度。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>文本结果</td><td>文本显示解析后的文本数据。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>几何 / 文本显示：</b>多图采集输出的是多张图像及其打光角度 / 采集状态，没有专属几何叠加项或文本显示配置；这些结果交给「多图融合」等后续节点处理。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>按官方说明的模块结果整理，只读可订阅</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td>耗时（ms）</td><td>float，该模块单次运行时长。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>图像数量</td><td>int，单次执行输出图像数量（3~8 张）。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>输出图像数据</td><td>本次多图采集输出的图像集合。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>输出图像0~7 数据</td><td>image，逐张输出的图像数据（*代表 0~7）。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>输出图像*宽度 / 高度</td><td>int，每张输出图像的像素宽 / 高。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>输出图像*格式</td><td>int，17301505 = Mono8，35127316 = RGB24。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>输出图像*分布角</td><td>float，拍摄时光源在水平方向上的分布角度。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>输出图像*照射角</td><td>float，拍摄时光源在垂直方向上的角度。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>帧号</td><td>int，当前图像为相机本次采图时的第几帧。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>丢帧数</td><td>int，到目前为止本次采图丢弃的图像帧数。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>丢包数</td><td>int，到目前为止本次采图丢弃的图像数据包数。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>相机获取失败次数</td><td>int，连接相机时累计获取失败次数。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果说明：</b>输出图像以 0~7 编号对应各张采集图，每张图都附宽度 / 高度 / 格式与分布角 / 照射角，供「多图融合」按角度对齐与融合。帧号、丢帧数、丢包数、相机获取失败次数用于监控采集过程是否稳定。当前实现为占位节点，这些结果尚未实际发布。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+    <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>确认实现状态：当前项目为占位节点，若需真实采集需先落地实现；以下按官方说明口径给出配置顺序。</li>
+      <li>把多图采集放到流程第一个模块，后接「多图融合」再接定位 / 测量 / 检测 / 识别。</li>
+      <li>选图像源：调试用本地图像并设图像路径；生产用相机并在相机管理中建好全局相机。</li>
+      <li>设取图数量（3~8），并按同样组数配置图像配置n。</li>
+      <li>为每组图像配置拉开分布角 / 照射角；相机来源再设取图间隔、曝光、增益与光源设备 / 通道 / 亮度 / 触发时间。</li>
+      <li>检查图像质量（不过曝 / 不过暗 / 不模糊），把多张图像与打光角度交给「多图融合」处理。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-DF447AA6-5D2A-467A-AE5D-8323D59BB3A3.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>采集 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+
+
+
+
+
+
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

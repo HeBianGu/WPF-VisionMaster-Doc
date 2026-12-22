@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>表面缺陷滤波 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 缺陷检测</div>
+    <h1>表面缺陷滤波 <span>完整指南</span></h1>
+    <p class="lead">用多方向零均值高斯核在简单无纹理背景上生成缺陷响应图，输出同尺寸 Mono8 图供 Blob 分析使用。上篇从现场视角讲什么时候用、怎么接流程、核与方向怎么配、参数怎么调；下篇按源码里的 Tab 与分组逐项拆解参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：缺陷检测（源码 Display GroupName=缺陷检测，Order=10）</span>
+      <span>输入：byte 灰度 / RGB 图像 + 矩形 ROI + 可选屏蔽多边形</span>
+      <span>输出：同尺寸 Mono8 响应图 + 检测区域 + 屏蔽区形状 + 结果参数</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>在简单背景上用多方向高斯核抑制纹理、突出亮/暗缺陷，输出响应图供 Blob 或阈值分割，不做缺陷分类与严重程度判定</span></div>
+    <div class="meta"><b>输入底线</b><span>byte 灰度 / RGB 图像（RGB 先转灰度）+ 轴对齐矩形 ROI；仅一个屏蔽多边形，至少 3 个有限顶点</span></div>
+    <div class="meta"><b>核心产出</b><span>同尺寸 Mono8 响应图 + 有效检测区域包围框/中心/宽高 + 屏蔽区点集与点数 + 输出图像信息</span></div>
+    <div class="meta"><b>典型场景</b><span>金属/塑料等简单背景的表面划伤、污点、凹凸缺陷预提取；接在图像源后，输出给 Blob 分析</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、核与方向怎么配、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>适用与不适用</p></div>
+    <div class="card">
+      <div class="note"><b>一句话：</b>当背景简单、近似均匀无纹理，缺陷表现为局部亮/暗异常时，用本节点把缺陷"抬"成高响应图，再交给 Blob 分析或阈值分割。</div>
+      <table>
+        <thead><tr><th>场景</th><th>是否适合</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>纯色/渐变背景上的划伤、污点、亮点、凹坑</td><td><span class="pill">适合</span></td><td>零均值高斯核响应局部异常，亮暗缺陷都能检出。</td></tr>
+          <tr><td>简单无纹理的塑料、金属、玻璃表面</td><td><span class="pill">适合</span></td><td>背景变化平缓，卷积后背景趋近 0，缺陷对比明显。</td></tr>
+          <tr><td>已知缺陷方向的线性划痕</td><td><span class="pill">适合</span></td><td>用方向权重强化对应角度、抑制无关方向。</td></tr>
+          <tr><td>强纹理、印刷图案、重复结构背景</td><td><span class="pill">不适合</span></td><td>纹理会产生大量伪响应，需先做纹理抑制或改用其他算法。</td></tr>
+          <tr><td>需要缺陷分类、分级或面积判定</td><td><span class="pill">不适合</span></td><td>本节点只输出响应图，不分类、不判严重程度，需下游 Blob 处理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>从图像到缺陷响应</p></div>
+    <div class="card">
+      <svg viewBox="0 0 680 150" width="100%" role="img" aria-label="表面缺陷滤波推荐流程">
+        <defs>
+          <marker id="ar-sf" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+        <rect x="8" y="52" width="112" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="64" y="80" text-anchor="middle" font-size="13" fill="#101c2c">图像源</text>
+        <line x1="122" y1="75" x2="168" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-sf)"/>
+        <rect x="170" y="52" width="130" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="235" y="80" text-anchor="middle" font-size="13" fill="#101c2c">表面缺陷滤波</text>
+        <line x1="302" y1="75" x2="348" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-sf)"/>
+        <rect x="350" y="52" width="112" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="406" y="80" text-anchor="middle" font-size="13" fill="#101c2c">Blob 分析</text>
+        <line x1="464" y1="75" x2="510" y2="75" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ar-sf)"/>
+        <rect x="512" y="52" width="150" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="587" y="80" text-anchor="middle" font-size="13" fill="#101c2c">结果判断 / 显示</text>
+        <text x="235" y="122" text-anchor="middle" font-size="11" fill="#ea580c">设置 ROI、屏蔽区与方向权重</text>
+        <text x="406" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">对响应图设阈值找缺陷</text>
+        <text x="64" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">byte 灰度 / RGB</text>
+      </svg>
+      <div class="steps">
+        <div class="li" style="margin-bottom:8px">图像源输出 byte 灰度或 RGB 图；RGB 会在内部先转灰度。</div>
+        <div class="li" style="margin-bottom:8px">画一个轴对齐矩形 ROI 框住待检表面；背景区域外的像素输出为 0。</div>
+        <div class="li" style="margin-bottom:8px">按缺陷尺度设置核宽高与标准差；按已知方向设置 6 个方向权重。</div>
+        <div class="li" style="margin-bottom:8px">选择快速或高精度模式，设置偏移 Offset 压掉背景残余响应。</div>
+        <div class="li">接 Blob 分析，对响应图设阈值找缺陷区域，再做面积/数量判断。</div>
+      </div>
+      <div class="note"><b>说明：</b>ROI、屏蔽多边形、结果判断是节点内配置（非独立节点）；有效检测区域包围框仅表示参与计算的区域，不是缺陷轮廓，不会作为缺陷输出。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>多方向零均值高斯响应</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>环节</th><th>做法</th><th>现场含义</th></tr></thead>
+        <tbody>
+          <tr><td>生成核</td><td>各方向一个各向异性高斯：横向标准差=Sigma，纵向标准差=核最大边长的一半，方向在 0~180 度均匀分布的 KernelCount 个。</td><td>方向越密（核数越多）覆盖越全，但计算量线性增加。</td></tr>
+          <tr><td>零均值化</td><td>高斯值除以总和后再减 1/核元素数，并做 L1 归一化；核响应退化会报错。</td><td>均匀背景响应趋近 0，只留下局部异常。</td></tr>
+          <tr><td>卷积取绝对值</td><td>每个方向卷积后取绝对值，因此亮缺陷和暗缺陷都会产生正响应。</td><td>无需区分亮暗，统一作为缺陷候选。</td></tr>
+          <tr><td>方向融合</td><td>6 个方向权重按 180 度周期线性插值到每个核；快速=取正权重响应最大值（负权重忽略），高精度=累加有符号加权响应再除以核数（负权重抑制对应方向）。</td><td>已知缺陷方向时用高权重放大，用负权重压掉干扰方向。</td></tr>
+          <tr><td>减偏移裁剪</td><td>融合值减 Offset，裁剪到 0~255 并四舍五入；不做逐图自动归一化。</td><td>Offset 是固定阈值下限，需按样本调，压背景保缺陷。</td></tr>
+          <tr><td>填充与范围</td><td>边缘用复制像素填充；只在 ROI ∩ 图像有效域且不在屏蔽区内的像素输出响应，区域外填 0。</td><td>ROI 与屏蔽区直接决定哪些像素参与计算。</td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><b>边界：</b>核宽高必须为 3~63 的奇数，核数 1~24，Sigma 0.1~63，Offset -255~255，权重 -10~10；图像不超过 1600 万像素、卷积采样不超过 5 亿次，超出会返回 NG。本实现不等同于黑帽形态学，也不保证与原软件一致。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先尺度后方向再阈值</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>顺序</th><th>调什么</th><th>建议</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 核尺寸</td><td>卷积核宽度 / 高度</td><td>设为略大于缺陷最大尺寸的奇数；太大响应发散、太小漏检，起点 15×15。</td></tr>
+          <tr><td>2 · 标准差</td><td>Sigma</td><td>控制横向响应带宽，默认 2；缺陷越宽适当调大。</td></tr>
+          <tr><td>3 · 方向</td><td>核的数量 + 6 个方向权重</td><td>方向未知时核数 6、权重全 1；已知划痕方向时提高对应权重、用负权重压干扰方向。</td></tr>
+          <tr><td>4 · 模式</td><td>滤波模式</td><td>快速模式响应强、速度快，适合初筛；高精度模式叠加有符号响应，适合抑制特定方向。</td></tr>
+          <tr><td>5 · 阈值</td><td>偏移 Offset</td><td>逐步增大直到背景残余被压到 0，同时缺陷仍保留响应。</td></tr>
+          <tr><td>6 · 区域</td><td>ROI + 屏蔽多边形</td><td>ROI 只框待检表面；把夹具、字符、已知非缺陷区放进屏蔽多边形。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>响应图 + 区域 + 文本</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>结果</th><th>读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像</td><td>同尺寸 Mono8 响应图，缺陷处亮、背景处接近 0；给 Blob 分析设阈值提取缺陷。</td></tr>
+          <tr><td>检测区域</td><td>有效计算区域的轴对齐包围框（left, top, 宽, 高）与中心点；不是缺陷轮廓。</td></tr>
+          <tr><td>屏蔽区形状</td><td>屏蔽多边形以"屏蔽区（非缺陷）"形状叠加显示，点集与点数同步输出。</td></tr>
+          <tr><td>文本显示</td><td>默认注入检测区域宽度 / 高度 / 屏蔽区点数三项，模块状态由基类注入。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>异常与对策</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>对策</th></tr></thead>
+        <tbody>
+          <tr><td>整图接近全 0</td><td>Offset 过大 / 核尺寸远大于缺陷 / 缺陷对比太弱</td><td>减小 Offset，缩小核，或增强光照对比。</td></tr>
+          <tr><td>背景大量伪响应</td><td>背景有纹理 / Offset 过小 / Sigma 不合适</td><td>增大 Offset，先抑制纹理，调整 Sigma。</td></tr>
+          <tr><td>只响应亮缺陷或暗缺陷之一</td><td>方向权重配置不对称</td><td>检查 6 个方向权重；无方向先验时全部设为 1。</td></tr>
+          <tr><td>报"核宽高必须为奇数"或参数越界</td><td>核宽高为偶数或超出范围</td><td>核宽高设为 3~63 的奇数，其余参数在范围内。</td></tr>
+          <tr><td>报"有效检测区域为空"</td><td>ROI 被屏蔽区盖满 / ROI 在图像外</td><td>检查屏蔽多边形与 ROI 的相对位置。</td></tr>
+          <tr><td>报"图像或卷积工作量过大"</td><td>核数/核尺寸过大或 ROI 过大</td><td>缩小 ROI、减小核数或核尺寸。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head" id="part-source">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 Tab 与 GroupName 逐项拆解：运行参数 → 基本参数 → 结果显示 → 结果参数 → 流程控制 → 显示参数 → 其他参数 → 推荐配置顺序。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 模块自有主参数（共 13 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td>滤波模式（Mode）</td><td>枚举，默认"快速"（2 项）</td><td><span class="pill">快速</span><span class="pill">高精度</span>；快速取正权重响应最大值，高精度累加有符号加权响应并除以核数。</td><td>带 RefreshFilterOnValueChanged，切换即时刷新。</td></tr>
+          <tr><td>卷积核宽度（KernelWidth）</td><td>int，默认 15，范围 3~63 奇数</td><td>核的水平尺寸，应大于待检测缺陷的最小尺寸。</td><td>滑块 + 文本；必须奇数，否则 NG。</td></tr>
+          <tr><td>卷积核高度（KernelHeight）</td><td>int，默认 15，范围 3~63 奇数</td><td>核的垂直尺寸。</td><td>滑块 + 文本；必须奇数，否则 NG。</td></tr>
+          <tr><td>核的数量（KernelCount）</td><td>int，默认 6，范围 1~24</td><td>方向核个数，方向在 0~180 度均匀分布。</td><td>滑块 + 文本；越多覆盖越全但计算量越大。</td></tr>
+          <tr><td>标准差（Sigma）</td><td>double，默认 2.0，范围 0.1~63.0</td><td>横向高斯标准差，单位像素。</td><td>滑块 + 文本；纵向固定为核最大边长一半。</td></tr>
+          <tr><td>偏移（Offset）</td><td>double，默认 0.0，范围 -255~255</td><td>融合响应减去此值，再裁剪到 0~255。</td><td>滑块 + 文本；用作背景抑制阈值。</td></tr>
+          <tr><td>0度权重（Weight0）</td><td>double，默认 1.0，范围 -10~10</td><td>0 度方向的响应权重，GroupName=方向权重。</td><td>负值抑制该方向；按 180 度周期插值。</td></tr>
+          <tr><td>30度权重（Weight30）</td><td>double，默认 1.0，范围 -10~10</td><td>30 度方向权重。</td><td>同上。</td></tr>
+          <tr><td>60度权重（Weight60）</td><td>double，默认 1.0，范围 -10~10</td><td>60 度方向权重。</td><td>同上。</td></tr>
+          <tr><td>90度权重（Weight90）</td><td>double，默认 1.0，范围 -10~10</td><td>90 度方向权重。</td><td>同上。</td></tr>
+          <tr><td>120度权重（Weight120）</td><td>double，默认 1.0，范围 -10~10</td><td>120 度方向权重。</td><td>同上。</td></tr>
+          <tr><td>150度权重（Weight150）</td><td>double，默认 1.0，范围 -10~10</td><td>150 度方向权重。</td><td>同上。</td></tr>
+          <tr><td>屏蔽区多边形（ExclusionPoints）</td><td>Point 列表，默认空</td><td>自定义屏蔽多边形，X 为列、Y 为行，至少 3 个顶点；空列表不屏蔽。</td><td>列表编辑器；与基类屏蔽区叠加裁剪。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 按显示条件对照</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源；本节点仅支持 byte 灰度 / RGB，RGB 先转灰度。</td><td>接图像源；有上游图像时显示。</td></tr>
+          <tr><td class="grp" rowspan="3">ROI区域</td><td>ROI区域类型</td><td>本节点用 CreateROIRegion 取 ROI ∩ 图像有效域；ROI 为轴对齐矩形，支持形状 ROI 或掩膜图像两种方式。</td><td><span class="cond">ROIType=Shape 用形状 ROI；否则需掩膜图像订阅</span>。</td></tr>
+          <tr><td>有效检测区域</td><td>ROI 有效域再扣除屏蔽区；仅此区域内像素参与卷积，区域外输出 0。</td><td>用 SmallestRectangle1 得到有效包围框。</td></tr>
+          <tr><td>输出掩膜</td><td>开启后输出掩膜，标记参与计算的区域。</td><td><span class="cond">UseOutputMask 开启时显示</span>；配合掩膜类下游。</td></tr>
+          <tr><td class="grp" rowspan="2">屏蔽区</td><td>屏蔽区（继承）</td><td>从 ROI 有效域中扣除不想参与计算的区域，至少 3 个不同有限顶点。</td><td><span class="cond">UseExclusion() 启用时显示</span>；配置屏蔽区形状时生效。</td></tr>
+          <tr><td>屏蔽区多边形（运行参数项）</td><td>运行参数中的 ExclusionPoints，另建一个填充多边形一并扣除。</td><td>与继承屏蔽区叠加，可只用其一。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正 ROI 区域，使检测区域跟随目标漂移。</td><td><span class="cond">启用位置修正时显示</span>；配合轮廓匹配使用。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>仅 byte 灰度 / RGB 图像；ROI 为轴对齐矩形（非旋转 ROI）；屏蔽区至少 3 个有限顶点；图像 ≤ 1600 万像素、卷积采样 ≤ 5 亿次。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">图像显示</td><td>输出图像 / 检测区域</td><td>显示响应图与有效检测区域包围框（"有效检测区域包围框"形状）。</td><td>核对缺陷响应是否落在 ROI 内。</td></tr>
+          <tr><td>屏蔽区多边形</td><td>以"屏蔽区（非缺陷）"形状叠加显示。</td><td>确认非缺陷区已被排除。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；失败由异常捕获返回 NG。</td></tr>
+          <tr><td class="grp" rowspan="7">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式。</td><td>默认注入 3 项：检测区域宽度 / 检测区域高度 / 屏蔽区点数；模块状态由基类注入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡缺陷。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加图像时可降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>Invoke 在参数越界、输入无效、有效区域为空或工作量超限时捕获异常，清空结果并返回 NG（"表面缺陷滤波失败：…"）；成功返回 OK。GetDefaultTextResultNames() 注入检测区域宽度 / 高度 / 屏蔽区点数三项，模块状态由基类统一注入。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像宽度 / 高度 / 像素格式</td><td>响应图尺寸与格式；输出为 Mono8（像素格式码 17301505），宽高为输入图像尺寸。</td></tr>
+          <tr><td>检测区域（DetectionRegionResult）</td><td>有效计算区域包围框（左上 X/Y + 宽高），轴对齐。</td></tr>
+          <tr><td>检测区域中心点 / 宽度 / 高度 / 角度</td><td>包围框中心点、宽、高；角度恒为 0（轴对齐矩形）。</td></tr>
+          <tr><td>屏蔽区多边形点集 / 点数</td><td>ExclusionPoints 转成的点集与顶点数，供下游确认屏蔽范围。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制</p></div>
+    <div class="card"><div class="note"><b>当前节点未启用，不显示。</b>源码中未配置流程控制相关参数，该 Tab 由框架保留，保持默认即可。</div></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数</p></div>
+    <div class="card"><div class="note"><b>当前节点未启用，不显示。</b>结果形状与文本在"结果显示"Tab 配置，本 Tab 由框架保留，保持默认即可。</div></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数</p></div>
+    <div class="card"><div class="note"><b>框架保留：</b>其他参数 Tab 为框架预留的测试表达式参数（字符串/整型/浮点/点/矩形/尺寸/布尔…），与本模块无关，保持默认即可。</div></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>落地步骤</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>步骤</th><th>操作</th><th>关键点</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>接图像源并画 ROI</td><td>byte 灰度 / RGB；ROI 框住待检表面。</td></tr>
+          <tr><td>2</td><td>设核宽高与 Sigma</td><td>核略大于缺陷、取奇数；Sigma 默认 2 起调。</td></tr>
+          <tr><td>3</td><td>设核数与方向权重</td><td>无方向先验全 1、核数 6；有先验则加权。</td></tr>
+          <tr><td>4</td><td>选模式与 Offset</td><td>快速起调，逐步增大 Offset 压背景。</td></tr>
+          <tr><td>5</td><td>配置屏蔽区</td><td>把夹具、字符、非缺陷区放进多边形。</td></tr>
+          <tr><td>6</td><td>接 Blob 分析并验证</td><td>对响应图设阈值，样本验证后再定检测阈值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <a class="next-doc" href="GUID-38CF4A32-6150-442B-9DB5-65C1C78289DF.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>缺陷检测 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

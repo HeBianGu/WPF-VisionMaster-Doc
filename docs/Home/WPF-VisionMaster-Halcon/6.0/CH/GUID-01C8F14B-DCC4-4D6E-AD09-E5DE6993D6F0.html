@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方案搭建-流程配置 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 34px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 760px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flow { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); overflow-x: auto; }
+  .flow svg { display: block; width: 100%; min-width: 720px; height: auto; }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 方案搭建 · 基础说明</div>
+    <h1>流程配置 <span>单流程与多流程运行逻辑</span></h1>
+    <p class="lead">依据本平台的流程与方案源码组织，说明什么是视觉处理流程、如何搭建单条流程，以及复杂场景下如何配置多流程联动、输入输出与运行参数。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>核心对象</b><span>流程（Diagram）</span></div>
+    <div class="meta"><b>组成</b><span>视觉功能模块 + 连接关系</span></div>
+    <div class="meta"><b>源码模块</b><span>H.VisionMaster.Project / DiagramData</span></div>
+    <div class="meta"><b>适用</b><span>简单场景单流程 / 复杂场景多流程</span></div>
+  </div>
+
+  <div class="note warn"><b>定位：</b>流程是方案中视觉处理逻辑的集合，由不同模块并行或串行连接而成。本平台中方案持有流程集合（<span class="soft">DiagramDatas</span>），并提供"全部开始 / 停止"统一调度；单条流程解决不了的问题，可用多条流程联动处理。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>流程是什么</h2><p>核心概念</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>概念</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>流程</td><td>视觉处理逻辑的集合，由模块并行或串行连接而成，定义图像如何被处理并输出结果。</td></tr>
+          <tr><td>模块</td><td>流程中的最小功能单元，如图像源、匹配、测量、缺陷检测等，按执行顺序连接。</td></tr>
+          <tr><td>连接</td><td>模块间的数据通路，前序模块输出作为后序模块输入；对齐拖入时可自动连接。</td></tr>
+          <tr><td>方案与流程</td><td>一个方案可含一条或多条流程；源码中方案以流程集合组织，并可整体启动/停止。</td></tr>
+          <tr><td>逻辑实体</td><td>多流程场景可引入流程、全局相机、数据队列三类实体，实现跨流程数据传递。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>单流程配置</h2><p>简单场景</p></div>
+    <div class="card">
+      <p style="margin:0 0 10px;font-size:14px">测距、有无检测、计数等简单场景，优先用单条流程。新建或导入方案后，流程编辑区默认已创建一条空流程。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>步骤</th><th>操作</th><th>要点</th></tr></thead>
+          <tbody>
+            <tr><td>添加模块</td><td>右键菜单选择模块，或从模块箱拖入流程编辑区。</td><td>按执行顺序排列并连接；前后序搭配见各模块说明。</td></tr>
+            <tr><td>建立连接</td><td>拖入时与已有模块对齐则自动连接，否则手动连线。</td><td>连接代表数据依赖方向。</td></tr>
+            <tr><td>配置模块</td><td>双击模块设置参数，其余保持默认。</td><td>关键参数按检测需求调整。</td></tr>
+            <tr><td>试运行</td><td>流程页签单次运行或连续运行。</td><td>建议先单次验证，再连续模拟产线。</td></tr>
+            <tr><td>调试</td><td>结果不符预期时调整模块运行参数。</td><td>多番调试仍不佳时可考虑多流程方案。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>流程编辑操作</h2><p>常用维护</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>方式</th></tr></thead>
+        <tbody>
+          <tr><td>删除连接线</td><td>悬浮连接线至增粗后右键选择删除。</td></tr>
+          <tr><td>删除模块</td><td>右键单击或框选多个模块，选择删除。</td></tr>
+          <tr><td>禁用 / 启用</td><td>右键选择禁用（置灰），再次选择启用恢复。</td></tr>
+          <tr><td>复制粘贴模块</td><td>右键复制后到目标区域右键粘贴。</td></tr>
+          <tr><td>复制粘贴参数</td><td>在相同模块间复制参数、粘贴参数，快速复用配置。</td></tr>
+          <tr><td>搜索模块</td><td>流程编辑区右上角搜索，按显示名称定位模块。</td></tr>
+          <tr><td>添加注释</td><td>框选区域并填写注释，可置顶/置底或清空。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>多流程联动</h2><p>复杂场景</p></div>
+    <div class="flow">
+      <svg viewBox="0 0 1200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="多流程配置五步流程图">
+        <defs>
+          <linearGradient id="fg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#101c2c"/><stop offset="1" stop-color="#0f766e"/>
+          </linearGradient>
+          <marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#ea580c"/></marker>
+        </defs>
+        <g font-family="Microsoft YaHei, PingFang SC, sans-serif" text-anchor="middle">
+          <g><rect x="10" y="34" width="200" height="62" rx="12" fill="url(#fg)"/>
+            <text x="110" y="60" fill="#8ee6d8" font-size="12" font-weight="700">STEP 01</text>
+            <text x="110" y="82" fill="#ffffff" font-size="16" font-weight="700">新建流程</text></g>
+          <path d="M214 65 L246 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar2)"/>
+          <g><rect x="250" y="34" width="200" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="350" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 02</text>
+            <text x="350" y="82" fill="#16202e" font-size="16" font-weight="700">编排实体连接</text></g>
+          <path d="M454 65 L486 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar2)"/>
+          <g><rect x="490" y="34" width="200" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="590" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 03</text>
+            <text x="590" y="82" fill="#16202e" font-size="16" font-weight="700">定义输入输出</text></g>
+          <path d="M694 65 L726 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar2)"/>
+          <g><rect x="730" y="34" width="200" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="830" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 04</text>
+            <text x="830" y="82" fill="#16202e" font-size="16" font-weight="700">运行参数与通信</text></g>
+          <path d="M934 65 L966 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar2)"/>
+          <g><rect x="970" y="34" width="220" height="62" rx="12" fill="url(#fg)"/>
+            <text x="1080" y="60" fill="#8ee6d8" font-size="12" font-weight="700">STEP 05</text>
+            <text x="1080" y="82" fill="#ffffff" font-size="16" font-weight="700">试运行与调试</text></g>
+          <text x="600" y="132" fill="#5b6b7c" font-size="13">可引入全局相机与数据队列，解决多流程耗时差异导致的数据阻塞。</text>
+        </g>
+      </svg>
+    </div>
+    <div class="card table-wrap" style="margin-top:14px">
+      <table>
+        <thead><tr><th>逻辑实体</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td>流程</td><td>视觉处理逻辑的集合，多条流程联动多个数据处理集合。</td></tr>
+          <tr><td>全局相机</td><td>可被多条或单条流程共用的图像数据来源。</td></tr>
+          <tr><td>数据队列</td><td>流程间引入的实体，缓存数据以消除不同流程耗时差异造成的阻塞。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>流程数：</b>单方案可创建多条流程（原帮助上限 64 条）；多流程编辑区可添加流程、全局相机与数据队列，并按需连接、启停单条流程。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>输入输出与运行参数</h2><p>流程配置窗口</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>配置项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>输入设置</td><td>订阅前序流程的输出参数作为本流程输入，供模块使用；支持多种数据类型。</td></tr>
+          <tr><td>输出设置</td><td>选择本流程内模块的输出参数，输出给后序流程。</td></tr>
+          <tr><td>参数类型</td><td>整型、浮点、字符串、字节、点集、图像/像素图、目标区域、点、线、修正信息、矩形、位姿、椭圆等。</td></tr>
+          <tr><td>运行参数</td><td>将各模块 ROI、运行参数、模型参数、结果判断参数提取为流程级参数，分分组配置。</td></tr>
+          <tr><td>显示设置</td><td>设置流程运行时图像显示窗口呈现的数据及叠加信息。</td></tr>
+          <tr><td>通信配置</td><td>按定时或流程结束时，将 OK/NG/超时信息发送至通信设备。</td></tr>
+          <tr><td>数据同步</td><td>参数订阅源由单数据源改为多数据源后，需同步以使修改生效。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>流程常用操作</h2><p>右键菜单</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>流程导出</td><td>将流程（含参数）以 .Prc 文件保存到本地路径。</td></tr>
+          <tr><td>流程拷贝</td><td>将选中流程复制为新流程。</td></tr>
+          <tr><td>删除</td><td>删除选中的流程。</td></tr>
+          <tr><td>导出算子代码</td><td>从文件菜单导出流程对应的算子代码。</td></tr>
+          <tr><td>设置运行间隔</td><td>连续执行时前后两次的间隔（ms）；流程耗时大于间隔时间隔不生效。</td></tr>
+          <tr><td>流程执行 NG 时停止</td><td>开启后，模块状态为 NG 时该流程停止执行。</td></tr>
+          <tr><td>重命名</td><td>修改流程名称。</td></tr>
+          <tr><td>设置流程超时时间</td><td>单次执行最大时长；默认 0 表示不限制，超时则当前模块执行完后停止并报错。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>提示：</b>若同时设置"运行间隔"与软件设置中的"流程延时"，两者生效逻辑会叠加，调试连续运行时需注意区分。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>试运行与调试</h2><p>结果验证</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>方式</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>单次运行</td><td>执行一次流程 / 方案，快速查看结果是否符合预期。</td></tr>
+          <tr><td>连续运行</td><td>模拟产线持续运行，观察稳定性与节拍。</td></tr>
+          <tr><td>整体调度</td><td>源码提供"全部开始 / 停止"统一控制方案内所有流程。</td></tr>
+          <tr><td>调试对象</td><td>流程内模块连接逻辑、模块参数、流程间连接逻辑。</td></tr>
+          <tr><td>流程配置窗口</td><td>快速调试单条流程：调整参数、勾选显示图像、筛选流程耗时与输出。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>授权方式 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 760px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+  code { background: #f1f5f9; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 12px; color: #b45309; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 开篇介绍 · 源码对照</div>
+    <h1>授权方式 <span>说明</span></h1>
+    <p class="lead">按项目源码 <b>H.Modules.License</b> 模块整理本平台的授权实现：以机器码申请注册码、注册本地许可文件并校验有效期，属于本地许可注册机制。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>授权机制</b><span>本地许可文件（license.lic）</span></div>
+    <div class="meta"><b>核心模块</b><span>H.Modules.License</span></div>
+    <div class="meta"><b>注册要素</b><span>机器码 + 注册码 + 模块名</span></div>
+    <div class="meta"><b>校验方式</b><span>RSA 公钥解密 + 有效期校验</span></div>
+  </div>
+
+  <div class="note"><b>说明：</b>本平台的授权由 <b>H.Modules.License</b> 提供，采用<span class="soft">本地许可注册</span>方式：客户端展示机器码，授权方据此签发注册码，客户端解密校验后写入本地许可文件。<b>这不是登录认证机制</b>——授权判定基于许可文件本身，与账号登录无关。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>模块构成</h2><p>H.Modules.License 源码类</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>组件</th><th>源码类</th><th>职责</th></tr></thead>
+        <tbody>
+          <tr><td>许可注册界面</td><td>LicenseViewPresenter</td><td>展示机器码、产品名称、注册码输入与截止日期，提供注册命令与字段校验。</td></tr>
+          <tr><td>许可服务</td><td>LicenseService</td><td>校验与激活许可：解密注册码、校验有效期、写入本地许可文件。</td></tr>
+          <tr><td>许可数据</td><td>LicenseOption</td><td>承载机器码、模块、等级、截止日期，并执行注册码匹配校验。</td></tr>
+          <tr><td>许可配置</td><td>LicenseOptions</td><td>试用开关、试用天数、许可路径与启动校验开关。</td></tr>
+          <tr><td>启动加载</td><td>LicenseLoadService</td><td>启动时校验许可，许可无效或处于试用时弹出许可窗口。</td></tr>
+          <tr><td>机器码与加密</td><td>LicenseManager</td><td>获取机器码、生成 RSA 密钥对、加解密注册码。</td></tr>
+          <tr><td>许可标志</td><td>LicenseFlagViewPresenter</td><td>刷新界面上的许可状态与试用标志。</td></tr>
+          <tr><td>入口命令</td><td>ShowLicenseCommand</td><td>打开“许可证书”注册窗口。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>注册界面字段</h2><p>LicenseViewPresenter.xaml</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>字段</th><th>绑定属性</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>机器编码</td><td>HostID</td><td>由 <code>SystemInfo.Instance.HostID</code> 生成，只读可复制，用于向授权方申请注册码。</td></tr>
+          <tr><td>产品名称</td><td>Module</td><td>取入口程序集名称，标识许可所属模块，只读可复制。</td></tr>
+          <tr><td>输入许可</td><td>Lic</td><td>注册码输入框，支持粘贴，启用数据校验。</td></tr>
+          <tr><td>截止日期</td><td>Time</td><td>显示许可到期时间；永久显示“永久”，未注册显示提示文案。</td></tr>
+          <tr><td>会员等级</td><td>Level</td><td>UseVip 开启时以 <code>v{Level}</code> 显示许可等级。</td></tr>
+          <tr><td>注册</td><td>RegisterCommand</td><td>字段校验通过后激活许可并保存到本地。</td></tr>
+          <tr><td>提示消息</td><td>Message</td><td>显示“注册成功”或校验错误信息。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>校验：</b>注册命令执行前要求机器码、注册码、模块名称均不为空，且许可服务接口 <code>ILicenseService</code> 已注册。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>注册码格式与校验</h2><p>LicenseOption.IsMatch</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>明文格式</td><td><code>机器码|截止日期|模块名|等级</code>，四段以竖线分隔，时间格式 <code>yyyy-MM-dd HH:mm:ss</code>。</td></tr>
+          <tr><td>加密方式</td><td>明文经 RSA 私钥加密形成注册码；客户端用程序目录下的 <code>default.pub</code> 公钥解密后校验。</td></tr>
+          <tr><td>段数校验</td><td>解密结果不是 4 段 → “不是有效注册码”。</td></tr>
+          <tr><td>机器码校验</td><td>首段与本机机器码不一致 → “HostID不匹配”。</td></tr>
+          <tr><td>模块校验</td><td>第三段与当前模块名不一致 → “模块不匹配”。</td></tr>
+          <tr><td>有效期校验</td><td>截止日期早于当天 → “许可已过期[日期]”。</td></tr>
+          <tr><td>等级</td><td>末段为整数等级，<code>-1</code> 表示试用；截止日期为最大值时显示“永久”。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>注册操作流程</h2><p>RegisterCommand → TryActive</p></div>
+    <ol class="steps">
+      <li>打开“许可”注册窗口（设置中的“许可”，或“许可证书”命令入口）。</li>
+      <li>复制机器编码，提交给授权方，据此申请注册码。</li>
+      <li>将收到的注册码粘贴到“输入许可”。</li>
+      <li>点击“注册”，执行 <code>RegisterCommand</code>。</li>
+      <li>许可服务用公钥解密并校验注册码，通过后由 <code>OnActiveLic</code> 写入本地许可文件。</li>
+      <li>刷新许可标志与会员标志，提示“注册成功”。</li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>许可文件与存储</h2><p>LicenseService</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>许可目录</td><td><code>LicenseOptions.FilePath</code>，默认取 <code>AppPaths.Instance.License</code>。</td></tr>
+          <tr><td>文件路径</td><td><code>{许可目录}\{模块名}\license.lic</code>，按模块隔离，每个模块独立一份许可。</td></tr>
+          <tr><td>公钥文件</td><td>程序目录下的 <code>default.pub</code>，用于解密注册码。</td></tr>
+          <tr><td>写入时机</td><td>注册成功后由 <code>OnActiveLic</code> 将注册码写入许可文件。</td></tr>
+          <tr><td>读取时机</td><td>校验时读取许可文件内容，用公钥解密后交给 <code>LicenseOption</code> 校验。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>启动加载与拦截</h2><p>LicenseLoadService.Load</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>环节</th><th>条件</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>服务缺失</td><td><code>IocLicense.Instance</code> 为空</td><td>跳过校验，直接放行。</td></tr>
+          <tr><td>关闭校验</td><td><code>UseVailLicenceOnLoad = false</code></td><td>跳过校验，直接放行。</td></tr>
+          <tr><td>校验通过</td><td>许可有效且等级不为 -1</td><td>正常进入应用。</td></tr>
+          <tr><td>校验失败</td><td>许可无效或许可文件不存在</td><td>弹出许可窗口，要求注册。</td></tr>
+          <tr><td>试用提示</td><td>等级为 -1 且 <code>UseTipTrialOnLoad = false</code></td><td>弹窗提示当前为试用许可。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>试用许可</h2><p>UseTrial / TrialDays</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>启用开关</td><td><code>UseTrial</code>，默认启用。</td></tr>
+          <tr><td>试用天数</td><td><code>TrialDays</code>，默认 30 天。</td></tr>
+          <tr><td>试用截止</td><td><code>TrialEndTime = 当前时间 + 试用天数</code>，每次启动重算。</td></tr>
+          <tr><td>试用标志</td><td>许可文件不存在时生成等级为 <code>-1</code> 的许可。</td></tr>
+          <tr><td>到期处理</td><td>截止日期早于当天 → “试用许可已到期，请申请正式许可”。</td></tr>
+          <tr><td>界面提示</td><td>试用状态提示“试用许可，如需注册请联系管理员获取注册码”。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>配置项</h2><p>LicenseOptions</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>配置项</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>FilePath</td><td>AppPaths.License</td><td>许可文件根目录。</td></tr>
+          <tr><td>TrialDays</td><td>30</td><td>试用天数。</td></tr>
+          <tr><td>UseTrial</td><td>true</td><td>是否启用试用。</td></tr>
+          <tr><td>UseVailLicenceOnLoad</td><td>true</td><td>启动时是否启用许可验证。</td></tr>
+          <tr><td>UseTipTrialOnLoad</td><td>false</td><td>启动时不提示试用许可。</td></tr>
+          <tr><td>Contract</td><td>联系管理员</td><td>界面“联系客服”文案，可按项目修改。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>常见提示对照</h2><p>错误文案与含义</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>提示</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>未找到许可服务接口</td><td>未注册 <code>ILicenseService</code> 服务。</td></tr>
+          <tr><td>机器码 / 注册码 / 模块名称不能为空</td><td>注册字段校验未通过。</td></tr>
+          <tr><td>许可文件不存在</td><td>未注册且未启用试用。</td></tr>
+          <tr><td>不是有效注册码</td><td>解密结果段数不为 4。</td></tr>
+          <tr><td>HostID不匹配</td><td>注册码不是为本机签发。</td></tr>
+          <tr><td>模块不匹配</td><td>注册码不是为该模块签发。</td></tr>
+          <tr><td>许可已过期[日期]</td><td>注册码截止日期早于当天。</td></tr>
+          <tr><td>注册成功</td><td>许可已激活并写入本地许可文件。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

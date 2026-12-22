@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设备管理 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 方案搭建-硬件设备配置 · 源码对照</div>
+    <h1>设备管理 <span>说明</span></h1>
+    <p class="lead">按源码整理通信设备的添加与删除、设备列表与启停、通用通信参数、收发数据（文本/HEX）、数据上传与自动重连，以及四类通信设备（TCP 客户端、TCP 服务端、UDP、串口）的专有参数。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>DeviceCommunicationPresenter / CreateDevicePresenter</span></div>
+    <div class="meta"><b>功能页</b><span>DeviceCommunicationPresenter（显示名“设备管理”，通信管理 Order=0）</span></div>
+    <div class="meta"><b>设备类型</b><span>TCP 客户端 / TCP 服务端 / UDP / 串口（枚举另列 Modbus）</span></div>
+    <div class="meta"><b>结果</b><span>接收数据事件 / 数据上传事件 / 发送完成事件</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>说明：</b>“设备管理”是源码中通信管理页签下的第一个功能页 <span class="soft">DeviceCommunicationPresenter</span>（<span class="soft">[Display(Name="设备管理", GroupName="通信管理", Order=0)]</span>，图标 Devices2），与同组的“接收事件 / 发送事件 / 触发配置 / 心跳管理 / 响应配置”并列。它统一维护一组通信设备对象 <span class="soft">ICommunicationDeviceData</span>：负责设备的添加、删除、清空、启停与收发数据；而“接收事件 / 全局触发”等页通过设备的 <span class="soft">ReceiveData / UploadData</span> 事件消费数据。源码枚举 <span class="soft">CommunicationDeviceType</span> 虽列出 Modbus，但“添加设备”弹窗实际只提供 TCP 客户端、TCP 服务端、UDP、串口四种（详见第 03 节）。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>功能页 + 设备集合 + 设备数据基类</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>DeviceCommunicationPresenter</td><td>显示名“设备管理”，通信管理 Order=0；持有设备集合与“清空/删除/添加设备”命令，实现 IDeviceCommunicationPresenter。</td></tr>
+          <tr><td>设备集合</td><td>CommunicationDeviceDatas</td><td>ObservableCollection&lt;ICommunicationDeviceData&gt;，随项目持久化；SelectedCommunicationDeviceData 为当前选中设备。</td></tr>
+          <tr><td>设备接口</td><td>ICommunicationDeviceData</td><td>继承 INameable、IDable、IDisposable，定义 ReceiveData / UploadData 事件与 SendData(byte[]) 方法。</td></tr>
+          <tr><td>设备基类</td><td>CommunicationDeviceDataBase</td><td>实现通用通信参数、收发缓冲、HEX 编解码、自动重连循环与启动/停止/发送命令；各协议子类继承后实现 Start/Stop/Send。</td></tr>
+          <tr><td>创建弹窗</td><td>CreateDevicePresenter</td><td>显示名“设备管理”，分组“通信协议”；协议类型下拉列出可创建的设备实例。</td></tr>
+          <tr><td>管理器</td><td>CommunicationManagerPresenter</td><td>显示名“通信管理”，聚合设备管理、接收/发送事件、触发、心跳、响应六个页签。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>设备增删与列表管理</h2><p>DeviceCommunicationPresenter · Clear / Delete / AddDevice</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>添加设备</td><td>AddDeviceCommand</td><td>弹出 CreateDevicePresenter 选择协议类型，确认后把设备加入集合；若当前无选中项则自动选中第一台。</td></tr>
+          <tr><td>删除设备</td><td>DeleteCommand</td><td>ShowDeleteDialog 二次确认后 Dispose 设备并从集合移除；若删的是选中项，选中回退到第一台。</td></tr>
+          <tr><td>清空设备</td><td>ClearCommand</td><td>ShowDeleteAllDialog 二次确认后逐个 Dispose 并清空集合，选中置空；仅在集合非空时可用。</td></tr>
+          <tr><td>选中设备</td><td>SelectedCommunicationDeviceData</td><td>列表当前项；右侧参数表单与收发数据区全部围绕它操作。</td></tr>
+          <tr><td>启停开关</td><td>ToggleCommand</td><td>列表每行的开关，传入 bool：true 调用 Start，false 调用 Stop；IsPlaying 单向反映运行态。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>逐个停止并释放设备，清空收发缓冲与消息列表。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>列表展示：</b>左侧“通信设备列表”每项显示序号、设备名称 <span class="soft">Name</span>、描述 <span class="soft">Description</span>，右侧带删除按钮与启停开关；名称字段在设备上映射为 <span class="soft">ReceiveName</span>（显示名“设备名称”，分组“通信参数”）。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>设备类型与专有参数</h2><p>CreateDevicePresenter · 四种可创建设备</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>设备类型</th><th>数据类型</th><th>专有参数（默认值）</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>TCP 客户端</td><td>TCPClientCommunicationDeviceData</td><td>目标IP（127.0.0.1）、目标端口号（7920）</td><td>主动连接目标服务端；连接成功即开始接收，断开后按自动重连设置重试。</td></tr>
+          <tr><td>TCP 服务端</td><td>TCPServiceCommunicationDeviceData</td><td>本机IP（127.0.0.1）、监听端口号（7930）</td><td>监听本机端口，可接多个客户端；发送时广播给所有已连接客户端并提示发送数量。</td></tr>
+          <tr><td>UDP</td><td>UDPCommunicationDeviceData</td><td>本机IP（127.0.0.1）、本机端口号（7930）、目标IP（127.0.0.1）、目标端口号（7920）</td><td>本机端口绑定接收，按目标 IP/端口发送数据。</td></tr>
+          <tr><td>串口</td><td>ComCommunicationDeviceData</td><td>串口号（COM1）、波特率（9600）、数据位（8）、校验位（无）、停止位（1）</td><td>事件驱动接收；拔线或读异常时触发断开信号，交由自动重连循环处理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>关于 Modbus：</b>枚举 <span class="soft">CommunicationDeviceType</span> 定义了 TCP客户端、TCP服务端、UDP、串口、Modbus 五种，但创建弹窗 <span class="soft">CreateDevicePresenter.GetCommunicationDeviceDatas()</span> 只 yield 了前四种，未在“设备管理”页提供 Modbus 设备实例；源码中 Modbus 以独立节点插件（<span class="soft">ModbusNodeDataBase</span>）形式存在。校验位可选无/奇/偶/标记/空格，停止位可选 1/2/1.5。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>通用通信参数</h2><p>CommunicationDeviceDataBase · 分组“通信参数”</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>显示名 / 默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>ReceiveName / Name</td><td>设备名称</td><td>设备名称，归类“通信参数”；列表与参数区共用。</td></tr>
+          <tr><td>UseAutoConnect</td><td>自动重连（关，Order 9997）</td><td>开关型；开启后连接断开会按间隔自动重试，首次连接成功才提示，重连静默。</td></tr>
+          <tr><td>AutoReconnectInterval</td><td>重连间隔(ms)（3000，Order 9996）</td><td>自动重连等待间隔，低于 100 ms 时按 100 ms 处理。</td></tr>
+          <tr><td>UseDataUpload</td><td>数据上传（关，Order 9998）</td><td>开关型；仅开启时触发 UploadData 事件，供字符串触发（如全局触发）使用，与接收事件相互独立。</td></tr>
+          <tr><td>UseAcceptEndByte</td><td>接收结束符（关，Order 9999）</td><td>开关型；开启后数据上传按结束符对黏包/分包拆包，逐条触发。</td></tr>
+          <tr><td>AcceptEndChar</td><td>结束符（\n，Order 10000）</td><td>下拉选择，选项来自协议组装页 GetEndChars；实际字符经 GetActualChar 转换。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>界面呈现：</b>右侧参数区用 Form（UseGroup=True）按 <span class="soft">GroupName</span> 分组显示，通用参数归入“通信参数”组，各协议的 IP/端口/串口参数也归入该组，按 Order 排序。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>收发数据与命令</h2><p>接收数据 / 发送数据 页签</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>区域 / 命令</th><th>控件</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>接收数据页签</td><td>RecevieMessages 列表</td><td>每条含 #序号、时间戳、消息内容；可勾选“16 进制显示”（UseHex）切换文本/HEX 呈现，可“清空”。</td></tr>
+          <tr><td>发送数据页签</td><td>SendMessage 文本框</td><td>默认“TestData”；可勾选“16 进制发送”，点“发送”下发，可“清空”。</td></tr>
+          <tr><td>启动 / 停止</td><td>StartCommand / StopCommand</td><td>启动连接并开始接收，停止释放连接；状态变化弹 Snack 提示“启动完成 / 停止完成”。</td></tr>
+          <tr><td>发送</td><td>SendCommand</td><td>仅 IsPlaying 时可用；文本按 UTF-8 编码，HEX 按字节校验后发送，异常弹错误提示。</td></tr>
+          <tr><td>清空接收 / 清空发送</td><td>ClearRecevieMessagesCommand / ClearSendMessageCommand</td><td>分别清空接收消息列表与发送文本框。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>HEX 规则：</b>发送时 GetValidatedHex 会忽略空白、连字符、逗号与 0x/0X 前缀，剩余字符必须为合法十六进制且长度为偶数，否则提示“无效的HEX字符”或“HEX数据长度必须为偶数”；接收时 HEX 以 BitConverter 输出为以空格分隔的两位大写十六进制。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>事件与数据上传</h2><p>ReceiveData · UploadData · SendDataCompleted</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>事件</th><th>触发时机</th><th>下游用途</th></tr></thead>
+        <tbody>
+          <tr><td>ReceiveData</td><td>每次收到数据始终触发</td><td>供“接收事件”页做协议解析 / 文本比对，不依赖数据上传开关。</td></tr>
+          <tr><td>UploadData</td><td>仅 UseDataUpload 开启时触发</td><td>供字符串触发（如全局触发）匹配设备上传的字符串，与接收事件独立。</td></tr>
+          <tr><td>SendDataCompleted</td><td>SendData / 发送命令完成后</td><td>通知发送完成，可用于回执或日志。</td></tr>
+          <tr><td>数据上传拆包</td><td>UseDataUpload 且 UseAcceptEndByte 开启</td><td>按结束符拆分黏包/分包：命中结束符的整包逐条触发，未结束的残包留在缓冲，等待下次数据续接。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>连接与自动重连机制</h2><p>RunAutoReconnectLoopAsync</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>环节</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>连接会话</td><td>Start 后由 RunAutoReconnectLoopAsync 执行单次连接；connectOnce 在连接成功后置 IsPlaying 并阻塞收发直到断开。</td></tr>
+          <tr><td>重连判定</td><td>断开后若 UseAutoConnect 开启且未取消，则按 AutoReconnectInterval 延迟重试；否则退出循环。</td></tr>
+          <tr><td>异常分类</td><td>OperationCanceledException 正常退出；ObjectDisposedException 视为用户停止；其他异常写日志并进入重连判定。</td></tr>
+          <tr><td>提示策略</td><td>仅首次连接成功提示“启动完成”，重连静默，避免反复打扰。</td></tr>
+          <tr><td>串口断线</td><td>串口无内置断线事件，靠 SerialPort_DataReceived 读异常触发断开信号，交由重连循环处理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>界面结构</h2><p>DeviceCommunicationPresenter.xaml</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>区域</th><th>内容</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>通信设备列表（左）</td><td>GroupBox + ListBox（宽 200）</td><td>标题栏 command 区显示“清空”等按钮；每行含序号、名称、描述、删除与启停开关。</td></tr>
+          <tr><td>收发数据（下）</td><td>TabControl（高 200）</td><td>“接收数据 / 发送数据”两个页签，含 16 进制勾选、发送、清空与消息列表。</td></tr>
+          <tr><td>参数表单（下）</td><td>Form（UseGroup=True）</td><td>按 GroupName 分组渲染参数，选中设备变化即刷新。</td></tr>
+          <tr><td>接收消息模板</td><td>RecevieMessage DataTemplate</td><td>三列网格：#序号、[时间]、消息正文；SharedSizeGroup 对齐序号列。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>推荐配置顺序</h2><p>按依赖自上而下</p></div>
+    <ol class="steps">
+      <li>在“硬件设备配置 → 通信管理 → 设备管理”打开本页，点“添加设备”。</li>
+      <li>在弹窗“协议类型”下拉选择 TCP 客户端 / TCP 服务端 / UDP / 串口，确认后得到一台设备。</li>
+      <li>填写设备名称与协议专有参数（IP、端口或串口号/波特率等），按需要设置自动重连与重连间隔。</li>
+      <li>若需供字符串触发使用，开启“数据上传”；如需按结束符拆包，再开启“接收结束符”并选择结束符。</li>
+      <li>点启停开关或“启动”建立连接，观察状态提示与接收数据页签是否收到数据。</li>
+      <li>在“发送数据”页签按需要勾选 16 进制发送，输入内容并点“发送”验证链路。</li>
+      <li>到“接收事件”页配置协议解析 / 比对（消费 ReceiveData），到“全局触发”页配置字符串触发（消费 UploadData）。</li>
+      <li>多设备并存时，用左侧列表的启停开关分别管理每台设备，不再使用时可删除或清空。</li>
+    </ol>
+    <div class="note"><b>返回：</b><a href="相机管理.html" style="color:var(--teal);font-weight:700">硬件设备配置 · 相机管理</a></div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

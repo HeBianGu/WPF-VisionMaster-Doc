@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据排序 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>数据排序 <span>完整指南</span></h1>
+    <p class="lead">从指定前序模块订阅最多 10 路具名数据，按一组从上到下优先级的排序规则重排记录顺序——数值可按升 / 降序，点可绕整组平均中心按顺 / 逆时针；只有当前规则相等时才比较下一条，全部相等则保持原始次序、不去重。所有关联参数按同一记录下标同步重排，配套输出。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>最多 10 路数据：int / float / 几何</span>
+      <span>规则：多级 · 数值升降 / 点顺逆</span>
+      <span>稳定排序 · 全等保序 · 不去重</span>
+      <span>结果：排序结果 + 数据个数</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>按多级规则稳定重排数据记录</span></div>
+    <div class="meta"><b>支持类型</b><span>int / float / 点线圆矩形等多类几何</span></div>
+    <div class="meta"><b>排序规则</b><span>数值升降序 · 点绕中心顺逆时针 · 多级</span></div>
+    <div class="meta"><b>图像影响</b><span>原样传递，不改不释放共享图像</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>按规则重排记录顺序而非筛选</p></div>
+  <div class="two-col">
+  <div class="card use-card">
+    <h3>适合用它</h3>
+    <ul class="clean">
+      <li>前序模块跑出多条记录（多个圆、多个点、多组测量值），要按某个数值排序（如按面积从大到小、按 X 坐标从小到大）。</li>
+      <li>需要多级排序：先按主规则排，主规则相等时再按次规则排（如先按行号、同行再按列号）。</li>
+      <li>要把一圈点按绕中心的顺时针 / 逆时针顺序排列，供后续按顺序连线或建轮廓。</li>
+      <li>需要多个关联参数（匹配点 + 匹配框 + 测量值）保持同一记录对应关系一起重排，不能各排各的。</li>
+    </ul>
+  </div>
+  <div class="card avoid-card">
+    <h3>不适合用它</h3>
+    <ul class="clean">
+      <li>想按条件挑出合格行或分流到不同类别——那是数据筛选 / 数据分类的职责。</li>
+      <li>集合长度不一致还想按行对齐——本节点要求所有集合等长（标量可广播），长度不齐直接 NG。</li>
+      <li>想去重、求和或做公式计算——本节点只重排顺序，不去重、不聚合、不改数据值。</li>
+      <li>要拿排序当 OK/NG 判定——成功即 OK；它不判断数据好坏，只决定先后次序。</li>
+    </ul>
+  </div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+  <div class="card flow-card">
+<div class="caption">图 1 · 前序检测节点产出多条数据，数据排序按多级规则重排；橙色虚线框为节点内部的数据与排序规则配置</div>
+<svg viewBox="0 0 1000 430" role="img" aria-label="主链实线：全局相机到圆查找到数据排序；圆查找输出多个圆及半径等几何数据，以青绿虚线箭头汇入数据排序；数据排序下方橙色虚线框标注节点内部配置，含输入源选择前序模块、数据列表最多10条具名参数、排序设置按优先级从上到下的多级规则数值升降序或点绕中心顺逆时针；数据排序以紫色虚线箭头指向各参数按同一记录下标同步重排的排序结果快照与数据个数，实线为源码节点虚线为节点内部项">
+  <defs>
+    <marker id="arrow-ds-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-ds-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-ds-pub" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+
+  <rect x="60" y="120" width="104" height="46" rx="12" fill="#0f766e"/>
+  <text x="112" y="149" text-anchor="middle" fill="#fff" font-size="13">全局相机</text>
+  <line x1="164" y1="143" x2="212" y2="143" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ds-main)"/>
+  <rect x="214" y="120" width="104" height="46" rx="12" fill="#0f766e"/>
+  <text x="266" y="149" text-anchor="middle" fill="#fff" font-size="13">圆查找</text>
+  <text x="266" y="182" text-anchor="middle" fill="#5b6b7c" font-size="10">输出多个圆 / 测量数据</text>
+  <line x1="318" y1="143" x2="370" y2="143" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-ds-pub)"/>
+  <rect x="372" y="112" width="124" height="62" rx="12" fill="#7c3aed"/>
+  <text x="434" y="139" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">数据排序</text>
+  <text x="434" y="159" text-anchor="middle" fill="#efe7ff" font-size="10">按规则重排</text>
+
+  <path d="M434,174 C434,206 434,220 434,244" fill="none" stroke="#ea580c" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow-ds-note)"/>
+  <rect x="180" y="246" width="508" height="150" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="434" y="270" text-anchor="middle" fill="#9a3412" font-size="12" font-weight="700">节点内：输入源 + 数据 + 排序规则（非独立节点）</text>
+  <text x="434" y="294" text-anchor="middle" fill="#9a3412" font-size="11">输入源：选前序模块；留空则只用自定义数据</text>
+  <text x="434" y="316" text-anchor="middle" fill="#9a3412" font-size="11">数据：最多10条具名参数（int / float / 点线圆矩形等几何）</text>
+  <text x="434" y="338" text-anchor="middle" fill="#9a3412" font-size="11">排序规则：从上到下按优先级比较，相等才看下一条</text>
+  <text x="434" y="360" text-anchor="middle" fill="#9a3412" font-size="11">数值升序 / 降序；点绕整组平均中心顺时针 / 逆时针</text>
+  <text x="434" y="382" text-anchor="middle" fill="#9a3412" font-size="11">对齐：集合等长按共同下标，标量广播；全等保序不去重</text>
+
+  <path d="M496,143 C580,143 600,110 650,110" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#arrow-ds-pub)"/>
+  <text x="570" y="96" text-anchor="middle" fill="#7c3aed" font-size="11" font-weight="700">同步重排全部参数</text>
+  <rect x="652" y="88" width="300" height="96" rx="14" fill="none" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="8 5"/>
+  <text x="802" y="114" text-anchor="middle" fill="#7c3aed" font-size="12" font-weight="700">排序结果 + 数据个数（结果参数）</text>
+  <text x="802" y="140" text-anchor="middle" fill="#5b6b7c" font-size="11">每路参数一组按同一顺序重排的快照</text>
+  <text x="802" y="162" text-anchor="middle" fill="#5b6b7c" font-size="11">下游按参数名订阅；无输入数据则空快照</text>
+
+  <text x="500" y="416" text-anchor="middle" fill="#5b6b7c" font-size="11">实线 = 源码节点；青绿虚线 = 前序数据订阅；橙色虚线框 = 节点内部配置；紫色虚线 = 排序结果说明</text>
+</svg>
+</div>
+<div class="alt-flow"><b>备选：</b>前序换成任意能输出可排序数据的模块（轮廓匹配、直线查找、数据集合等）同样成立；没有前序时把“输入源”留空，数据参数用自定义字面量也能跑通（几何按英文逗号分隔填写）。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步完成一次排序</p></div>
+  <div class="card flow-card">
+<div class="caption">图 2 · 一次执行的收敛路径</div>
+<svg viewBox="0 0 1000 330" role="img" aria-label="数据排序五步收敛：第一步校验1到10条数据、名称与ID唯一且不与固定输出重名、类型有效、输入源仍在；第二步读取各数据参数形成列，集合等长按共同下标，标量广播为恰一个值；第三步解析每条排序规则，检查引用参数与嵌套表达式存在且与规则类型一致；第四步按规则从上到下比较，数值升降序或点绕平均中心顺逆时针，相等才比较下一条，全等保序；第五步按统一顺序为每路参数生成集合快照与数据个数，OK并刷新，异常则NG失败并清空旧输出">
+  <rect x="20" y="20" width="960" height="292" rx="16" fill="#0d1624"/>
+  <g fill="#8ee6d8" font-size="13">
+    <text x="40" y="58">STEP 01</text><text x="40" y="106">STEP 02</text>
+    <text x="40" y="154">STEP 03</text><text x="40" y="202">STEP 04</text><text x="40" y="250">STEP 05</text>
+  </g>
+  <g fill="#d7e3ef" font-size="13">
+    <text x="140" y="58">校验 1~10 条数据、名称与 ID 唯一、类型有效、输入源仍在</text>
+    <text x="140" y="106">读取各数据参数形成列：集合等长按下标，标量恰一个值广播</text>
+    <text x="140" y="154">解析每条排序规则：引用参数与表达式存在且与规则类型一致</text>
+    <text x="140" y="202">按规则逐级比较（数值升降 / 点顺逆），相等才看下一条，全等保序</text>
+    <text x="140" y="250">按统一顺序发布各参数快照 + 数据个数，OK；异常则 NG 并清空</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>一句话收敛：</b>先确认配了 1–10 条数据、每条名称与 ID 都非空且唯一（名称不能撞固定输出）、类型合法、输入源还有效；把每条数据读成一列（集合必须等长、标量恰一个值并广播给每行）；再把每条排序规则解析成“对某列的某个数值 / 点属性按升序或降序（或顺 / 逆时针）排”，检查引用参数与嵌套表达式存在且与规则类型一致；然后按规则从上到下比较任意两条记录——当前规则分出大小就定序，相等才比较下一条，全部分相等则保持原始先后，不去重；最后按这个统一顺序为每路参数生成一组集合快照并记下记录数，OK。中途出错则返回 NG 并清空旧输出；没有数据（全为空集合）时返回 OK 和空快照。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>输入源 + 数据 + 排序规则</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody>
+  <tr><td>输入源</td><td>从哪个前序模块订阅数据；留空则只用自定义数据</td><td>在下拉里选能输出目标数据的前序模块；订阅严格限制在这个模块内，别跨模块乱订阅。</td><td>输入源被删 / ID 重复 / 不再是前序 → 失败</td></tr>
+  <tr><td>数据（最多 10 条）</td><td>参与排序的具名参数：名称、类型、数据源；名称即下游订阅名</td><td>先选类型再添加，名称起易读且唯一；能用“多选”批量订阅输入源里全部可识别类型。</td><td>超过 10 条、名称 / ID 重复、撞固定输出名 → 失败</td></tr>
+  <tr><td>排序规则（从上到下）</td><td>每条规则指定：类型、引用参数、排序表达式、排序方向；靠前的规则优先级高</td><td>把最能区分记录的规则放最前面；主规则相等时才会用到后面的规则，用它们做次级排序。</td><td>无规则 / 引用被删 / 表达式类型不符 → NG</td></tr>
+  <tr><td>排序方向</td><td>数值：顺序（升序）/ 倒序（降序）；点：顺时针 / 逆时针</td><td>点排序以整组点的平均中心为圆心、正 X 方向为起点、按图像坐标角度（X 右 Y 下）排；同射线点靠后续规则区分。</td><td>方向选反 → 顺序整体颠倒</td></tr>
+  </tbody></table></div>
+<div class="note warn"><b>四个易混点：</b>① 集合必须<strong>等长</strong>才能按共同下标同步重排，标量须恰一个值并广播给每条记录；② 排序<strong>不去重、不改值</strong>——全等记录保持原始次序，值本身不变；③ 所有参数按<strong>同一记录下标</strong>一起重排，配套数据不会错位；④ 点排序的“中心”是<strong>该规则整组点的平均位置</strong>，不是图像中心或 ROI 中心，坐标单位为像素。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>排序结果 + 数据个数 + 模块状态</p></div>
+  <div class="result-grid">
+  <div class="result-card"><h3>排序结果</h3><sub>ObservableCollection&lt;DataSortResult&gt; · 只读</sub><ul><li>按数据参数配置顺序排列</li><li>每项含名称 / 类型 / 排序数据 / 个数</li><li>各参数按同一顺序重排的快照</li></ul></div>
+  <div class="result-card"><h3>数据个数</h3><sub>int · 只读</sub><ul><li>本次排序的记录数</li><li>等于首个结果的 Count</li><li>空输入为 0，仍属 OK</li></ul></div>
+  <div class="result-card"><h3>模块状态</h3><sub>int · 框架通用</sub><ul><li>0 = NG，模块呈红色</li><li>1 = OK，模块呈绿色</li><li>配置 / 引用错误为 NG</li></ul></div>
+</div>
+<div class="note"><b>读结果要点：</b>自有结果两个——<code>排序结果（ValuesResult）</code>按数据参数配置顺序排列，每项是该参数按统一顺序重排后的集合快照（含名称 / 类型 / 数据 / 个数）；<code>数据个数（DataCountResult）</code>等于首个结果的 Count，即本次记录数。下游用参数名订阅对应快照（含几何的嵌套子表达式），名称与数据参数名一致。快照是复制并冻结的，不动前序模块持有图像或数据；空输入返回 OK 与空快照，配置 / 引用错误则清空旧输出并报 NG。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist">
+  <li>报「必须配置1到10条数据」→ 数据参数为空或超过 10 条；添加 1–10 条数据。</li>
+  <li>报「参数名称及ID必须非空且唯一，名称不能与固定输出重名」→ 某条数据名称 / ID 空白或重复，或撞上固定输出名（排序结果、数据个数等）；改成唯一名称，ID 由系统生成不要手改。</li>
+  <li>报「XX的数据类型无效」→ 数据参数类型不是有效枚举值；重新选类型。</li>
+  <li>报「输入源已删除、存在重复ID或不再是前序模块」→ 选的输入源不在当前前序模块候选里；重新选一个有效前序模块。</li>
+  <li>报「排序规则或类型无效」/「排序类型或排序规则无效」→ 某条规则为空、类型非法，或排序方向未设置；补齐规则并选择合法类型与方向。</li>
+  <li>报「排序参数已删除、表达式不存在或与规则类型不一致」→ 规则引用的参数被删，或所选排序表达式与该规则类型（Int / Float / Point）不符；重新选择参数与表达式。</li>
+  <li>报「至少需要一条输入数据和一条排序规则」→ 数据或排序规则为空；两者都至少配一条。</li>
+  <li>报「排序数据包含空值」→ 某列出现空值；补齐数据或去掉空订阅。</li>
+  <li>报「标量参数必须恰有一个值」→ 标量规则的列含多个值；标量只给一个值或用集合类型。</li>
+  <li>报「集合长度不一致，无法按共同下标排序」→ 多路数据集合长度不同；让所有集合等长（标量恰一个值）。</li>
+  <li>报「点排序规则必须引用有限Point坐标」→ 点排序规则引用的不是有限 Point；改用点 / 几何的坐标表达式或填合法点值。</li>
+  <li>报「数值排序规则必须引用int或有限double数值」→ 数值规则引用了非数值或非有限值；改引用 int / 有限 double 表达式。</li>
+  <li>报「数据排序NG：…」其他提示 → 按提示原文检查表达式、订阅关系与字面量格式（几何按英文逗号分隔）。</li>
+  </ol>
+</section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于 Tab 与继承项：</b>数据排序节点 <code>DataSortNodeData</code> 继承 InhertImageNodeDataBase 并实现 <code>IDataParametersNodeData</code>，<strong>显式 GetUseTabNames() 返回三个 Tab：基本参数、排序设置、结果参数</strong>。自有参数分布在基本参数（输入源、数据）与排序设置（排序规则），自有结果在结果参数（排序结果、数据个数）。下表中继承的图像输入、ROI、屏蔽区、位置修正等项均未在本节点启用，保留行并标注「当前节点未启用，不显示」。本节点原样传递共享图像，不修改、不释放它。
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 输入源 + 数据列表</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+  <tr><td>输入源</td><td>string（前序模块 ID），默认空</td><td>选择前序模块作为数据订阅范围；留空时数据参数只能用自定义字面量。候选 GetSourceModules() 是沿连线追溯到的全部上游 IExpressionNodeData（排除本节点与重复 ID）。</td><td>下拉单选（RefreshComboBoxPropertyItem），存 ID；变更即触发 Invoke</td></tr>
+  <tr><td>数据</td><td>DataFilterParametersPresenter 列表，默认空，最多 10 条；GroupName=输入数据</td><td>配置参与排序的具名数据参数；名称对外发布为订阅名，类型添加时确定不可改。“添加类型”选“多选”可批量订阅输入源里全部可识别类型的数据。</td><td>“+”添加（先选添加类型）、删除移除；名称非空唯一，ID 系统生成</td></tr>
+  </tbody></table></div>
+  <div class="card table-wrap"><table><thead><tr><th>数据项字段</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+  <tr><td>参数名称</td><td>string，[Required]，默认“data / data1…”</td><td>对外发布的订阅名；必须非空、非空白、彼此唯一（Ordinal），且不与固定输出名重名。</td><td>新增自动分配序号，可改成易读名称</td></tr>
+  <tr><td>类型</td><td>DataFilterDataType，默认取“添加类型”</td><td>决定数据类型与订阅候选；只读（init），添加后不可改。可选 int / float / BOX / POINT / LINE / ANNULUS / RECT / POLYGON / ELLIPSE / CIRCLE。</td><td><span class="cond">只读</span></td></tr>
+  <tr><td>订阅关系</td><td>IInputExpressionKey，[Required]</td><td>从输入源订阅同类型数据，或填自定义字面量。候选仅限所选输入源里 Supports(类型) 的表达式；int 接受 int，float 接受 double（Single 规范化为 Double）。</td><td>下拉订阅，或手填字面量（几何用英文逗号分隔）</td></tr>
+  </tbody></table></div>
+  <div class="note"><b>自定义字面量格式（英文逗号分隔）：</b><span class="pill">POINT x,y</span><span class="pill">BOX x,y,w,h</span><span class="pill">LINE x1,y1,x2,y2</span><span class="pill">CIRCLE x,y,半径</span><span class="pill">ANNULUS x,y,内半径,外半径</span><span class="pill">RECT x,y,w,h,角度</span><span class="pill">ELLIPSE x,y,半径X,半径Y,角度</span><span class="pill">POLYGON x1,y1;x2,y2;x3,y3</span>。坐标 / 长度单位为像素，角度为度、图像坐标顺时针；数值用 InvariantCulture 解析，须有限且几何合法。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody>
+  <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承的图像输入，作为流程图像来源；本节点只排序数据、不改图像，原样传递且不释放共享图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>继承的 ROI 类型设置。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>继承方式</td><td>ROI 的继承来源方式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>ROI创建</td><td>是否创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>选择ROI</td><td>选择已有 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>形状</td><td>ROI 的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>ROI参数</td><td>ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>是否创建屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>选择屏蔽区</td><td>选择已有屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>屏蔽区形状</td><td>屏蔽区的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td>屏蔽区参数</td><td>屏蔽区的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>继承的位置修正开关；本节点只排序数据、不改图像，未启用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  </tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>本节点未启用该 Tab（GetUseTabNames 不含）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead><tbody>
+  <tr><td class="grp" rowspan="1">图像显示</td><td>无专属几何显示</td><td>本节点只排序数据、不改图像，无专属图像几何显示样式；排序快照通过公共自动几何转换展示。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无个数 / 字符判断开关；是否成功见模块状态（OK / NG）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+  <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>字号</td><td>结果文本的字号大小。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>透明度</td><td>结果文本的透明度。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  <tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+  </tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅；排序设置见本节说明</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody>
+  <tr><td>排序结果</td><td>ValuesResult：ObservableCollection&lt;DataSortResult&gt;，按数据参数配置顺序排列；每项含 参数名称 / 类型 / 排序数据（Values）/ 数据个数（Count）。</td><td><span class="cond">只读 · 本次快照</span></td></tr>
+  <tr><td>数据个数</td><td>DataCountResult：int，等于首个结果的 Count，即本次记录数；空输入为 0。</td><td><span class="cond">只读 · 随动</span></td></tr>
+  <tr><td>命名表达式</td><td>GetInputExpressions() 为每路有效数据参数发布一个以参数名命名的表达式（含几何嵌套子表达式），Value 为排序后的集合快照，供下游订阅。</td><td><span class="cond">只读 · 供订阅</span></td></tr>
+  <tr><td>耗时（ms）</td><td>float，代表该模块运行时耗费的时间。</td><td><span class="cond">框架通用 · 只读</span></td></tr>
+  <tr><td>模块状态</td><td>int，0 = NG（配置 / 引用错误），1 = OK（完成排序，空输入也算 OK）。</td><td><span class="cond">框架通用 · 只读</span></td></tr>
+  </tbody></table></div>
+  <div class="note"><b>排序设置 Tab（规则配置）：</b>该 Tab 是排序规则的配置入口，不是结果，故在此一并说明。它维护一个<strong>排序规则列表</strong>：用“添加类型”决定新规则的类型（Int / Float / Point），规则从上到下按优先级比较，只有当前规则相等时才比较下一条，全部相等则保留原始次序、不去重。每条规则字段见下表。</div>
+  <div class="card table-wrap"><table><thead><tr><th>规则字段</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+  <tr><td>类型</td><td>DataSortKeyType，取“添加类型”，默认 Int；只读</td><td>Int / Float / Point，决定按数值还是按点角度排，并决定可选的排序表达式与方向。只读（init），添加后不可改。</td><td><span class="cond">只读</span></td></tr>
+  <tr><td>参数</td><td>string（数据参数 ID），[Required]</td><td>引用基本参数中添加的数据；候选仅列出对该规则类型有可用表达式的参数。改参数会自动重选一个合法排序表达式。</td><td>下拉单选，显示参数名</td></tr>
+  <tr><td>排序表达式</td><td>string，默认空（表示参数本身）</td><td>公共嵌套表达式相对路径，如 Point 的 X 坐标、Line 的中点、Circle 的半径；候选随参数与类型刷新。</td><td>下拉选择；空 = 参数本身</td></tr>
+  <tr><td>排序规则（数值）</td><td>DataSortNumericOrder，默认 Ascending</td><td>类型 Int / Float 时显示：顺序（升序）/ 倒序（降序）。</td><td>下拉选择</td></tr>
+  <tr><td>排序规则（点）</td><td>DataSortPointOrder，默认 Clockwise</td><td>类型 Point 时显示：顺时针 / 逆时针；以整组点平均中心为圆心、正 X 为起点、图像坐标角度排序。</td><td>下拉选择</td></tr>
+  </tbody></table></div>
+  <div class="note"><b>点排序的角度约定：</b>以该规则整组点的<strong>平均中心</strong>为圆心，正 X 方向为起点，图像坐标 X 向右、Y 向下，角度归一化到 [0, 2π)。顺时针用 atan2(y−cy, x−cx)，逆时针取其相反数再归一化；中心点角度约定为 0，同一射线上的点交由后续规则比较。求中心与角度前按最大绝对坐标缩放以避免溢出，缩放不改变正常坐标的角度顺序，坐标单位为像素。</div>
+  <div class="note"><b>发布与清空时机：</b>全部校验通过后，DataSortEvaluator.Sort 按规则比较得出记录下标顺序，据此为每路参数生成集合快照（复制并冻结，按同一顺序重排）写入 ValuesResult，记录数可由首个结果的 Count 读取，OK 并 RefreshResults。全为空集合是合法输入，返回 OK 与空快照；任何异常 catch 后 ResetResults 清空旧输出并返回 NG。TryInvokeAsync 在结果非 OK 或抛异常时也会 ResetResults。配置变更与 Clear 仅清空结果，下次运行重新排序。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+  <tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+  <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+  <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+  </tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+  <tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+  <tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+  </tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps">
+  <li>先搭好流程：图像源 → 产出数据的检测节点（圆查找 / 轮廓匹配 / 直线查找等） → 数据排序。</li>
+  <li>在“输入源”里选中那个前序模块；不订阅时留空，数据改用自定义字面量。</li>
+  <li>在“数据”里添加要排序的参数：先选类型、再改易读且唯一的名称；能用“多选”一次订阅输入源里全部可识别类型的数据。</li>
+  <li>为每条数据设置“订阅关系”：从输入源下拉订阅同类型数据，或按类型填自定义字面量（几何用英文逗号分隔）。</li>
+  <li>切到“排序设置”，用“添加类型”决定第一条规则的类型（Int / Float / Point），把最能区分记录的规则放最前面。</li>
+  <li>逐条配规则：选引用参数 → 选排序表达式（空为参数本身，如点 X、圆半径）→ 选方向（数值升序 / 降序，点顺时针 / 逆时针）。</li>
+  <li>需要次级排序就继续加规则：只有上级规则相等时才会用到后面的规则；点排序按整组平均中心的角度进行。</li>
+  <li>运行后读“排序结果”与“数据个数”：检查各参数快照是否按同一顺序重排、配套数据是否仍对应；按排查清单核对集合是否等长、规则引用是否有效、方向是否符合预期。</li>
+  </ol>
+</section>
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

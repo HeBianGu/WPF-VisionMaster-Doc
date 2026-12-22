@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图像源 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 采集</div>
+    <h1>图像源 <span>完整指南</span></h1>
+    <p class="lead">图像源是整个流程的第一个模块，负责把图像数据喂给后面的所有节点。官方说明支持本地图像、相机、SDK 三种输入；本 HALCON 实现聚焦"本地图像"：从本地文件读入、按像素格式转换、可选拼接与灰度输出、图像缓存与方案存图，并发布帧号、图像名称等结果供全流程订阅。上篇从现场视角讲清怎么用、流程怎么接、参数怎么调、结果怎么读；下篇按源码里的 Tab 与分组逐项说明参数和结果。</p>
+    <div class="hero-tags">
+      <span>分类：采集</span>
+      <span>位置：流程起点，无前序</span>
+      <span>本实现输入：本地图像文件 / 订阅文件夹</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>流程起点，提供初始图像；本实现从本地文件读取并发布图像与元信息</span></div>
+    <div class="meta"><b>输入底线</b><span>须设置源文件地址（文件存在或方案内有快照）；字符触发须匹配</span></div>
+    <div class="meta"><b>核心产出</b><span>图像数据 + 宽/高/像素格式 + 灰度图像 + 帧号 / SN码 / 图像名称</span></div>
+    <div class="meta"><b>典型场景</b><span>方案搭建阶段载入本地图调试；现场阶段相机/SDK 采集（本实现未含后两者）</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看是不是"给流程喂第一张图"的场景</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合</h3>
+        <ul class="clean">
+          <li>任何流程的第一个模块：把图像送进后续定位、测量、检测、识别等节点。</li>
+          <li>方案搭建 / 调试阶段载入本地图像，快速验证算法效果。</li>
+          <li>要用多张本地图逐张跑：自动切换、最后一张停止、订阅文件夹自动触发。</li>
+          <li>单张图装不下被测物：开启拼接，把上一张缓存图与当前图在 Y 方向拼起来。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合</h3>
+        <ul class="clean">
+          <li>指望本实现从相机或 SDK 实时采图：官方支持这三种，但当前 HALCON 实现只做了本地图像。</li>
+          <li>后序接「多图融合」：官方明确图像源后序一般不接多图融合。</li>
+          <li>源文件没设置、文件丢失且方案无快照：会返回 NG。</li>
+          <li>字符触发开了却没配输入源 / 字符不匹配：模块不会被触发。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 说明</p></div>
+    <div class="card">
+      <div class="flowchart">
+        <svg viewBox="0 0 920 300" role="img" aria-label="流程图：图像源作为流程起点，从本地文件或订阅文件夹读取图像，发布图像与帧号等结果，送给后续的定位、测量、检测、识别模块；一般不接多图融合；虚线框说明像素格式转换、拼接、存图与缓存等节点内部处理" style="width:100%;height:auto;">
+          <defs>
+            <marker id="is-arrow-flow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/>
+            </marker>
+            <marker id="is-arrow-dash" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,4 L0,8 z" fill="#a78bfa"/>
+            </marker>
+          </defs>
+
+          <text x="20" y="24" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">推荐路径（实线节点，名称取自官方说明）</text>
+
+          <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+            <rect x="22" y="104" width="150" height="56" rx="10" fill="#4c1d95" stroke="#a78bfa" stroke-width="2"/>
+            <text x="97" y="128" fill="#ede9fe" font-size="14" font-weight="600">图像源</text>
+            <text x="97" y="147" fill="#ddd6fe" font-size="11">流程起点 · 无前序</text>
+
+            <rect x="232" y="104" width="130" height="56" rx="10" fill="#134e4a" stroke="#2dd4bf"/>
+            <text x="297" y="128" fill="#ccfbf1" font-size="14" font-weight="600">定位</text>
+            <text x="297" y="147" fill="#99f6e4" font-size="11">找特征</text>
+
+            <rect x="410" y="104" width="130" height="56" rx="10" fill="#134e4a" stroke="#2dd4bf"/>
+            <text x="475" y="128" fill="#ccfbf1" font-size="14" font-weight="600">测量</text>
+            <text x="475" y="147" fill="#99f6e4" font-size="11">量尺寸</text>
+
+            <rect x="588" y="104" width="130" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="653" y="128" fill="#e2e8f0" font-size="14" font-weight="600">检测 / 识别</text>
+            <text x="653" y="147" fill="#94a3b8" font-size="11">判缺陷 / 读码</text>
+
+            <rect x="766" y="104" width="130" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="831" y="128" fill="#e2e8f0" font-size="14" font-weight="600">发送数据</text>
+            <text x="831" y="147" fill="#94a3b8" font-size="11">下发结果</text>
+          </g>
+
+          <g fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#is-arrow-flow)">
+            <path d="M172 132 H228"/>
+            <path d="M362 132 H406"/>
+            <path d="M540 132 H584"/>
+            <path d="M718 132 H762"/>
+          </g>
+
+          <!-- 本地文件/订阅文件夹 → 图像源 -->
+          <rect x="40" y="212" width="210" height="62" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="145" y="236" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">本地图像文件 / 订阅文件夹</text>
+          <text x="145" y="257" text-anchor="middle" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">按顺序读取，可自动切换</text>
+          <line x1="97" y1="160" x2="97" y2="212" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="300" y="212" width="596" height="62" rx="8" fill="#2b1d4a" stroke="#a78bfa" stroke-dasharray="4 3"/>
+          <text x="598" y="236" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="Microsoft YaHei, sans-serif">节点内部：像素格式转换（MONO8 / RGB24）→ 可选 Y 方向拼接 → 图像缓存 / 方案存图</text>
+          <text x="598" y="257" text-anchor="middle" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">发布图像数据、宽高、像素格式、灰度图像、帧号 / SN码 / 图像名称供下游订阅</text>
+          <line x1="97" y1="160" x2="480" y2="212" stroke="#a78bfa" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#is-arrow-dash)"/>
+        </svg>
+      </div>
+      <div class="note"><b>怎么用：</b>图像源无前序模块，通常就是流程里第一个节点。本实现把本地图像文件（或订阅文件夹里的图片）读进来，按像素格式转换后输出给定位 / 测量 / 检测 / 识别等下游节点。方案搭建阶段用本地图调试，实际生产中官方建议改用相机或 SDK 采集（当前 HALCON 实现未含这两种）。</div>
+      <div class="alt-flow"><b>注意：</b>官方说明指出图像源后序模块一般无特定要求，但<b>通常不连接「多图融合」</b>。图像质量（过曝、过暗、模糊）会直接影响后续检测精度，采集阶段应注意光照、对比度、曝光与镜头清晰度。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么读图</h2><p>取文件 → 转格式 → 拼接/缓存 → 发布结果</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>取当前图像文件</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>像素格式转换</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>可选拼接 + 存缓存</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>发布图像与元信息</span></div>
+      </div>
+
+      <div class="diagram">
+        <svg viewBox="0 0 780 350" role="img" aria-label="图像源读图与拼接示意：本地图像按像素格式转换为 MONO8 或 RGB24，拼接使能时把上一张缓存图裁剪后放在当前图上方，输出图像宽度取当前宽度、高度为两者之和，右侧列出缓存、方案存图、帧号、触发清空规则" style="width:100%;height:auto;">
+          <defs>
+            <pattern id="is-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M32 0H0V32" fill="none" stroke="#1c2c42" stroke-width="1" />
+            </pattern>
+            <marker id="is-arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,4 L0,8 z" fill="#fb923c"/>
+            </marker>
+          </defs>
+          <rect width="780" height="350" fill="url(#is-grid)" />
+
+          <text x="20" y="24" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">像素格式转换与 Y 方向拼接</text>
+
+          <!-- 输入文件 -->
+          <rect x="24" y="52" width="120" height="44" rx="8" fill="#134e4a" stroke="#2dd4bf"/>
+          <text x="84" y="72" text-anchor="middle" fill="#ccfbf1" font-size="13" font-family="Microsoft YaHei, sans-serif">本地图像</text>
+          <text x="84" y="88" text-anchor="middle" fill="#99f6e4" font-size="10" font-family="Microsoft YaHei, sans-serif">文件 / 快照</text>
+
+          <!-- 转换 -->
+          <rect x="190" y="52" width="140" height="44" rx="8" fill="#1e293b" stroke="#fb923c"/>
+          <text x="260" y="72" text-anchor="middle" fill="#fdba74" font-size="13" font-family="Microsoft YaHei, sans-serif">格式转换</text>
+          <text x="260" y="88" text-anchor="middle" fill="#fdba74" font-size="10" font-family="Microsoft YaHei, sans-serif">MONO8 / RGB24</text>
+
+          <!-- 拼接示意区 -->
+          <text x="24" y="132" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">拼接（仅 Y 方向）</text>
+
+          <!-- 上一张裁剪 -->
+          <rect x="40" y="146" width="150" height="40" rx="4" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="115" y="171" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">上一张缓存裁剪</text>
+          <text x="115" y="200" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Microsoft YaHei, sans-serif">起始高度~拼接高度</text>
+
+          <!-- 当前图 -->
+          <rect x="40" y="214" width="150" height="56" rx="4" fill="#134e4a" stroke="#2dd4bf"/>
+          <text x="115" y="246" text-anchor="middle" fill="#ccfbf1" font-size="11" font-family="Microsoft YaHei, sans-serif">当前图像</text>
+
+          <!-- 输出拼接图 -->
+          <rect x="248" y="146" width="80" height="124" rx="4" fill="#4c1d95" stroke="#a78bfa" stroke-width="1.5"/>
+          <rect x="248" y="146" width="80" height="40" fill="#6d28d9" opacity="0.7"/>
+          <text x="288" y="171" text-anchor="middle" fill="#ede9fe" font-size="10" font-family="Microsoft YaHei, sans-serif">补黑/裁剪</text>
+          <text x="288" y="215" text-anchor="middle" fill="#ede9fe" font-size="10" font-family="Microsoft YaHei, sans-serif">当前图</text>
+          <text x="288" y="290" text-anchor="middle" fill="#c4b5fd" font-size="10" font-family="Microsoft YaHei, sans-serif">输出</text>
+
+          <g fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#is-arrow)">
+            <path d="M190 74 H186"/>
+            <path d="M115 186 V210"/>
+            <path d="M190 244 C220 244 220 210 244 210"/>
+            <path d="M190 166 C220 166 220 176 244 176"/>
+          </g>
+          <text x="360" y="210" fill="#fdba74" font-size="11" font-family="Microsoft YaHei, sans-serif">输出宽 = 当前图宽</text>
+          <text x="360" y="232" fill="#fdba74" font-size="11" font-family="Microsoft YaHei, sans-serif">输出高 = 当前图高 + 拼接高度</text>
+
+          <!-- 规则侧栏 -->
+          <rect x="452" y="52" width="308" height="218" rx="9" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="468" y="78" fill="#8ee6d8" font-size="13" font-family="Microsoft YaHei, sans-serif">关键规则</text>
+          <text x="468" y="104" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">MONO8：彩图先转灰度；RGB24：灰度图复制三通道</text>
+          <text x="468" y="128" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">无上一张缓存 / 格式或宽度不一致 → 上方补黑</text>
+          <text x="468" y="152" fill="#fbbf24" font-size="11" font-family="Microsoft YaHei, sans-serif">缓存容量 1~5 张；方案存图最多 120 张</text>
+          <text x="468" y="176" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">帧号：SN 初始值起按运行次数步进 1</text>
+          <text x="468" y="200" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">触发清空：触发变量非 0 时清上一张缓存</text>
+          <text x="468" y="224" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">触发过滤：字符一致才运行，留空则任意可触发</text>
+          <text x="468" y="248" fill="#7c8a9b" font-size="10" font-family="Microsoft YaHei, sans-serif">失败时清空结果、缓存与灰度结果并返回 NG</text>
+        </svg>
+      </div>
+      <div class="caption">示意：像素格式转换与 Y 方向拼接；缓存 / 存图 / 帧号 / 触发规则见右栏。</div>
+
+      <div class="note">
+        <b>一句话理解：</b>图像源先从本地文件（或订阅文件夹）取一张图，按你选的像素格式整理成灰度或彩色；需要拼接时把上一张缓存图裁一条贴在上方；然后缓存起来、可选存进方案，并把这张图的宽高、格式、名称、帧号一起发布出去。失败（没设文件、文件丢失且无快照、字符触发不匹配）就返回 NG 并清空结果。
+      </div>
+      <div class="alt-flow"><b>实现范围说明：</b>官方说明列出本地图像 / 相机 / SDK 三种输入，但当前 HALCON 实现（<code>HalconSrcFilesNodeDataBase</code> + <code>SrcFilesVisionNodeData</code>）只实现了<b>本地图像</b>：相机与 SDK 专属参数（关联相机、曝光、增益、分时频闪拆图等）不在此实现内。本页参数与结果按本地图像这条实现链路写，并对照官方说明的本地图像口径。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按"控制量 → 建议 → 翻车症状"查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr><th>参数</th><th>实际控制的量</th><th>现场建议</th><th>出问题时的样子</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>图像文件 / 订阅文件夹</td>
+            <td>喂给流程的图像来源：本地文件列表，或从订阅文件夹取图。</td>
+            <td>搭建阶段导入能覆盖各种位姿 / 状态的本地图；订阅文件夹适合来图即跑。</td>
+            <td>没设文件、文件丢失且方案无快照 → NG。</td></tr>
+          <tr><td>像素格式</td>
+            <td>MONO8（黑白）或 RGB24（彩色），决定转换与输出通道。</td>
+            <td>黑白图选 MONO8、彩色图选 RGB24；选错会影响后续处理。</td>
+            <td>黑白图按彩色读会多出无意义通道；彩色按黑白读会丢颜色。</td></tr>
+          <tr><td>拼接使能 / 起始高度 / 拼接高度</td>
+            <td>把上一张缓存图裁剪后贴在当前图上方（仅 Y 方向）。</td>
+            <td>单张装不下被测物时用；起始高度 + 拼接高度 ≤ 上一张原图高度。</td>
+            <td>无缓存或格式/宽度不一致会自动补黑；高度算错会拼歪。</td></tr>
+          <tr><td>图像缓存 / 方案存图</td>
+            <td>内存缓存图像数（1~5）；是否把图像快照存进方案（≤120 张）。</td>
+            <td>拼接要缓存 ≥1；换机器跑方案要开方案存图，避免重导。</td>
+            <td>缓存太小拼接收不到上一张；不开存图则文件丢失时无快照可恢复。</td></tr>
+          <tr><td>SN初始值 / 自动切换 / 最后一张停止</td>
+            <td>帧号起点与递增；每次运行换下一张；跑到末张自动停流程。</td>
+            <td>要结果标记就设 SN；批量跑图开自动切换 + 最后一张停止。</td>
+            <td>帧号从 SN 起按运行次数 +1；订阅方式每次读订阅值作基准。</td></tr>
+          <tr><td>触发清空 / 触发变量 / 字符触发过滤</td>
+            <td>触发变量非 0 清缓存；外部字符与触发字符一致才运行。</td>
+            <td>多流程用全局变量控制清缓存；字符触发留空则任意字符可触发。</td>
+            <td>字符过滤开了却没配输入源、或字符不匹配 → 模块不运行 / NG。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>必须设置源文件地址（当前文件存在，或方案快照里有对应路径）；开启字符触发过滤时，若设了触发字符则必须能读到一致的外部字符。任一项不满足即返回 NG（"图像源运行失败：原因" / "未设置源文件地址" / "字符触发未匹配"），并清空输出。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>图像 + 元信息，全流程可订阅</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">给下游处理</div>
+        <ul>
+          <li>图像数据（当前图像）</li>
+          <li>灰度图像结果（可另出一张）</li>
+          <li>图像宽度 / 高度</li>
+          <li>像素格式 / 颜色类型</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">元信息</h3>
+        <div class="sub">标记与追溯</div>
+        <ul>
+          <li>图片路径 / 当前图像名称</li>
+          <li>SN码（帧号标记）</li>
+          <li>帧号（本次运行序号）</li>
+          <li>是否最后一张</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">运行状态</h3>
+        <div class="sub">流程输出</div>
+        <ul>
+          <li>耗时（ms，float）</li>
+          <li>模块状态：0 = NG，1 = OK</li>
+          <li>失败清空结果</li>
+          <li>结果均可订阅</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>类型</th><th>读法提示</th></tr></thead>
+        <tbody>
+          <tr><td>图像数据</td><td>byte[] / image</td><td>当前图像的数据，供下游模块处理。</td></tr>
+          <tr><td>图像宽度 / 高度</td><td>int</td><td>当前图像的像素宽 / 高；拼接后高度为两者之和。</td></tr>
+          <tr><td>图像像素格式</td><td>int</td><td>17301505 = Mono8，35127316 = RGB24。</td></tr>
+          <tr><td>灰度图像结果</td><td>image</td><td>当前图像的灰度版本；RGB24 且开"输出Mono8"时另出一张。</td></tr>
+          <tr><td>图片路径 / 当前图像名称</td><td>string</td><td>本次图像的文件路径与文件名。</td></tr>
+          <tr><td>SN码 / 帧号 / 是否最后一张</td><td>int / int / bool</td><td>SN码从初始值步进；帧号从 1 起；末张标记用于批量停止。</td></tr>
+          <tr><td>耗时（ms） / 模块状态</td><td>float / int</td><td>运行时长；状态 0 = NG、1 = OK。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>从上到下，别跳步</p></div>
+    <ol class="checklist">
+      <li>确认图像源是流程第一个模块，图像文件已设置且路径有效。</li>
+      <li>黑白图选 MONO8、彩色图选 RGB24；选错会影响后续所有处理。</li>
+      <li>换机器 / 拷方案跑：开"方案存图"，避免文件丢失后无快照（上限 120 张）。</li>
+      <li>要拼接：确认有上一张缓存、宽高一致；起始高度 + 拼接高度 ≤ 原图高度。</li>
+      <li>批量跑图：开自动切换与最后一张停止，核对帧号 / SN码是否按预期递增。</li>
+      <li>字符触发过滤：设了触发字符就必须配输入源且字符一致；留空则任意字符可触发。</li>
+      <li>订阅文件夹：确认路径存在，来图后是否自动更新缩略图 / 自动跑流程符合预期。</li>
+      <li>出现 NG 读失败原因：未设源文件、无快照、字符触发不匹配，逐项排查。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于实现范围与继承链：</b>官方说明的图像源支持本地图像 / 相机 / SDK 三种输入；当前 HALCON 实现只覆盖<b>本地图像</b>，源码链路为 <code>StartVisionNodeData&lt;T&gt;</code>（起点 + 图像宽高/颜色类型/灰度结果）→ <code>SrcFilesVisionNodeData&lt;T&gt;</code>（本地图像参数与通用结果）→ <code>HalconSrcFilesNodeDataBase</code>（HALCON 文件读取、像素格式转换、Y 方向拼接、缓存、灰度输出、方案存图）。自有参数分布在基本参数 Tab 的多个 GroupName：图像源参数（像素格式等）、触发设置、订阅图片文件夹、运行参数（当前图片文件）。相机 / SDK 专属参数不在此实现内。本页参数按源码口径逐项列出，并对照官方说明的本地图像口径。快捷工具栏提供"清空图像缓存"命令。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自有主参数（分组见源码 GroupName）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>类型 / 默认</th><th>含义与设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="10">图像源参数</td><td>当前图片文件</td><td>SrcFilePathData</td>
+            <td>当前作为流程输入的图像文件，可用打开文件对话框选择；设置文件列表后自动取第一张。</td></tr>
+          <tr><td>像素格式</td><td>MONO8 / RGB24；默认 RGB24</td>
+            <td>黑白图像选 MONO8、彩色图像选 RGB24；改变时刷新筛选。</td></tr>
+          <tr><td>方案存图</td><td>bool；默认 false</td>
+            <td>开启后把导入图像的快照存进方案（最多 120 张），文件丢失时优先从快照恢复。</td></tr>
+          <tr><td>显示图像名称</td><td>bool；默认 false</td>
+            <td>开启后在图像显示区域显示当前图像名称。</td></tr>
+          <tr><td>SN初始值来源</td><td>自定义数值 / 订阅；默认自定义数值</td>
+            <td>自定义：首张帧号取固定值并步进；订阅：每次运行读订阅整数作基准。</td></tr>
+          <tr><td>SN初始值</td><td>int；默认 0</td>
+            <td>自定义方式下首张图像的帧号，后续按运行次数步进 1。仅自定义来源显示。</td></tr>
+          <tr><td>SN初始值订阅</td><td>整数表达式</td>
+            <td>订阅方式下每次运行读取的整数，作为当前帧号基准。仅订阅来源显示。</td></tr>
+          <tr><td>图像缓存</td><td>int；默认 1；范围 1~5</td>
+            <td>内存中缓存的图像数量，最多 5 张；越界自动钳制。拼接需要缓存。</td></tr>
+          <tr><td>输出Mono8</td><td>bool；默认 false</td>
+            <td>像素格式为 RGB24 时可设；开启后输出彩色图的同时另出一张灰度图。</td></tr>
+          <tr><td>清除图像数据</td><td>命令</td><td>清空当前图像文件列表；另有添加文件 / 添加文件夹 / 删除单张等命令。</td></tr>
+          <tr><td class="grp" rowspan="6">拼接</td><td>拼接使能</td><td>bool；默认 false</td>
+            <td>开启后把上一张缓存图像裁剪后与当前图像在 Y 方向拼接输出。改变时刷新筛选。</td></tr>
+          <tr><td>起始高度</td><td>int；默认 0；范围 0~20000</td>
+            <td>上一张缓存图像在 Y 轴向下的裁剪起点；与拼接高度之和 ≤ 上一张原图高度。仅拼接使能时显示。</td></tr>
+          <tr><td>拼接高度</td><td>int；默认 0；范围 0~20000</td>
+            <td>上一张缓存图像参与拼接的高度；为 0 时不拼接。仅拼接使能时显示。</td></tr>
+          <tr><td>触发清空</td><td>bool；默认 false</td>
+            <td>拼接使能时可设；开启后触发变量非 0 时清空上一张图像缓存。</td></tr>
+          <tr><td>触发变量</td><td>double 表达式</td>
+            <td>订阅全局 / 局部变量或前序流程输出；非 0 时清缓存。仅触发清空开启时显示。</td></tr>
+          <tr><td>清空图像缓存</td><td>命令</td><td>快捷工具栏命令：释放并移除当前缓存的全部图像帧。</td></tr>
+          <tr><td class="grp" rowspan="5">触发设置</td><td>自动切换</td><td>bool；默认 false</td>
+            <td>开启后流程每次重新运行时自动切换到下一张图像。</td></tr>
+          <tr><td>最后一张停止</td><td>bool；默认 false</td>
+            <td>开启后连续运行到最后一张时自动停止流程。</td></tr>
+          <tr><td>字符触发过滤</td><td>bool；默认 false</td>
+            <td>开启后只有外部字符与触发字符一致时才运行图像源。改变时刷新筛选。</td></tr>
+          <tr><td>输入字符</td><td>string 表达式</td>
+            <td>订阅外部通信输入的字符。仅字符触发过滤开启时显示。</td></tr>
+          <tr><td>触发字符</td><td>string；默认空</td>
+            <td>留空时任意字符均可触发；设置后须匹配。仅字符触发过滤开启时显示。</td></tr>
+          <tr><td class="grp" rowspan="4">订阅图片文件夹</td><td>订阅文件夹</td><td>bool；默认 false</td>
+            <td>开启后从订阅的文件夹路径获取图像。改变时刷新筛选并重设监听。</td></tr>
+          <tr><td>图像路径</td><td>string</td>
+            <td>订阅图像的文件夹路径；设置后重新加载图片列表。仅订阅文件夹开启时显示。</td></tr>
+          <tr><td>更新缩略图</td><td>bool；默认 true</td>
+            <td>订阅文件夹中图像增减时自动更新缩略图。仅订阅文件夹开启时显示。</td></tr>
+          <tr><td>触发流程执行</td><td>bool；默认 false</td>
+            <td>订阅文件夹中图像增减时自动执行流程（要求流程处于可启动状态）。仅订阅文件夹开启时显示。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>可见性与命令：</b>SN初始值 / 订阅二选一由"SN初始值来源"控制；输出Mono8 仅在 RGB24 时显示；拼接的起始高度 / 拼接高度 / 触发清空仅在"拼接使能"时显示；触发变量仅在触发清空时也显示；字符相关项仅在字符触发过滤时显示；订阅文件夹相关项仅在订阅文件夹开启时显示。快捷工具栏命令"清空图像缓存"可一键释放缓存帧，另有添加文件 / 添加文件夹 / 删除图像数据命令管理文件列表。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像输入</td><td>输入图像</td>
+            <td>本节点是流程起点，图像来自本地文件而非前序；不从上游继承输入图像。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td>
+            <td>继承的 ROI 类型设置。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI创建</td><td>ROI 的创建方式：绘制 / 继承。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>选择ROI</td><td>选择前序模块输出的 ROI 对象。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>形状</td><td>ROI 的几何形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI参数</td><td>ROI 的位置、尺寸等几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI区域形状</td><td>当前 ROI 的几何，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td>
+            <td>绘制多边形，或继承前序模块的屏蔽区。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形（至少 3 个不同顶点）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区参数</td><td>显示 / 隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>继承的位置修正输入；本节点是图像起点，未启用。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于自有参数：</b>本节点的自有参数（图像源参数、拼接、触发设置、订阅图片文件夹）都在基本参数 Tab 下，已放在上一节"运行参数"中；这里的基本参数表只列从 <code>InhertImageNodeDataBase</code> / <code>StartVisionNodeData</code> 继承、但本节点未启用的项。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>本节点未启用几何 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像显示</td><td>输出几何</td>
+            <td>本节点输出图像本身，无专属结果几何叠加项。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">结果判断</td><td>结果判断</td>
+            <td>本节点无个数 / 字符判断开关；是否成功见模块状态（OK / NG）。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">文本显示</td><td>内容</td>
+            <td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td>
+            <td><span class="cond">当前节点未启用该 Tab</span></td>
+          </tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>字号</td><td>结果文本的字号大小。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>透明度</td><td>结果文本的透明度。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>文本结果</td><td>文本显示解析后的文本数据。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>几何 / 文本显示：</b>图像源输出的是图像本身及其元信息，没有专属 StyledInput 几何显示项。"显示图像名称"是独立开关，开启后在图像显示区域显示文件名，与这里的文本显示 Tab 不是一回事。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td>图像数据</td><td>当前图像的数据（byte[]），供下游模块处理。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>图像宽度 / 图像高度</td><td>当前图像的像素宽 / 高；拼接后高度为当前图高 + 拼接高度。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>图像像素格式</td><td>int，17301505 = Mono8，35127316 = RGB24。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>颜色类型</td><td>当前输入图像的颜色 / 通道类型标识（灰度或彩色）。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>灰度图像结果</td><td>当前图像的灰度版本；RGB24 且开"输出Mono8"时另出一张。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>图片路径 / 当前图像名称</td><td>本次图像的文件路径与文件名。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>SN码</td><td>int，从 SN 初始值起按运行次数步进 1，用作结果标记。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>帧号</td><td>int，本次运行使用的图像序号，从 1 开始。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>是否最后一张</td><td>bool，当前图像是否为参与切换列表中的最后一张。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>耗时（ms） / 模块状态</td><td>运行时长；状态 0 = NG（红），1 = OK（绿）。</td><td><span class="cond">框架通用 · 只读</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果刷新与失败：</b>每次运行先重置所有源结果，成功后再写入图像数据、路径、名称、帧号、SN码、末张标记与宽高 / 格式，并发布图像结果；失败时清空结果、缓存与灰度结果并返回 NG。SN码与帧号都由运行次数驱动：SN码 = SN初始值 + 运行次数 − 1，帧号 = 运行次数（订阅方式每次读订阅值作 SN 基准）。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+    <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>把图像源放到流程第一个模块，导入能覆盖各种位姿 / 状态的本地图像。</li>
+      <li>按图像颜色选像素格式：黑白 MONO8、彩色 RGB24；彩色要灰度图就开"输出Mono8"。</li>
+      <li>换机器跑方案要开"方案存图"；需要拼接时开"拼接使能"并设好起始高度 / 拼接高度（和 ≤ 原图高）。</li>
+      <li>批量跑图：开自动切换与最后一张停止，设好 SN初始值；多流程清缓存用触发变量。</li>
+      <li>来图即跑的场景开"订阅文件夹"并设路径；外部控制运行用字符触发过滤。</li>
+      <li>把图像与结果（宽高、SN码、图像名称等）送给下游定位 / 测量 / 检测 / 识别节点使用。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-DF447AA6-5D2A-467A-AE5D-8323D59BB3A3.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>采集 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+
+
+
+
+
+
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

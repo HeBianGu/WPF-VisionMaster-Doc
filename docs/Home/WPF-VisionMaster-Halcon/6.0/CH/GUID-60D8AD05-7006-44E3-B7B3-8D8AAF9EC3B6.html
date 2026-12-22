@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>像素统计 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像测量</div>
+    <h1>像素统计 <span>完整指南</span></h1>
+    <p class="lead">在灰度图像的指定区域内统计落入灰度阈值范围的像素数量与比率，并可输出区域掩膜；上篇从现场视角讲清什么时候用、怎么接流程、结果怎么看，下篇按源码口径逐项列出参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：图像测量</span>
+      <span>输入：8位单通道图像 + ROI/掩膜</span>
+      <span>输出：像素数量 + 比率 + 检测区域</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>按灰度阈值统计有效区域内的像素数量与占比，属于像素级评估而非几何测量</span></div>
+    <div class="meta"><b>输入底线</b><span>图像有效且为8位单通道；区域非空；掩膜尺寸与输入一致；至少启用一个合法阈值范围</span></div>
+    <div class="meta"><b>核心产出</b><span>像素数量、比率、检测区域（最小外接旋转矩形）</span></div>
+    <div class="meta"><b>典型场景</b><span>阈值覆盖率评估、亮暗区域占比、二值化前的灰度筛选、合格判定</span></div>
+  </div>
+
+  <div class="note warn"><b>阈值口径：</b>每个范围都是 0~255 的闭区间（含边界），可配置多组；只统计启用范围，落入任一启用范围的像素只计一次。比率的分母是扣除屏蔽区后的有效区域总像素数。</div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用像素统计</h3>
+        <ul class="clean">
+          <li>要评估某个区域的灰度是否落在设定范围，例如亮斑、暗斑、反光或特定灰度段的覆盖率。</li>
+          <li>需要用“范围内像素数 / 区域总像素数”的比率做合格判定，再交给下游逻辑节点处理。</li>
+          <li>要同时统计多段灰度，例如把暗段与亮段合并成一个覆盖率指标。</li>
+          <li>需要把有效区域导出成二值掩膜，供后续图像处理节点继续引用。</li>
+          <li>要在图像预处理前后比较同一区域的阈值覆盖率，评估滤波或增强效果。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>要测几何尺寸、点线圆距——请用点点测量、点线测量、线线测量等测量节点。</li>
+          <li>要看整体灰度分布、均值、标准差或对比度——请用亮度测量节点。</li>
+          <li>输入不是 8 位单通道灰度图，或掩膜尺寸与输入不一致——本节点直接失败。</li>
+          <li>ROI 被屏蔽区扣光、图像掩膜全为 0、所有阈值范围都关闭——没有像素可统计。</li>
+          <li>期望输出图像被修改——本节点输出的是输入图像的独立副本，统计只改变结果值。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>像素统计 = “8位灰度图 + 有效区域 + 灰度闭区间 → 命中像素数与占比”。它回答的是“有多少像素符合灰度要求”，不是“灰度平均值是多少”。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 像素统计 → 逻辑</p></div>
+    <div class="card">
+      <svg viewBox="0 0 900 260" role="img" aria-label="源码节点流程图：全局相机采图，像素统计订阅图像并按灰度阈值统计 ROI 像素，逻辑节点读取结果做判定；虚线框标注可选的轮廓匹配到位置修正前序，以及节点内部 ROI、屏蔽区、阈值范围与结果判断" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-px-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-px-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="900" height="260" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="8" y="82" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="72" y="108" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="72" y="127" fill="#9fb3c8" font-size="10">采图</text>
+
+          <rect x="200" y="74" width="300" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="350" y="102" fill="#bff0e6" font-size="15" font-weight="600">像素统计</text>
+          <text x="350" y="122" fill="#8fc7bb" font-size="11">阈值范围 / 像素数量 / 比率</text>
+          <text x="350" y="140" fill="#8fc7bb" font-size="10">检测区域 / 输出掩膜</text>
+
+          <rect x="600" y="82" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="664" y="108" fill="#fff" font-size="13" font-weight="600">逻辑</text>
+          <text x="664" y="127" fill="#9fb3c8" font-size="10">读结果判定</text>
+
+          <line x1="136" y1="112" x2="200" y2="112" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-px-flow)"/>
+          <line x1="500" y1="112" x2="600" y2="112" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-px-flow)"/>
+
+          <rect x="250" y="196" width="420" height="44" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="460" y="213" fill="#e8a06a" font-size="10">可选前序：轮廓匹配 → 位置修正（给匹配位姿，修正 ROI 不改原图）</text>
+          <text x="460" y="230" fill="#e8a06a" font-size="10">节点内（非独立节点）：ROI区域 / 屏蔽区 / 阈值范围 / 结果判断</text>
+          <line x1="350" y1="196" x2="350" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-px-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 可选前序与节点内部项（非独立节点）。统计区域由 ROI、图像有效域与屏蔽区共同决定。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试可用“读取图像文件”替换“全局相机”；需要按比率做公式判定时可把结果交给“变量计算”，需要组合 OK/NG 状态时接“逻辑”。来料位置漂移时，先接“轮廓匹配 → 位置修正”，再由像素统计订阅修正后的区域；位置稳定时不需要这条前序。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>输入校验 → 区域构造 → 阈值并集 → 直方图计数 → 掩膜与结果判断</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>输入校验。</b>确认输入图像非空且已初始化，ROI 类型有效；图像必须是 8 位单通道灰度图，否则直接返回 NG。</li>
+        <li><b>构造有效区域。</b>图形 ROI 先与图像有效域及边界相交，再扣除屏蔽区；图像 ROI 用同尺寸 8 位单通道掩膜的非零像素与有效域相交，再扣除屏蔽区。区域为空即失败。</li>
+        <li><b>合并阈值范围。</b>校验每个启用范围为 0~255 的闭区间且下限不大于上限；把各启用范围展开为 256 级灰度命中表，重叠部分只标记一次。</li>
+        <li><b>统计像素。</b>在有效区域内取 256 级灰度直方图，把命中灰度级的计数相加得到像素数量，除以有效区域总像素数得到比率。</li>
+        <li><b>输出与判断。</b>取有效区域的最小外接旋转矩形作为检测区域，输出输入图像副本；启用输出掩膜时把区域内置 255、区域外置 0。再按启用项校验数量与比率；不通过时节点为 NG，但保留本次统计快照，异常时清空结果。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="像素统计示意：左侧为灰度图像与矩形 ROI，右侧为 256 级灰度直方图，标出两段命中阈值范围，底部给出像素数量与比率的计算式" style="width:100%;height:auto;">
+        <defs>
+          <marker id="ar-px" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="300" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <text x="340" y="26" fill="#fff" font-size="14" font-weight="600">有效区域内的像素 → 灰度直方图 → 命中阈值范围计数</text>
+
+          <rect x="50" y="60" width="220" height="160" rx="6" fill="#243a52" stroke="#5f7185"/>
+          <rect x="85" y="88" width="150" height="104" rx="4" fill="none" stroke="#2f8f7a" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="160" y="78" fill="#8fc7bb" font-size="10">ROI（已扣屏蔽区）</text>
+          <g fill="#d7e3ef" opacity="0.7">
+            <circle cx="105" cy="108" r="3"/><circle cx="125" cy="108" r="3"/><circle cx="145" cy="108" r="3"/><circle cx="165" cy="108" r="3"/><circle cx="185" cy="108" r="3"/><circle cx="205" cy="108" r="3"/>
+            <circle cx="105" cy="132" r="3"/><circle cx="125" cy="132" r="3"/><circle cx="145" cy="132" r="3"/><circle cx="165" cy="132" r="3"/><circle cx="185" cy="132" r="3"/><circle cx="205" cy="132" r="3"/>
+            <circle cx="105" cy="156" r="3"/><circle cx="125" cy="156" r="3"/><circle cx="145" cy="156" r="3"/><circle cx="165" cy="156" r="3"/><circle cx="185" cy="156" r="3"/><circle cx="205" cy="156" r="3"/>
+            <circle cx="105" cy="180" r="3"/><circle cx="125" cy="180" r="3"/><circle cx="145" cy="180" r="3"/><circle cx="165" cy="180" r="3"/><circle cx="185" cy="180" r="3"/><circle cx="205" cy="180" r="3"/>
+          </g>
+          <g fill="#2f8f7a" opacity="0.95">
+            <circle cx="145" cy="108" r="4"/><circle cx="165" cy="108" r="4"/><circle cx="185" cy="132" r="4"/>
+            <circle cx="125" cy="156" r="4"/><circle cx="145" cy="156" r="4"/><circle cx="205" cy="180" r="4"/>
+          </g>
+
+          <line x1="275" y1="140" x2="325" y2="140" stroke="#7dd3c0" stroke-width="2" marker-end="url(#ar-px)"/>
+
+          <rect x="330" y="60" width="300" height="160" rx="6" fill="#16243a" stroke="#5f7185"/>
+          <line x1="350" y1="200" x2="610" y2="200" stroke="#9fb3c8" stroke-width="1.2"/>
+          <line x1="350" y1="200" x2="350" y2="80" stroke="#9fb3c8" stroke-width="1.2"/>
+          <g fill="#2f8f7a">
+            <rect x="360" y="168" width="12" height="32"/><rect x="374" y="150" width="12" height="50"/><rect x="388" y="120" width="12" height="80"/>
+          </g>
+          <g fill="#7c3aed">
+            <rect x="402" y="138" width="12" height="62"/><rect x="416" y="96" width="12" height="104"/><rect x="430" y="112" width="12" height="88"/>
+          </g>
+          <g fill="#6b7c8f">
+            <rect x="470" y="130" width="12" height="70"/><rect x="484" y="104" width="12" height="96"/><rect x="498" y="82" width="12" height="118"/>
+            <rect x="512" y="110" width="12" height="90"/><rect x="526" y="140" width="12" height="60"/><rect x="540" y="160" width="12" height="40"/>
+          </g>
+          <text x="396" y="216" fill="#8fc7bb" font-size="10">命中范围 A</text>
+          <text x="434" y="216" fill="#c4b5fd" font-size="10">命中范围 B</text>
+          <text x="520" y="216" fill="#9fb3c8" font-size="10">未命中</text>
+
+          <rect x="120" y="252" width="440" height="36" rx="10" fill="#243a52" stroke="#2f8f7a"/>
+          <text x="340" y="275" fill="#bff0e6" font-size="11">像素数量 = 命中灰度级计数之和；比率 = 像素数量 ÷ 有效区域总像素数</text>
+        </g>
+      </svg>
+      <div class="caption">图示两段阈值范围合并统计；若两段有重叠灰度，重叠部分的像素只计一次。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>输入源</td><td>订阅前序图像作为统计输入</td><td>接采集模块或图像处理模块；保持图像链一致</td><td>图像无效或非8位单通道 → 直接失败</td></tr>
+          <tr><td>ROI区域类型</td><td>用绘制形状还是图像掩膜确定区域</td><td>固定窗口用形状；任意形状用同尺寸掩膜图</td><td>掩膜尺寸不一致 → 失败</td></tr>
+          <tr><td>掩膜图像</td><td>订阅同尺寸8位单通道掩膜，非零像素为有效</td><td>掩膜与输入图严格同宽高；只统计非零区域</td><td>掩膜全为 0 → 有效区域为空</td></tr>
+          <tr><td>ROI创建</td><td>绘制 ROI 或继承前序区域</td><td>位置稳定用绘制；配合定位用继承</td><td>前序区域未订阅到 → 区域为空</td></tr>
+          <tr><td>继承方式</td><td>按矩形/圆形区域订阅，或按矩形/圆形参数输入</td><td>按前序输出类型选择；中心与半径要对齐</td><td>方式选错 → 统计到错误区域</td></tr>
+          <tr><td>形状</td><td>绘制 ROI 的形状模式</td><td>本节点支持全屏、旋转矩形、圆、多边形四种</td><td>形状与关注区域不符 → 比率代表错位置</td></tr>
+          <tr><td>屏蔽区创建</td><td>绘制或继承要扣除的多边形区域</td><td>有反光、边缘、文字干扰时扣除</td><td>屏蔽区覆盖全部 ROI → 无像素可统计</td></tr>
+          <tr><td>位置修正</td><td>按前序位姿修正区域，不改原图</td><td>来料漂移时接“轮廓匹配 → 位置修正”</td><td>漏接或位姿接错 → 统计到漂移后的错位置</td></tr>
+          <tr><td>输出掩膜</td><td>是否输出区域二值掩膜图像</td><td>下游要按有效区域处理时开启</td><td>不需要时开启 → 多占内存与结果项</td></tr>
+          <tr><td>阈值范围</td><td>统计哪些灰度级计入像素数量</td><td>一段范围用单组；多段灰度用多组，命中并集</td><td>全部范围关闭或越界 → 直接失败</td></tr>
+          <tr><td>启用</td><td>单组阈值范围是否参与统计</td><td>临时停用某段时关掉，不必删除</td><td>误关唯一启用范围 → 无范围可用</td></tr>
+          <tr><td>范围</td><td>单组阈值的下限与上限，闭区间</td><td>先跑一次看灰度分布再定边界；边界本身计入</td><td>下限大于上限或超出 0~255 → 失败</td></tr>
+          <tr><td>数量判断</td><td>像素数量允许范围，默认 0~9999999</td><td>要卡绝对像素数时开启</td><td>范围过窄 → 正常波动被判 NG</td></tr>
+          <tr><td>比率判断</td><td>比率允许范围，默认 0~1</td><td>要卡覆盖率时开启，按工艺百分比换算</td><td>把百分比当小数填 → 全部越界</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>先保证“输入图像是 8 位单通道 + 区域有效且非空 + 至少一个合法阈值范围”，再谈命中数量与比率。多组范围是并集关系，重叠灰度不会重复计数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>像素统计 / 状态结果 / 区域掩膜，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">核心统计</h3>
+        <div class="sub">本节点真正产出</div>
+        <ul>
+          <li>像素数量：命中阈值的像素点数</li>
+          <li>比率：命中数 ÷ 有效区域总像素数</li>
+          <li>检测区域：最小外接旋转矩形</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">状态结果</h3>
+        <div class="sub">成功 / 失败判定</div>
+        <ul>
+          <li>模块状态：成功 1（OK）/ 失败 0（NG）</li>
+          <li>数量判断不通过 → NG，保留统计快照</li>
+          <li>输入无效 / 区域为空 → NG，清空结果</li>
+          <li>文本结果：文本显示解析后的成品</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">区域与掩膜辅助结果</h3>
+        <div class="sub">用于核对与下游引用</div>
+        <ul>
+          <li>ROI区域结果、屏蔽区多边形与点数</li>
+          <li>输出掩膜图像、宽度、高度、像素格式</li>
+          <li>输出图像为输入图像的独立副本</li>
+          <li>耗时(ms)、模块状态用于节拍与流程控制</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>类型</th><th>读法提示</th></tr></thead>
+        <tbody>
+          <tr><td>耗时(ms)</td><td>float</td><td>模块单次运行时长，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT)</td><td>int</td><td>1 为成功，0 为失败或未测量。</td></tr>
+          <tr><td>模块状态</td><td>string</td><td>OK / NG，与模块状态(INT)对应。</td></tr>
+          <tr><td>像素数量</td><td>int</td><td>有效区域内落入任一启用阈值范围的像素点数。</td></tr>
+          <tr><td>比率</td><td>double</td><td>像素数量与有效区域总像素数之比，范围 0~1。</td></tr>
+          <tr><td>检测区域</td><td>VisionRotatedRect</td><td>有效区域的最小外接旋转矩形，含中心、尺寸与角度；角度顺时针为正。</td></tr>
+          <tr><td>ROI区域结果</td><td>IROIShape</td><td><span class="cond">继承辅助结果</span>当前实际参与统计的区域形状。</td></tr>
+          <tr><td>输出掩膜图像</td><td>image</td><td><span class="cond">输出掩膜开启时</span>区域内 255、区域外 0 的二值图。</td></tr>
+          <tr><td>输出掩膜宽度</td><td>int</td><td><span class="cond">输出掩膜开启时</span>掩膜宽度，无掩膜时为 0。</td></tr>
+          <tr><td>输出掩膜高度</td><td>int</td><td><span class="cond">输出掩膜开启时</span>掩膜高度，无掩膜时为 0。</td></tr>
+          <tr><td>输出掩膜像素格式</td><td>int</td><td><span class="cond">输出掩膜开启时</span>Mono8 为 17301505，无掩膜时为 0。</td></tr>
+          <tr><td>屏蔽区多边形</td><td>IROIPolygonShape</td><td><span class="cond">屏蔽区已启用时</span>当前扣除的多边形区域。</td></tr>
+          <tr><td>屏蔽区多边形点集</td><td>Points</td><td><span class="cond">屏蔽区已启用时</span>多边形顶点集合。</td></tr>
+          <tr><td>屏蔽区多边形点数</td><td>int</td><td><span class="cond">屏蔽区已启用时</span>多边形顶点数量。</td></tr>
+          <tr><td>文本结果</td><td>string</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>口径提醒：</b>检测区域以旋转矩形整体输出，不再拆成中心点 X/Y、宽高、角度等独立结果；面状 ROI 也不输出圆弧类结果。需要中心或尺寸时，从“检测区域”读取对应字段。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认前序图像有效且为 8 位单通道灰度图；RGB、浮点或非单通道会直接失败。</li>
+      <li>确认 ROI 区域非空：图形 ROI 是否被屏蔽区扣光，图像掩膜是否全为 0。</li>
+      <li>图像掩膜方式下核对掩膜尺寸与输入图像是否完全一致。</li>
+      <li>继承 ROI 时核对前序区域是否已订阅有效，继承方式是否与前序输出类型一致。</li>
+      <li>确认至少启用一个阈值范围，下限不大于上限，且都在 0~255 之间。</li>
+      <li>多组范围同时启用时检查是否重叠；重叠只计一次，不要按组数相加去核对数量。</li>
+      <li>来料漂移时确认“轮廓匹配 → 位置修正”链路已接好，别统计到固定窗口。</li>
+      <li>比率异常时先看检测区域是否覆盖真正关心的画面位置，再核对阈值边界是否含端点。</li>
+      <li>结果判断失败会保留本次统计快照，但模块状态为 NG；异常失败才会清空结果。</li>
+      <li>文本默认只注入“模块状态”；像素数量、比率等需用 <span class="pill">{}</span> 自行插入。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式；参数名、Display 名与 Order 与代码保持一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点走 HalconNodeDataBase → ExclusionNodeDataBase → ROINodeDataBase → FromImageNodeDataBase 继承链。ROI 区域与屏蔽区均已启用，位置修正按 ROI 通用机制启用；节点重写了 <code>UseFromROIShapeExpression() =&gt; false</code>，因此继承项中的“选择ROI”不显示，区域继承改由“继承方式”输入完成。未启用的项保留行并明确标注。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 阈值范围与统计口径</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>阈值范围</td><td>集合（GrayThresholdRangeParametersPresenter）</td><td>可配置一组或多组灰度闭区间；落入任一启用区间的像素计入统计。</td><td>在运行参数 Tab 增删范围项；至少保留一个启用项。</td></tr>
+          <tr><td>启用</td><td>bool，默认 true</td><td>单个范围项是否参与本次统计。</td><td>临时停用某段时关闭该项，不必删除。</td></tr>
+          <tr><td>范围</td><td>IntRangeInput，默认 0~255（闭区间）</td><td>单项阈值的下限与上限，包含边界；上下限均支持表达式订阅。</td><td>按需填写；需在 0~255 之间且下限不大于上限。</td></tr>
+          <tr><td>计数口径</td><td>固定并集</td><td>各启用范围展开为 256 级命中表，重叠灰度只标记一次。</td><td>无需配置；不可按组分别累加。</td></tr>
+          <tr><td>比率口径</td><td>固定：命中数 ÷ 有效区域总像素数</td><td>分母为扣除屏蔽区后的有效区域像素总数，不受阈值影响。</td><td>无需配置；结果范围 0~1。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>校验底线：</b>范围列表至少一个非空项、至少一项启用、每项上下限都在 0~255 之间且下限不大于上限。任一条不满足即返回 NG，不产生统计结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + ROI区域 + 屏蔽区 + 位置修正</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>订阅前序模块的图像数据，可来自采集模块或图像处理模块。</td><td><span class="cond">有上游图像节点可选时显示</span>，默认“继承”。</td></tr>
+
+          <tr><td class="grp" rowspan="14">ROI区域</td><td>ROI区域类型</td><td>选择形状区域或图像掩膜区域，默认形状。</td><td><span class="cond">检测区域已启用时显示</span>。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的8位单通道掩膜，非零像素为有效区域。</td><td><span class="cond">ROI区域类型 = 图像掩膜时显示</span>。</td></tr>
+          <tr><td>ROI创建</td><td>绘制自定义 ROI，或继承前序模块的区域。</td><td><span class="cond">ROI区域类型 = 形状时显示</span>。</td></tr>
+          <tr><td>选择ROI</td><td>基类提供的前序 ROI 形状表达式订阅项。</td><td><span class="cond">当前节点未启用，不显示</span>；节点重写为 false，继承改走“继承方式”。</td></tr>
+          <tr><td>形状</td><td>绘制方式下的 ROI 几何形状模式：全屏、旋转矩形、圆、多边形。</td><td><span class="cond">ROI创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>ROI参数</td><td>显示/隐藏当前绘制 ROI 的几何参数。</td><td><span class="cond">ROI创建 = 绘制且已绘制 ROI 时显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>是否把有效区域输出为二值掩膜图像，默认关闭。</td><td><span class="cond">检测区域已启用时显示</span>。</td></tr>
+          <tr><td>ROI区域形状</td><td>当前实际参与统计的区域形状，作为结果供后续引用。</td><td><span class="cond">检测区域已启用时显示</span>，只读。</td></tr>
+          <tr><td>继承方式</td><td>区域输入容器，节点在“ROI创建 = 继承”时启用，用于订阅或参数化区域。</td><td><span class="cond">ROI创建 = 继承时显示</span>。</td></tr>
+          <tr><td>继承方式</td><td>枚举：按矩形区域 / 按圆形区域 / 按矩形参数 / 按圆形参数，默认按矩形区域。</td><td><span class="cond">ROI创建 = 继承时显示</span>。</td></tr>
+          <tr><td>区域</td><td>订阅前序输出的旋转矩形区域。</td><td><span class="cond">继承方式 = 按矩形区域时显示</span>。</td></tr>
+          <tr><td>区域</td><td>订阅前序输出的圆形区域参数。</td><td><span class="cond">继承方式 = 按圆形区域时显示</span>。</td></tr>
+          <tr><td>矩形参数</td><td>自定义或订阅中心点 X/Y、宽高与角度。</td><td><span class="cond">继承方式 = 按矩形参数时显示</span>。</td></tr>
+          <tr><td>圆形参数</td><td>自定义或订阅圆心与半径/扇环参数。</td><td><span class="cond">继承方式 = 按圆形参数时显示</span>。</td></tr>
+
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形，或继承前序模块的屏蔽区。</td><td><span class="cond">屏蔽区已启用时显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或兼容的 JSON 点集字符串。</td><td><span class="cond">屏蔽区创建 = 继承时显示</span>。</td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形，至少 3 个不同顶点。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>屏蔽区参数</td><td>显示/隐藏多边形顶点参数。</td><td><span class="cond">屏蔽区创建 = 绘制且已绘制屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">屏蔽区已启用时显示</span>，只读。</td></tr>
+
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>订阅前序位姿信息修正 ROI 位置，不修改原图；用于漂移工件。</td><td><span class="cond">来料位置变化、前序提供位姿时配置</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>区域逻辑：</b>有效区域 = ROI（形状或图像掩膜）∩ 图像有效域 − 屏蔽区。本节点绘制形状支持全屏、旋转矩形、圆、多边形；图像 ROI 要求掩膜与输入图同尺寸且为8位单通道。<span class="pill">继承方式</span>有按矩形区域、按圆形区域、按矩形参数、按圆形参数四种。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">图像显示</td><td>ROI区域</td><td>检测区域 ROI 的显示样式，不改统计结果。</td><td>按需调整颜色与线宽，便于核对统计区域。</td></tr>
+          <tr><td>屏蔽区域</td><td>屏蔽区多边形的显示样式。</td><td>按需调整，确认被扣除的区域符合预期。</td></tr>
+
+          <tr><td class="grp" rowspan="4">结果判断</td><td>数量判断</td><td>开关，默认关闭；启用后判断像素数量是否落在范围内。</td><td>需要卡绝对像素数时开启。</td></tr>
+          <tr><td>数量范围</td><td>像素数量允许范围，默认 0~9999999。</td><td><span class="cond">对应判断开启时显示</span>。</td></tr>
+          <tr><td>比率判断</td><td>开关，默认关闭；启用后判断比率是否落在范围内。</td><td>需要卡阈值覆盖率时开启。</td></tr>
+          <tr><td>比率范围</td><td>比率允许范围，默认 0~1，按小数填写。</td><td><span class="cond">对应判断开启时显示</span>。</td></tr>
+
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入当前节点结果，用 <span class="pill">[]</span> 插入前序模块的表达式；支持快捷插入与换行。</td><td>点输入框从下拉里选结果项；默认只注入“模块状态”，业务结果需用 <span class="pill">{}</span> 自行插入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到图像空白处，避免遮挡区域。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分即可。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>需要叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景下保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>任一启用项不通过时节点为 NG，但本次像素数量、比率与检测区域快照仍然保留；输入无效、区域为空、阈值非法或异常时返回 NG 并清空结果。</div>
+    <div class="note"><b>内容与结果的关系：</b>花括号 <span class="pill">{}</span> 优先取本节点当前结果，找不到才回退到同名前序结果；方括号 <span class="pill">[]</span> 始终取前序结果表达式。本节点默认只注入“模块状态”，像素数量与比率需用 <span class="pill">{}</span> 自行插入。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 统计结果、掩膜与继承辅助结果</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT)</td><td>1 为成功，0 为失败或未测量。</td></tr>
+          <tr><td>模块状态</td><td>文本状态 OK / NG；结果判断不通过或异常时为 NG。</td></tr>
+          <tr><td>像素数量</td><td>有效区域内落入任一启用阈值范围的像素点数。</td></tr>
+          <tr><td>比率</td><td>像素数量与有效区域总像素数之比，范围 0~1。</td></tr>
+          <tr><td>检测区域</td><td>有效区域的最小外接旋转矩形，含中心、尺寸与角度；角度顺时针为正。</td></tr>
+          <tr><td>ROI区域结果</td><td><span class="cond">继承辅助结果</span>当前实际参与统计的区域形状。</td></tr>
+          <tr><td>输出掩膜图像</td><td><span class="cond">输出掩膜开启时</span>区域内 255、区域外 0 的二值图，尺寸与输入相同。</td></tr>
+          <tr><td>输出掩膜宽度</td><td><span class="cond">输出掩膜开启时</span>掩膜宽度，无掩膜时为 0。</td></tr>
+          <tr><td>输出掩膜高度</td><td><span class="cond">输出掩膜开启时</span>掩膜高度，无掩膜时为 0。</td></tr>
+          <tr><td>输出掩膜像素格式</td><td><span class="cond">输出掩膜开启时</span>Mono8 为 17301505，无掩膜时为 0。</td></tr>
+          <tr><td>屏蔽区多边形</td><td><span class="cond">屏蔽区已启用时</span>当前扣除的多边形区域。</td></tr>
+          <tr><td>屏蔽区多边形点集</td><td><span class="cond">屏蔽区已启用时</span>多边形顶点集合。</td></tr>
+          <tr><td>屏蔽区多边形点数</td><td><span class="cond">屏蔽区已启用时</span>多边形顶点数量。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>读法提示：</b>像素数量、比率与检测区域是本节点核心结果；ROI、屏蔽区与掩膜结果是继承辅助项，用于画面核对和下游引用。检测区域以旋转矩形整体给出，不拆分成中心点、宽高或角度等独立结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>决定本节点执行后续节点的方式，默认“串行”。</td><td>常规流程保持串行；只有无依赖的分支才设并行，避免下游读到未就绪结果。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间，单位毫秒，默认 0。</td><td>默认即可；预览跟不上时再调。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间，单位毫秒，默认 0。</td><td>默认即可；用于流程节拍配合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>注意：</b>流程级“执行方式”设为“并行”时会覆盖各节点的单独设置；只有流程级为“串行”时，这里每个节点的“流程执行方式”才按自身值生效。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示参数</td><td>模块标题</td><td>节点在流程图中显示的标题文字，默认取节点名“像素统计”。</td><td>按工艺含义命名，便于现场识别；不影响计算。</td></tr>
+          <tr><td>输出历史记录</td><td><span class="pill">开</span><span class="pill">关</span>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>常规保持开启；高频流程不需要留痕时可关闭以减负。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的像素统计业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好前序图像，确认是 8 位单通道灰度图；静态调试可用“读取图像文件”。</li>
+      <li>选“ROI区域类型”：固定窗口用形状；任意形状用同尺寸8位单通道掩膜图。</li>
+      <li>形状方式下选“ROI创建”与“形状”，绘制全屏、旋转矩形、圆或多边形。</li>
+      <li>继承方式下按前序输出选“按矩形区域 / 按圆形区域 / 按矩形参数 / 按圆形参数”。</li>
+      <li>有反光、边缘或文字干扰时绘制或继承屏蔽区，从统计区域中扣除。</li>
+      <li>来料漂移时先接“轮廓匹配 → 位置修正”，再由本节点订阅修正信息；位置稳定可跳过。</li>
+      <li>在“阈值范围”里设置灰度闭区间；要多段灰度就新增范围项，并确认至少一项启用。</li>
+      <li>需要掩膜时开启“输出掩膜”，下游可继续按有效区域处理。</li>
+      <li>按需要开启数量判断与比率判断，先跑一次看统计值与模块状态。</li>
+      <li>OK 后读像素数量、比率与检测区域，核对统计区域是否落在真正关心的画面位置。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-99FA85CE-FBFE-48C3-8CBE-7A9A3C91E33A.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>测量 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

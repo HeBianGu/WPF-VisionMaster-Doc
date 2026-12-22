@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>角平分线查找 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 通用节点 · 定位</div>
+    <h1>角平分线查找 <span>完整指南</span></h1>
+    <p class="lead">基于两条已测得的直线，求它们较小夹角的角平分线——先把两条线段中点连线的中点 M 作为角平分线的锚点，再由交点指向两线段中点的射线求和得到平分方向（交点落在延长线上时仍平分两线段之间实际张开的角），以 M 为中心双向各延伸 (线1长度+线2长度)/4 画出角平分线。它不检测边缘、不读像素、不改图像，也不做物理坐标转换。上篇从现场视角讲什么时候用、怎么接流程；下篇按源码里的 Tab、GroupName 与显示条件逐项拆解参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：定位（通用节点）</span>
+      <span>输入：两条直线（线输入1 / 线输入2，各支持按线 / 按点 / 按坐标）</span>
+      <span>输出：角平分线 + 端点 / 角度 + 交点 + 夹角 + 五个角度标识点 + 测量直线回显</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>把两条已知直线按较小夹角派生角平分线：锚定在两条线段之间，不画到无限延长线的远交点</span></div>
+    <div class="meta"><b>输入底线</b><span>两条坐标有限、起终点不重合的直线；近似平行时回退到线段自身方向的较小夹角平分</span></div>
+    <div class="meta"><b>核心产出</b><span>角平分线（起点 / 终点 / 角度）、交点、夹角、角度标识点 1-5、测量直线 1/2 回显</span></div>
+    <div class="meta"><b>典型场景</b><span>以两个直线查找的输出为基准，求夹角的角平分线做中心定位、对位或配合线线测量 / 变量计算</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景，再决定要不要上这个模块</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>已经有两条测得的直线（多来自两个直线查找），想求它们夹角的角平分线做中心定位或对位。</li>
+          <li>两条线可能近似平行、交点落在延长线上，仍想拿到"两条线段之间实际张开"的那条平分方向。</li>
+          <li>线来自上游订阅（按线 / 按点 / 按坐标），需要不依赖像素的纯几何派生。</li>
+          <li>下游要拿角平分线、交点、夹角或角度标识点做线对位、线线测量、中心定位或变量计算输出坐标。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>还没有两条基准直线——先用两个直线查找拿到线，再接本模块。</li>
+          <li>两条线方向严格相反、无法平分（或零长度 / 坐标非有限）——模块报失败并清空结果。</li>
+          <li>需要在 ROI 内裁剪、掩膜屏蔽或做物理标定坐标换算——本模块不裁剪、不读像素、不做坐标转换。</li>
+          <li>只想取两条线的中点连线当"中线"用——请用中线查找；只想对单条直线作垂——请用垂线查找。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 直线查找1 + 直线查找2 → 角平分线查找 → 线对位</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1220 300" role="img" aria-label="源码节点流程图：全局相机提供图像，两个直线查找各测得一条直线，角平分线查找按两条线求角平分线，线对位消费角平分线；虚线框标注线输入订阅、节点内部项与替换说明" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-abi-flow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#7c8da0"/>
+          </marker>
+          <marker id="arrow-abi-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1220" height="300" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="30" y="112" width="140" height="58" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="100" y="136" fill="#e6eef7" font-size="14" font-weight="600">全局相机</text>
+          <text x="100" y="156" fill="#8fa6bf" font-size="11">提供图像</text>
+
+          <rect x="220" y="42" width="150" height="54" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="295" y="64" fill="#e6eef7" font-size="13" font-weight="600">直线查找1</text>
+          <text x="295" y="83" fill="#8fa6bf" font-size="11">测得基准直线1</text>
+          <rect x="220" y="188" width="150" height="54" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="295" y="210" fill="#e6eef7" font-size="13" font-weight="600">直线查找2</text>
+          <text x="295" y="229" fill="#8fa6bf" font-size="11">测得基准直线2</text>
+
+          <rect x="470" y="112" width="180" height="58" rx="9" fill="#4c1d95" stroke="#a78bfa"/>
+          <text x="560" y="136" fill="#ede9fe" font-size="14" font-weight="600">角平分线查找</text>
+          <text x="560" y="156" fill="#ddd6fe" font-size="11">求较小夹角平分线</text>
+
+          <rect x="760" y="112" width="160" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="840" y="136" fill="#8ee6d8" font-size="14" font-weight="600">线对位</text>
+          <text x="840" y="156" fill="#99f6e4" font-size="11">下游角平分线对位</text>
+
+          <line x1="170" y1="141" x2="220" y2="69" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-abi-flow)"/>
+          <line x1="170" y1="141" x2="220" y2="215" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-abi-flow)"/>
+          <line x1="370" y1="69" x2="470" y2="130" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-abi-flow)"/>
+          <line x1="370" y1="215" x2="470" y2="152" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-abi-flow)"/>
+          <line x1="650" y1="141" x2="760" y2="141" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-abi-flow)"/>
+
+          <rect x="420" y="8" width="280" height="52" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="560" y="28" fill="#e8c08f" font-size="11">两条线分别订阅到线输入1 / 线输入2</text>
+          <text x="560" y="46" fill="#e8c08f" font-size="11">（按线 / 按点 / 按坐标）</text>
+          <line x1="560" y1="60" x2="560" y2="112" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-abi-note)"/>
+
+          <rect x="430" y="238" width="290" height="52" rx="8" fill="#4c1d95" stroke="#a78bfa" stroke-dasharray="4 3"/>
+          <text x="575" y="258" fill="#c4b5fd" font-size="11">节点内（非独立节点）：交点 · 射线求和 · 中心点 M</text>
+          <text x="575" y="276" fill="#b8c9d8" font-size="11">平分方向 · 夹角 · 角度标识点 1-5</text>
+          <line x1="575" y1="170" x2="575" y2="238" stroke="#a78bfa" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="30" y="238" width="176" height="52" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="118" y="260" fill="#e8c08f" font-size="11">静态图可替换为</text>
+          <text x="118" y="278" fill="#e8c08f" font-size="11">「读取图像文件」</text>
+          <line x1="118" y1="170" x2="118" y2="238" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-abi-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线框为源码中的节点（Display 名）：全局相机 → 直线查找1 / 直线查找2 → 角平分线查找 → 线对位；虚线框是节点内部项、订阅数据或替换说明，不单独占一个流程节点。本节点不涉及位置修正，故不接轮廓匹配。</div>
+    </div>
+    <div class="note"><b>关键点：</b>角平分线查找不检测边缘、也不做粗定位，它把上游已测得的两条直线当作几何对象，按"较小夹角的平分线"派生结果。两条线分别订阅到线输入1、线输入2（各支持按线 / 按点 / 按坐标）；本模块透传图像但不改像素，因此不接位置修正、也不吃 ROI。</div>
+    <div class="alt-flow"><b>官方口径：</b>官方说明前序一般为直线查找（负责提供直线数据输入），后序无特殊要求、能接收并处理直线数据即可；主要配置步骤为调用模块 → 配置输入数据（含线输入）→ 查看结果。本流程按官方示例给出一条最常用链路：两个直线查找各出一条线，角平分线查找求平分线，后序用线对位示例。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从两条直线到一条角平分线，六步走完</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>读两条线</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>求中心点M</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>求平分方向</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>画平分线</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>算夹角交点</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 6</b><span>发布结果</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>读两条线：</b>按"线输入1 / 线输入2"配置分别读取两条基准直线（各支持按线 / 按点 / 按坐标），未配置报"未配置线输入1 / 2"，并各自做 VisionLine 有效性校验（"测量直线1 / 2"）。</li>
+        <li><b>求中心点 M：</b>取两线段中点连线的中点 M=(S1+E1+S2+E2)/4，代表两条线段之间的实际区域，而非无限延长线的交点；中心非有限报"两条线段的中心点超出有效数值范围"。</li>
+        <li><b>求平分方向：</b>先算两线交点；交点有限时从交点指向两条线段中点得两条射线，归一化后相加得平分方向（交点在延长线上时仍平分实际张开的角）；近平行无有限交点或射线退化时回退到线段自身方向 u+v（与线段方向一致），方向相反无法平分则失败。</li>
+        <li><b>画平分线：</b>以 M 为锚点、沿平分方向双向各延伸 (线1长度+线2长度)/4，总长取两条输入线段长度的平均值；不画到线段之外的远交点，也不按图像或 ROI 裁剪；输出线做 VisionLine 校验（"角平分线"）。</li>
+        <li><b>算夹角与交点：</b>夹角 = 两条无向直线的较小夹角（范围 0~90 度）；角度标注以真实交点为顶点、两条射线为边，交点落在延长线上时照常画标注；交点结果（含 X / Y）输出为中心点 M，即角度标识点 3。</li>
+        <li><b>发布结果与状态：</b>统一刷新输入直线1/2、交点、角平分线与角度的显示几何，派生结果读取本次执行快照；成功返回 OK"角平分线查找成功"，缺失输入 / 非有限或零长度线 / 方向相反 / 数值溢出则清空结果并返回 NG"角平分线查找失败：…"。</li>
+      </ol>
+      <svg viewBox="0 0 990 380" role="img" aria-label="角平分线查找几何示意：左侧两条青色与紫色输入直线相交，橙色角平分线穿过中心点M并锚定在两条线段之间，标出交点与角度标识点1到5；右侧列出中心点、平分方向、平分线长度与失败边界" style="width:100%;height:auto;">
+        <defs>
+          <pattern id="abi-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0 L0 0 0 24" fill="none" stroke="#1b2b40" stroke-width="1"/>
+          </pattern>
+          <marker id="abi-dot" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#fbbf24"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="990" height="380" rx="12" fill="#0d1624"/>
+        <rect x="0" y="0" width="990" height="380" rx="12" fill="url(#abi-grid)"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <text x="260" y="26" fill="#8ee6d8" font-size="13" font-weight="600">输入直线1 / 输入直线2 · 角平分线</text>
+          <rect x="16" y="38" width="490" height="326" rx="6" fill="#123b3a" fill-opacity="0.06" stroke="#0f766e" stroke-dasharray="5 4"/>
+          <!-- 输入直线1（青，近水平） -->
+          <line x1="46" y1="250" x2="470" y2="222" stroke="#2dd4bf" stroke-width="2.8"/>
+          <circle cx="46" cy="250" r="5" fill="#2dd4bf"/>
+          <circle cx="470" cy="222" r="5" fill="#2dd4bf"/>
+          <text x="46" y="270" fill="#2dd4bf" font-size="11" text-anchor="start">点1 (线1起)</text>
+          <text x="470" y="242" fill="#2dd4bf" font-size="11" text-anchor="end">点2 (线1终)</text>
+          <!-- 输入直线2（紫，倾斜） -->
+          <line x1="120" y1="330" x2="380" y2="86" stroke="#a78bfa" stroke-width="2.8"/>
+          <circle cx="120" cy="330" r="5" fill="#a78bfa"/>
+          <circle cx="380" cy="86" r="5" fill="#a78bfa"/>
+          <text x="118" y="350" fill="#c4b5fd" font-size="11" text-anchor="start">点4 (线2起)</text>
+          <text x="382" y="82" fill="#c4b5fd" font-size="11" text-anchor="end">点5 (线2终)</text>
+          <!-- 真实交点（橙虚线圈）与中心点M（绿） -->
+          <circle cx="300" cy="233" r="7" fill="none" stroke="#fb923c" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="312" y="252" fill="#fb923c" font-size="11" text-anchor="start">交点(角度顶点)</text>
+          <circle cx="248" cy="205" r="6" fill="#4ade80"/>
+          <text x="236" y="196" fill="#86efac" font-size="11" text-anchor="end">M(中心/点3)</text>
+          <!-- 角平分线（橙黄，穿过M，方向为两射线之和，约左下→右上缓倾） -->
+          <line x1="120" y1="262" x2="390" y2="150" stroke="#fbbf24" stroke-width="3.4" marker-end="url(#abi-dot)"/>
+          <text x="300" y="172" fill="#fbbf24" font-size="11" text-anchor="start">角平分线</text>
+          <!-- 夹角弧（顶点在真实交点） -->
+          <path d="M 300 233 L 322 231 A 24 24 0 0 0 316 214 Z" fill="#0f766e" fill-opacity="0.35" stroke="#2dd4bf" stroke-width="1"/>
+          <text x="336" y="222" fill="#8ee6d8" font-size="10" text-anchor="start">夹角</text>
+          <!-- 右侧规则框 -->
+          <rect x="522" y="38" width="452" height="326" rx="8" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="542" y="66" fill="#e6eef7" font-size="13" font-weight="600" text-anchor="start">构造规则（源码口径）</text>
+          <text x="542" y="98" fill="#4ade80" font-size="12" text-anchor="start">M = ( S1 + E1 + S2 + E2 ) / 4</text>
+          <text x="542" y="120" fill="#94a3b8" font-size="11" text-anchor="start">两条线段中点连线的中点（非远交点）</text>
+          <text x="542" y="152" fill="#fbbf24" font-size="12" text-anchor="start">交点有限：ray = 交点→两线段中点</text>
+          <text x="542" y="176" fill="#fbbf24" font-size="12" text-anchor="start">平分方向 = normalize(ray1 + ray2)</text>
+          <text x="542" y="208" fill="#c4b5fd" font-size="12" text-anchor="start">近平行 / 退化：回退 normalize(u + v)</text>
+          <text x="542" y="240" fill="#fbbf24" font-size="12" text-anchor="start">平分线 = M ± dir · (L1 + L2) / 4</text>
+          <text x="542" y="264" fill="#94a3b8" font-size="11" text-anchor="start">总长取两输入线段长度的平均值</text>
+          <text x="542" y="296" fill="#94a3b8" font-size="11" text-anchor="start">· 交点结果输出为中心点 M（点3）</text>
+          <text x="542" y="318" fill="#94a3b8" font-size="11" text-anchor="start">· 夹角 = 两无向直线较小夹角 [0,90]</text>
+          <text x="542" y="342" fill="#a78bfa" font-size="11" text-anchor="start">方向相反 / 零长度 / 非有限 → NG</text>
+        </g>
+      </svg>
+      <div class="caption">图：角平分线以中心点 M 为锚点、沿平分方向双向对称绘制，不画到无限延长线的远交点；平分方向优先由交点射线求和得到，近平行时回退到线段方向。X 为列、Y 为行，距离单位像素，角度相对水平轴顺时针为正（−180~180）。</div>
+    </div>
+    <div class="note warn"><b>口径差异（以源码为准）：</b>官方说明"角平分线查找模块可查找两条指定直线的夹角的角平分线"，核心概念与源码一致。但官方把"交点"描述为"两条测量直线的交点"，而源码 <b>交点结果实际输出的是中心点 M=(S1+E1+S2+E2)/4</b>（源码注释明确"交点结果输出为中心点 M，即角度标识点 3"），并非两条直线的真实交点；真实交点只用于求平分方向与画角度标注。源码还额外明确：平分方向优先用交点射线求和、近平行时回退线段方向、角平分线锚定在线段之间不画到远交点、方向相反 / 零长度 / 非有限坐标 / 数值溢出均失败；官方结果"测量直线*角度"与源码 VisionLine 角度口径一致（顺时针为正）。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先把两条基准线接准，再看平分线与角度</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead>
+        <tbody>
+          <tr><td>线输入1</td><td>第一条基准直线（按线 / 按点 / 按坐标）</td><td>接直线查找1 的输出用"按线"订阅；无上游时用按点 / 按坐标手动给。</td><td>未配置报"未配置线输入1"；零长度线报"测量直线1"校验失败。</td></tr>
+          <tr><td>线输入2</td><td>第二条基准直线（按线 / 按点 / 按坐标）</td><td>接直线查找2 的输出用"按线"订阅；两条线端点方向要对应好。</td><td>未配置报"未配置线输入2"；零长度线报"测量直线2"校验失败。</td></tr>
+          <tr><td>两线有效性</td><td>坐标有限、起终点不重合、方向不相反</td><td>保证两条线都来自正常出线的直线查找；近似平行也能算（回退线段方向）。</td><td>方向严格相反报"无法确定较小夹角的平分方向"，模块 NG。</td></tr>
+          <tr><td>中心点 M</td><td>平分线的锚点，两线段中点连线的中点</td><td>两条线的位置决定 M；想让平分线落在两线之间就把两线取在目标区域两侧。</td><td>中心非有限报"两条线段的中心点超出有效数值范围"。</td></tr>
+          <tr><td>平分线长度</td><td>总长取两输入线段长度的平均值</td><td>线越长平分线越长；不需要额外设长度参数。</td><td>输出线未通过 VisionLine 校验时报"角平分线"，模块 NG。</td></tr>
+          <tr><td>显示项</td><td>输入直线1 / 输入直线2 / 交点 / 线结果 / 角度</td><td>先开两条输入直线核对基准，再看角度标注与线结果；交点显示的是中心点 M。</td><td>平分方向不对时先核对两条线的端点方向与输入方式。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>调参顺序：</b>先把两个直线查找的输出分别订阅到"线输入1 / 线输入2"并确认"输入直线1 / 输入直线2"显示正常，再看"角度"标注是否夹在两线之间，然后核对"线结果"（角平分线）位置与角度，最后按需把角平分线 / 交点 / 夹角订阅给线对位、线线测量或变量计算。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>角平分线、交点、夹角、角度标识点、状态，各司其职</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">派生平分线</h3>
+        <div class="sub">主产出</div>
+        <ul>
+          <li>角平分线以 M 为中心、沿平分方向双向各延伸 (L1+L2)/4。</li>
+          <li>含角平分线起点 / 终点及各自 X / Y，与角平分线角度。</li>
+          <li>交点（X / Y）实际为中心点 M，即角度标识点 3。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">夹角与回显</h3>
+        <div class="sub">几何关系</div>
+        <ul>
+          <li>夹角：两条无向直线的较小夹角，范围 0~90 度；注入默认文本。</li>
+          <li>角度标识点 1-5：线1起/终、交点(M)、线2起/终，各含 X / Y。</li>
+          <li>测量直线 1/2：本次实际读取的两条基准直线，含起终点及角度。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态</h3>
+        <div class="sub">验收与回查</div>
+        <ul>
+          <li>模块状态 OK / NG：成功为 OK，输入或几何异常为 NG。</li>
+          <li>无自定义结果判断开关；成功与否直接看模块状态。</li>
+          <li>失败时清空结果，不保留上一次的角平分线。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>关注项</th><th>怎么读</th></tr></thead>
+        <tbody>
+          <tr><td>角平分线 / 起点 / 终点</td><td>主产出。以 M 为中心、沿平分方向双向对称绘制，总长取两输入线段长度平均值；默认文本注入夹角与交点 X / Y。</td></tr>
+          <tr><td>交点 / 交点X / Y</td><td>源码实际输出中心点 M=(S1+E1+S2+E2)/4（角度标识点 3），不是两线真实交点；官方文字称"两线交点"，以源码为准。</td></tr>
+          <tr><td>夹角</td><td>两条无向直线的较小夹角，范围 0~90 度；与角平分线角度不同，注入默认文本。</td></tr>
+          <tr><td>角平分线角度</td><td>平分线相对水平轴的角度，顺时针为正（−180~180）；与图上平分线方向始终一致。</td></tr>
+          <tr><td>角度标识点 1-5</td><td>点1/2 = 线1起/终，点3 = 交点(M)，点4/5 = 线2起/终；各含 X / Y，供下游定位与标注。</td></tr>
+          <tr><td>测量直线 1/2</td><td>本次实际读取的两条基准直线快照，含起终点及 X / Y、角度，用来核对线输入。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>整数 1 / 0 与文本 OK / NG；输入或几何异常时 NG 并清空结果。本模块无独立"检测状态"输出。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象定位，逐条排除</p></div>
+    <ol class="checklist">
+      <li><b>报"未配置线输入1 / 2"：</b>对应线输入没有配置或订阅无结果，先接直线查找的输出，或按点 / 按坐标手动给一条有效直线。</li>
+      <li><b>报"测量直线1 / 2"校验失败：</b>输入线起终点重合（零长度）或坐标非有限，检查对应上游直线查找是否正常出线。</li>
+      <li><b>报"两条线段的中心点超出有效数值范围"：</b>两线坐标异常导致中心点溢出，核对两路输入是否读到有限坐标。</li>
+      <li><b>报"方向相反，无法确定较小夹角的平分方向"：</b>两条线方向严格相反、u+v 退化，调整其中一条线的端点方向或输入。</li>
+      <li><b>平分线方向不是预期那条：</b>源码平分"两条线段之间实际张开"的角，交点在延长线上时仍按射线求和；若要另一条角平分线，需调整线的方向或换几何方案。</li>
+      <li><b>交点显示在线段之外：</b>交点结果本就是中心点 M、不是真实交点，真实交点只用于求平分方向与画角度标注；这是源码口径，属正常。</li>
+      <li><b>两线近似平行结果不稳：</b>近平行时回退到线段自身方向平分，方向随两线段方向变化；尽量让两线有明确夹角。</li>
+      <li><b>下游读到空平分线：</b>模块失败时会清空结果，先看模块状态是否 NG，再回头核对两路线输入。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值、显示条件与设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>本节点自身参数（线输入1 GroupName=输入参数、线输入2 GroupName=输入参数）位于"基本参数"Tab，按 skill 口径放在下方"运行参数"节；图像输入、ROI 区域、屏蔽区、位置修正来自基类，放在"基本参数"节。带"显示条件"标记的项由复合输入的内部方式控制。本节点是纯几何派生节点，不重写任何 ROI / 屏蔽区 presenter、也不使用继承 ROI 形状，因此 ROI 区域 / 屏蔽区 / 位置修正三项均未启用、属性面板不显示；图像输入仍会透传图像。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自身的主参数（线输入1 + 线输入2）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td>线输入1 → 输入方式</td><td>枚举，默认"按线"</td><td>第一条基准直线的读取方式：<span class="pill">按线</span>订阅 VisionLine；<span class="pill">按点</span>由起点+终点组成；<span class="pill">按坐标</span>由起点 X/Y、终点 X/Y 组成。</td><td>GroupName=输入参数，Order=0；复合输入（FormPropertyItem）；始终显示。</td></tr>
+          <tr><td>线输入1 → 直线</td><td>表达式，VisionLine</td><td>手动输入或订阅第一条基准 VisionLine，保留起点与终点方向。</td><td><span class="cond">线输入1 输入方式 = 按线时显示</span>。</td></tr>
+          <tr><td>线输入1 → 起点</td><td>表达式，Point</td><td>第一条基准直线的起点 S1，用于求中点与平分方向。</td><td><span class="cond">线输入1 输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>线输入1 → 终点</td><td>表达式，Point</td><td>第一条基准直线的终点 E1，决定该线段长度与方向。</td><td><span class="cond">线输入1 输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>线输入1 → 起点X</td><td>表达式，double</td><td>第一条基准直线起点的 X 坐标（列）。</td><td><span class="cond">线输入1 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入1 → 起点Y</td><td>表达式，double</td><td>第一条基准直线起点的 Y 坐标（行）。</td><td><span class="cond">线输入1 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入1 → 终点X</td><td>表达式，double</td><td>第一条基准直线终点的 X 坐标（列）。</td><td><span class="cond">线输入1 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入1 → 终点Y</td><td>表达式，double</td><td>第一条基准直线终点的 Y 坐标（行）。</td><td><span class="cond">线输入1 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入2 → 输入方式</td><td>枚举，默认"按线"</td><td>第二条基准直线的读取方式：<span class="pill">按线</span>订阅 VisionLine；<span class="pill">按点</span>由起点+终点组成；<span class="pill">按坐标</span>由起点 X/Y、终点 X/Y 组成。</td><td>GroupName=输入参数，Order=1；复合输入（FormPropertyItem）；始终显示。</td></tr>
+          <tr><td>线输入2 → 直线</td><td>表达式，VisionLine</td><td>手动输入或订阅第二条基准 VisionLine，保留起点与终点方向。</td><td><span class="cond">线输入2 输入方式 = 按线时显示</span>。</td></tr>
+          <tr><td>线输入2 → 起点</td><td>表达式，Point</td><td>第二条基准直线的起点 S2，用于求中点与平分方向。</td><td><span class="cond">线输入2 输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>线输入2 → 终点</td><td>表达式，Point</td><td>第二条基准直线的终点 E2，决定该线段长度与方向。</td><td><span class="cond">线输入2 输入方式 = 按点时显示</span>。</td></tr>
+          <tr><td>线输入2 → 起点X</td><td>表达式，double</td><td>第二条基准直线起点的 X 坐标（列）。</td><td><span class="cond">线输入2 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入2 → 起点Y</td><td>表达式，double</td><td>第二条基准直线起点的 Y 坐标（行）。</td><td><span class="cond">线输入2 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入2 → 终点X</td><td>表达式，double</td><td>第二条基准直线终点的 X 坐标（列）。</td><td><span class="cond">线输入2 输入方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>线输入2 → 终点Y</td><td>表达式，double</td><td>第二条基准直线终点的 Y 坐标（行）。</td><td><span class="cond">线输入2 输入方式 = 按坐标时显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>源码要点：</b>线输入1 / 线输入2 都是 LineInput 复合输入（按线 / 按点 / 按坐标），切换输入方式时会把当前可读取的几何复制为其他方式的数值快照，不自动推导等价的动态订阅表达式。两条线都必须有效：未配置、表达式读取失败、非有限坐标、零长度线段、方向严格相反及数值溢出均清空旧结果并返回 NG。本节点无方式选择、无点输入参数（区别于垂线查找）。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项按显示条件对照</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像输入</td><td>输入源</td>
+            <td>选择前序结果图像作为流程图像源；本节点只透传图像，不读像素、不改图像。</td>
+            <td><span class="cond">有上游图像节点可选时显示</span>，默认"继承"。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td>
+            <td>选择 ROI 的形状类型（形状 / 图像掩膜）。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜，非零为有效区域。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI创建</td><td>ROI 的创建方式：绘制 / 继承。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>选择ROI</td><td>选择前序模块输出的 ROI 对象。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>形状</td><td>绘制 ROI 的几何形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI参数</td><td>ROI 的位置、尺寸等几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI区域形状</td><td>当前 ROI 的几何，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td>
+            <td>绘制多边形，或继承前序模块的屏蔽区。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形（至少 3 个不同顶点）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区参数</td><td>显示 / 隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>按信息、点或坐标输入基准与运行位姿，修正 ROI 而不改原始几何。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>两条坐标有限、起终点不重合的直线（各按线 / 按点 / 按坐标均可）；方向严格相反无法平分。X 为列、Y 为行，距离单位像素，角度相对水平轴顺时针为正（−180~180）。几何结果由两条输入直线决定，流程图像只透传、不改像素。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="5">图像显示</td><td>输入直线1</td><td>显示本次读取的第一条基准直线。</td><td>用来核对线输入1 是否正确。</td></tr>
+          <tr><td>输入直线2</td><td>显示本次读取的第二条基准直线。</td><td>用来核对线输入2 是否正确。</td></tr>
+          <tr><td>交点</td><td>显示中心点 M（源码把交点结果输出为中心点 M）。</td><td>核对锚点是否落在两条线段之间。</td></tr>
+          <tr><td>线结果</td><td>显示计算得到的角平分线。</td><td>核对平分线的位置与角度。</td></tr>
+          <tr><td>角度</td><td>显示两条输入直线之间的夹角标注（以真实交点为顶点）。</td><td>核对夹角是否夹在两线之间。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无距离 / 角度判断开关；是否成功见模块状态（OK / NG）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>点输入框从下拉里选结果项；模块状态由基类注入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到图像空白处，避免遮挡线。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分即可。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景下保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果与默认文本：</b>本节点源码没有 CheckResultJudgment()，不产出独立判断项；成功为 OK、输入或几何异常为 NG，失败时清空结果。默认文本注入 3 项：夹角、交点 X、交点 Y（模块状态由基类注入）。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>角平分线</td><td>主产出 VisionLine。以中心点 M 为中心、沿平分方向双向各延伸 (L1+L2)/4，总长取两输入线段长度平均值。</td></tr>
+          <tr><td>角平分线起点 / 终点及 X / Y</td><td>角平分线的两个端点（Point）与各自 X / Y，X 为列、Y 为行，单位像素。</td></tr>
+          <tr><td>角平分线角度</td><td>平分线相对水平轴的角度，顺时针为正（−180~180）；与图上平分线方向始终一致。</td></tr>
+          <tr><td>交点 / 交点X / Y</td><td>源码实际输出中心点 M=(S1+E1+S2+E2)/4（角度标识点 3），不是两线真实交点；两项均注入默认文本。（官方文字称"两线交点"，以源码为准。）</td></tr>
+          <tr><td>夹角</td><td>两条无向直线的较小夹角，范围 0~90 度；注入默认文本。</td></tr>
+          <tr><td>角度标识点 1-5 及 X / Y</td><td>点1/2 = 测量直线1 起/终，点3 = 交点(M)，点4/5 = 测量直线2 起/终；各含 X / Y。</td></tr>
+          <tr><td>测量直线1 / 测量直线2</td><td>本次实际读取的两条基准直线（VisionLine），含起点、终点与角度。</td></tr>
+          <tr><td>测量直线1/2 起点 / 终点及 X / Y</td><td>两条基准直线的端点坐标，X 为列、Y 为行；各自含起点 X / Y、终点 X / Y 与角度。</td></tr>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT)</td><td>整数状态：1 / 0。</td></tr>
+          <tr><td>模块状态</td><td>文本状态：OK / NG；输入或几何异常为 NG 并清空结果。</td></tr>
+          <tr><td>文本结果</td><td>文本显示内容解析后的字符串。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>官方 vs 实现：</b>官方列出的耗时、模块状态、测量直线*（及起终点 X / Y、角度）、交点（及 X / Y）、夹角、角平分线（及起点 / 终点 X / Y）、角度标识点 1-5（及 X / Y）在本实现均有产出，口径基本一致；源码额外产出角平分线角度与两条测量直线的独立角度项。关键差异：官方称"交点"为两条测量直线的交点，而源码交点结果实际输出中心点 M，真实交点只用于求平分方向与画角度标注。本节点不产出"检测状态"、输出掩膜或屏蔽区多边形等辅助结果（这些来自基类且未启用）。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；默认串行。流程级设为并行会覆盖各节点的单独设置。</td><td>一般保持串行；需要与其他分支并行时再改。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间。</td><td>默认即可；预览跟不上时再调。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间。</td><td>默认即可；用于流程节拍配合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字。</td><td>按流程可读性命名。</td></tr>
+          <tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>一般保持开启；只为中间调试时可关。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div>
+    <div class="note"><b>说明：</b>"其他参数"Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与角平分线查找业务无关，也不参与角平分线求解，保持默认即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>接图像源（可选，本节点只透传），用两个直线查找分别测出两条基准直线。</li>
+      <li>把两条线分别订阅到"线输入1 / 线输入2"，按上游数据形态各选按线 / 按点 / 按坐标；确认"输入直线1 / 输入直线2"显示正常。</li>
+      <li>核对"角度"标注是否夹在两条线之间，再看"线结果"（角平分线）位置与角度；交点显示为锚点 M，属正常。</li>
+      <li>读取夹角、角平分线角度、角度标识点 1-5，按需订阅给线对位、线线测量或变量计算。</li>
+      <li>两线近似平行时确认回退方向可用；若方向严格相反报 NG，调整其中一条线的端点方向。</li>
+      <li>按需配置图像显示（输入直线1 / 输入直线2 / 交点 / 线结果 / 角度）与文本显示（默认含夹角、交点 X / Y）。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-077CCCFA-347D-4416-A862-B4790B74561B.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>定位 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

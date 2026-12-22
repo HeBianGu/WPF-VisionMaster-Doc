@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图像二值化 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像处理</div>
+    <h1>图像二值化 <span>完整指南</span></h1>
+    <p class="lead">在 ROI 内按硬阈值、均值、高斯、Sauvola 或自动阈值把灰度图分成黑白两色，ROI 外可选置黑或保留原图，并顺带输出 ROI 二值掩膜。上篇讲现场选哪种二值化、阈值怎么调，下篇按 Tab 与分组逐项拆参数。</p>
+    <div class="hero-tags">
+      <span>分类：图像处理</span>
+      <span>输入：8 位单通道灰度 / 8 位三通道 RGB</span>
+      <span>输出：二值图像 + 可选 ROI 掩膜 + 检测区域</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>定 ROI → 选二值化类型 → 按类型设阈值/核 → ROI 内分割 → ROI 外置黑或保留原图</span></div>
+    <div class="meta"><b>输入底线</b><span>8 位灰度或 RGB；硬阈值 0～255；均值/Sauvola 核宽高 1～4095；高斯核 1～101 奇数；偏移量 |O|≤255</span></div>
+    <div class="meta"><b>核心产出</b><span>二值结果图像、可选 ROI 二值掩膜、检测区域（ROI 最小外接旋转矩形）、耗时与模块状态</span></div>
+    <div class="meta"><b>典型场景</b><span>把灰度图转成黑白图给 Blob 分析、轮廓匹配等下游用，或突出目标与背景的强对比区域</span></div>
+  </div>
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+<section class="section"><div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景，再决定用哪种二值化</p></div>    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>要把灰度图变成黑白图，给 Blob 分析等只认二值输入的下游模块用。</li>
+          <li>目标和背景灰度分开、但整体亮度不均——用均值或高斯二值化做局部背景校正。</li>
+          <li>光照不均、背景渐变的场景——用 Sauvola 局部自适应阈值。</li>
+          <li>不想手工试阈值、希望算子自动找分割点——用自动二值化（OTSU）。</li>
+          <li>只需局部区域二值化，ROI 外的原始灰度要原样保留。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>图像不是 8 位灰度或 RGB（通道数非 1/3、非 byte）——直接报错。</li>
+          <li>硬阈值填了 0～255 之外的值、高斯核填偶数、核宽高越界——参数校验不通过。</li>
+          <li>ROI 与图像有效域交集为空、或屏蔽区把目标全扣掉——无法生成分割区域。</li>
+          <li>彩色目标要按颜色分选——本节点先转灰度，不做彩色分割。</li>
+          <li>想做形态学、连通域筛选、面积过滤——那是 Blob 分析的活，本节点只出二值图。</li>
+        </ul>
+      </div>
+    </div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>演示节点：全局相机 → 图像二值化 → 轮廓匹配 → 位置修正 → Blob分析</p></div>    <div class="flowchart"><svg viewBox="0 0 1160 250" role="img" aria-label="图像二值化工程流程：全局相机、图像二值化、轮廓匹配、位置修正、Blob分析">
+      <defs>
+        <marker id="arrow-ib-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#5eead4"/></marker>
+        <marker id="arrow-ib-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#2dd4bf"/></marker>
+        <marker id="arrow-ib-warn" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#fb923c"/></marker>
+      </defs>
+      <rect x="20" y="62" width="170" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="105" y="90" fill="#fff" font-size="15" text-anchor="middle">全局相机</text>
+      <text x="105" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">采集图像</text>
+      <rect x="248" y="62" width="170" height="72" rx="12" fill="#0f766e" stroke="#99f6e4" stroke-width="2"/>
+      <text x="333" y="90" fill="#fff" font-size="15" text-anchor="middle">图像二值化</text>
+      <text x="333" y="112" fill="#ccfbf1" font-size="11" text-anchor="middle">灰度转黑白</text>
+      <rect x="476" y="62" width="170" height="72" rx="12" fill="#134e4a" stroke="#5eead4"/>
+      <text x="561" y="90" fill="#fff" font-size="15" text-anchor="middle">轮廓匹配</text>
+      <text x="561" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">给位姿</text>
+      <rect x="704" y="62" width="170" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="789" y="90" fill="#fff" font-size="15" text-anchor="middle">位置修正</text>
+      <text x="789" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">ROI 跟随来料</text>
+      <rect x="932" y="62" width="190" height="72" rx="12" fill="#4c1d95" stroke="#c4b5fd"/>
+      <text x="1027" y="90" fill="#fff" font-size="15" text-anchor="middle">Blob分析</text>
+      <text x="1027" y="112" fill="#ddd6fe" font-size="11" text-anchor="middle">在二值图上找连通域</text>
+      <line x1="190" y1="98" x2="242" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+      <line x1="418" y1="98" x2="470" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+      <line x1="646" y1="98" x2="698" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+      <line x1="874" y1="98" x2="926" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+      <rect x="272" y="178" width="210" height="54" rx="10" fill="#0d1624" stroke="#fb923c" stroke-dasharray="5 4"/>
+      <text x="377" y="199" fill="#fed7aa" font-size="11" text-anchor="middle">节点内（非独立节点）：ROI / 屏蔽区</text>
+      <text x="377" y="217" fill="#fed7aa" font-size="11" text-anchor="middle">选类型 / 设阈值或核 / 掩膜</text>
+      <line x1="333" y1="138" x2="360" y2="174" stroke="#fb923c" stroke-dasharray="5 4" marker-end="url(#arrow-ib-warn)"/>
+      <rect x="660" y="178" width="340" height="54" rx="10" fill="#0d1624" stroke="#2dd4bf" stroke-dasharray="5 4"/>
+      <text x="830" y="199" fill="#8ee6d8" font-size="11" text-anchor="middle">匹配框中心 + 角度 + 尺度 → 位置修正</text>
+      <text x="830" y="217" fill="#8ee6d8" font-size="11" text-anchor="middle">二值图作为 Blob 分析的输入图像</text>
+      <line x1="561" y1="138" x2="720" y2="174" stroke="#2dd4bf" stroke-dasharray="5 4" marker-end="url(#arrow-ib-note)"/>
+      <rect x="20" y="178" width="190" height="54" rx="10" fill="#0d1624" stroke="#94a3b8" stroke-dasharray="5 4"/>
+      <text x="115" y="199" fill="#cbd5e1" font-size="11" text-anchor="middle">静态图可替代：读取图像文件</text>
+      <text x="115" y="217" fill="#cbd5e1" font-size="11" text-anchor="middle">预处理链按需裁剪</text>
+      <line x1="105" y1="138" x2="110" y2="174" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    </svg></div>
+    <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 可替换说明；图像二值化输出黑白图，Blob 分析等下游在它上面找连通域。</div>
+    <div class="alt-flow"><b>成立条件：</b>需要把灰度转成黑白、给下游二值输入时，把图像二值化放在定位/分析之前，后续节点订阅它的二值结果图像。来料位置漂移时再接「轮廓匹配 → 位置修正」，让下游 ROI 跟随。位姿稳定或静态图场景可跳过位姿链；二值图后接 Blob 分析最常见，也可接轮廓匹配、直线/圆查找等。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从 ROI 到一张二值图，五步走完</p></div>    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>定 ROI</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>选类型</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>ROI 内分割</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>ROI 外处理</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>输出结果</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>定 ROI：</b>校验图像为 8 位灰度或 RGB，取 ROI 与有效域交集、扣掉屏蔽区，得到要分割的区域。</li>
+        <li><b>选类型：</b>从 <span class="pill">硬阈值二值化</span><span class="pill">均值二值化</span><span class="pill">高斯二值化</span><span class="pill">Sauvola二值化</span><span class="pill">自动二值化</span> 里选一种，界面按类型显隐对应的阈值或核。</li>
+        <li><b>ROI 内分割：</b>硬阈值按闭区间/区间外判定；均值/高斯先求背景再做差值与偏移量比较；Sauvola 用局部均值与标准差算阈值；自动用 OTSU 直接取算子返回的区域。</li>
+        <li><b>ROI 外处理：</b>选“黑色”则 ROI 外置 0；选“原图”则 ROI 内为二值结果、ROI 外保留灰度原图（RGB 输入先转灰度）。</li>
+        <li><b>输出结果：</b>生成二值结果图像与 ROI 二值掩膜，输出检测区域（ROI 最小外接旋转矩形）与宽高、像素格式；失败则返回原图副本并把模块状态置 0。</li>
+      </ol>
+      <div class="diagram"><svg viewBox="0 0 900 250" role="img" aria-label="图像二值化收敛示意：定 ROI、选类型、ROI 内分割、ROI 外处理、输出结果">
+        <defs><pattern id="ib-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0 L0 0 0 30" fill="none" stroke="#1e293b" stroke-width="1"/></pattern></defs>
+        <rect x="0" y="0" width="900" height="250" fill="url(#ib-grid)"/>
+        <rect x="20" y="40" width="150" height="170" rx="8" fill="#111f31" stroke="#5eead4"/>
+        <text x="95" y="66" fill="#8ee6d8" font-size="12" text-anchor="middle">定 ROI</text>
+        <rect x="42" y="88" width="106" height="72" rx="2" fill="#134e4a" stroke="#5eead4"/>
+        <text x="95" y="195" fill="#94a3b8" font-size="10" text-anchor="middle">ROI ∩ 有效域 − 屏蔽区</text>
+        <rect x="195" y="40" width="150" height="170" rx="8" fill="#111f31" stroke="#fb923c"/>
+        <text x="270" y="66" fill="#fed7aa" font-size="12" text-anchor="middle">选类型</text>
+        <text x="270" y="98" fill="#cbd5e1" font-size="11" text-anchor="middle">硬阈值 / 均值 / 高斯</text>
+        <text x="270" y="120" fill="#cbd5e1" font-size="11" text-anchor="middle">Sauvola / 自动</text>
+        <text x="270" y="152" fill="#a5b4fc" font-size="10" text-anchor="middle">五选一</text>
+        <text x="270" y="195" fill="#94a3b8" font-size="10" text-anchor="middle">按类型显隐阈值/核</text>
+        <rect x="370" y="40" width="150" height="170" rx="8" fill="#111f31" stroke="#c4b5fd"/>
+        <text x="445" y="66" fill="#ddd6fe" font-size="12" text-anchor="middle">ROI 内分割</text>
+        <text x="445" y="100" fill="#cbd5e1" font-size="11" text-anchor="middle">硬阈值：区间判定</text>
+        <text x="445" y="122" fill="#cbd5e1" font-size="11" text-anchor="middle">均值/高斯：差值比较</text>
+        <text x="445" y="144" fill="#cbd5e1" font-size="11" text-anchor="middle">Sauvola：局部阈值</text>
+        <text x="445" y="195" fill="#94a3b8" font-size="10" text-anchor="middle">自动：OTSU 取区域</text>
+        <rect x="545" y="40" width="150" height="170" rx="8" fill="#111f31" stroke="#2dd4bf"/>
+        <text x="620" y="66" fill="#8ee6d8" font-size="12" text-anchor="middle">ROI 外处理</text>
+        <text x="620" y="104" fill="#cbd5e1" font-size="11" text-anchor="middle">黑色：外区置 0</text>
+        <text x="620" y="134" fill="#cbd5e1" font-size="11" text-anchor="middle">原图：外区留灰度</text>
+        <text x="620" y="195" fill="#94a3b8" font-size="10" text-anchor="middle">默认 ROI 外置黑</text>
+        <rect x="720" y="40" width="160" height="170" rx="8" fill="#111f31" stroke="#5eead4"/>
+        <text x="800" y="66" fill="#8ee6d8" font-size="12" text-anchor="middle">输出</text>
+        <text x="800" y="98" fill="#cbd5e1" font-size="11" text-anchor="middle">二值结果图像</text>
+        <text x="800" y="120" fill="#cbd5e1" font-size="11" text-anchor="middle">ROI 二值掩膜</text>
+        <text x="800" y="142" fill="#cbd5e1" font-size="11" text-anchor="middle">检测区域 / 状态</text>
+        <text x="800" y="190" fill="#94a3b8" font-size="10" text-anchor="middle">供下游订阅</text>
+        <path d="M170 125 L190 125" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+        <path d="M345 125 L365 125" stroke="#fb923c" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+        <path d="M520 125 L540 125" stroke="#c4b5fd" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+        <path d="M695 125 L715 125" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-ib-main)"/>
+      </svg></div>
+      <div class="caption">先圈定“改哪里”，再选分割算法，接着定 ROI 外怎么处理，最后把结果、掩膜与检测区域一起输出。</div>    </div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先选类型，再按类型调阈值或核</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>控制的量</th><th>现场建议</th></tr></thead><tbody><tr><td>二值化类型</td><td>枚举，默认“硬阈值二值化”</td><td>选算法：<span class="pill">硬阈值</span><span class="pill">均值</span><span class="pill">高斯</span><span class="pill">Sauvola</span><span class="pill">自动</span> 五选一。</td><td>目标和背景分开用硬阈值；亮度不均用均值/高斯；渐变背景用 Sauvola；不想试阈值用自动。</td></tr><tr><td>ROI外处理</td><td>枚举，默认“黑色”</td><td><span class="pill">黑色</span> ROI 外置 0；<span class="pill">原图</span> ROI 外保留灰度原图。</td><td>下游只认 ROI 内目标时保持黑色；要留上下文对照时选原图。</td></tr><tr><td>低阈值</td><td>int 表达式，默认 128（0~255）</td><td>硬阈值的下限；低≤高时与高阈值构成闭区间。</td><td><span class="cond">类型 = 硬阈值二值化时显示</span>；配合直方图谷底设。</td></tr><tr><td>高阈值</td><td>int 表达式，默认 255（0~255）</td><td>硬阈值的上限；低>高时取区间外为目标。</td><td><span class="cond">类型 = 硬阈值二值化时显示</span>；低>高可抠掉中间灰度段。</td></tr><tr><td>滤波核宽度</td><td>int 表达式，默认 15（1~4095）</td><td>均值和 Sauvola 的局部窗口宽度；偶数被 HALCON 调为下一个奇数。</td><td><span class="cond">类型 = 均值 / Sauvola 时显示</span>；目标越大核越大。</td></tr><tr><td>滤波核高度</td><td>int 表达式，默认 15（1~4095）</td><td>均值和 Sauvola 的局部窗口高度，与宽度配对。</td><td><span class="cond">类型 = 均值 / Sauvola 时显示</span>；一般与宽度同量级。</td></tr><tr><td>高斯滤波核</td><td>int 表达式，默认 15（1~101 奇数）</td><td>高斯背景窗口边长；1 表示不平滑。</td><td><span class="cond">类型 = 高斯二值化时显示</span>；越大越平滑越慢。</td></tr><tr><td>高斯标准差</td><td>double 表达式，默认 3.0（正有限）</td><td>高斯核的 sigma，控制平滑程度。</td><td><span class="cond">类型 = 高斯二值化时显示</span>；一般 1~5 起步。</td></tr><tr><td>比较类型</td><td>枚举，默认“大于等于”</td><td><span class="pill">大于等于</span><span class="pill">小于等于</span><span class="pill">等于</span><span class="pill">不等于</span>，比较“原图−背景”与偏移量。</td><td><span class="cond">类型 = 均值 / 高斯时显示</span>；亮目标取大于等于，暗目标取小于等于。</td></tr><tr><td>阈值偏移量</td><td>double 表达式，默认 5.0（|O|≤255）</td><td>差值的比较基准，拉开目标与背景的差。</td><td><span class="cond">类型 = 均值 / 高斯时显示</span>；差得不够就调小。</td></tr><tr><td>校正系数</td><td>double 表达式，默认 0.2（0~1）</td><td>Sauvola 的系数 k，越大对局部对比越敏感。</td><td><span class="cond">类型 = Sauvola二值化时显示</span>；噪声多时调小。</td></tr><tr><td>动态范围</td><td>double 表达式，默认 128.0（正有限）</td><td>Sauvola 标准差动态范围 r，作为归一化的分母。</td><td><span class="cond">类型 = Sauvola二值化时显示</span>；一般取灰度范围一半。</td></tr><tr><td>分割类型</td><td>枚举，默认“暗于背景”</td><td><span class="pill">暗于背景</span> pixel&lt;T 为目标；<span class="pill">亮于背景</span> pixel&gt;T 为目标。</td><td><span class="cond">类型 = Sauvola二值化时显示</span>；按目标是亮还是暗选。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>二值图、掩膜、几何与诊断配合看</p></div>    <div class="result-grid">
+      <div class="result-card"><h3 class="tag-geo">图像</h3><div class="sub">主产出</div><ul><li>二值结果图像（ROI 内 0/255）</li><li>ROI 外置黑或保留原图</li><li>输出图像宽 / 高 / 像素格式</li></ul></div>
+      <div class="result-card"><h3 class="tag-quality">掩膜</h3><div class="sub">可选输出</div><ul><li>输出掩膜图像</li><li>掩膜宽度 / 高度</li><li>掩膜像素格式</li></ul></div>
+      <div class="result-card"><h3 class="tag-run">几何与诊断</h3><div class="sub">状态与节拍</div><ul><li>检测区域（外接旋转矩形）</li><li>模块状态（OK / NG）</li><li>耗时(ms) / 文本结果</li></ul></div>
+    </div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody><tr><td>二值结果图像</td><td>ROI 内为目标 255 / 背景 0 的二值图；ROI 外按“ROI外处理”置黑或保留灰度原图，供下游订阅。</td></tr><tr><td>输出掩膜图像</td><td>ROI 二值掩膜：检测区域为 255、其余为 0；未开启输出时为空。</td></tr><tr><td>输出掩膜宽度</td><td>掩膜图像宽度（像素）；未输出掩膜时为 0。</td></tr><tr><td>输出掩膜高度</td><td>掩膜图像高度（像素）；未输出掩膜时为 0。</td></tr><tr><td>输出掩膜像素格式</td><td>掩膜像素格式；Mono8 为 17301505，未输出掩膜时为 0。</td></tr><tr><td>输出图像宽度</td><td>结果图像宽度（像素）；未运行时为 0。</td></tr><tr><td>输出图像高度</td><td>结果图像高度（像素）；未运行时为 0。</td></tr><tr><td>输出图像像素格式</td><td>二值图恒为 Mono8，即 17301505；未运行时为 0。</td></tr><tr><td>检测区域</td><td>ROI 最小外接旋转矩形：中心 X/Y、宽、高、角度（顺时针为正）。</td></tr><tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr><tr><td>模块状态(INT)</td><td>整数状态：1 成功，0 失败；由运行状态只读派生。</td></tr><tr><td>模块状态</td><td>文本状态：OK / NG；图像非法、参数越界或 ROI 为空时为 NG。</td></tr><tr><td>文本结果</td><td>文本显示内容解析后的字符串（只读）。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象查，不要盲调</p></div>    <ol class="checklist">
+      <li>一运行就报错“仅支持8位单通道或RGB图像”：确认上游图像类型与通道数，先转成 byte 灰度或 RGB。</li>
+      <li>硬阈值报错：低阈值和高阈值须都在 0～255 之间；先确认没填负数或超过 255。</li>
+      <li>高斯核报错：须为 1～101 之间的奇数，标准差须为正有限值；想不平滑填 1，偶数会被拒绝。</li>
+      <li>均值/Sauvola 核报错：宽高须在 1～4095 之间；HALCON 会把偶数调成下一个奇数。</li>
+      <li>偏移量报错：均值/高斯下 |阈值偏移量| 不得超过 255；确认比较类型有效。</li>
+      <li>Sauvola 报错：校正系数须在 0～1、动态范围须为正有限值、分割类型须有效。</li>
+      <li>ROI 为空或全在图像外：检查 ROI 与有效域是否有交集，屏蔽区是否把目标区域盖掉。</li>
+      <li>二值图几乎全黑或全白：硬阈值把区间调到覆盖目标灰度；均值/高斯调小偏移量；Sauvola 换分割类型。</li>
+      <li>ROI 外不是想要的：确认“ROI外处理”选对——黑色置 0，原图保留灰度（RGB 会先转灰度）。</li>
+      <li>掩膜为空：确认已开启“输出掩膜”，未开启时掩膜宽高为 0、像素格式为 0。</li>
+    </ol></section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>图像输入、ROI区域、屏蔽区、位置修正都是条件显隐：配置了或启用了才在界面出现。本节点继承 AreaInputROINodeDataBase，重写了 ROI Presenter（全屏 / 环 / 扇环 / 旋转矩形 / 多边形）与屏蔽区 Presenter，因此 ROI 与屏蔽区均已启用；位置修正随 ROI 启用。基类还支持从参数继承 ROI（继承方式，Order 1200）。未配置项仍列出，避免误以为节点不支持。节点不重写结果判断，也没有专属几何显示样式，成败由图像类型与参数合法性决定。</div>
+<section class="section"><div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 默认值与范围</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead><tbody><tr><td>二值化类型</td><td>枚举，默认“硬阈值二值化”</td><td>硬阈值 / 均值 / 高斯 / Sauvola / 自动二值化，五选一。</td><td>切换会即时刷新；按类型显隐下面的阈值或核。</td></tr><tr><td>ROI外处理</td><td>枚举，默认“黑色”</td><td>黑色 = ROI 外置 0；原图 = ROI 外保留灰度原图。</td><td>按需选；RGB 输入选原图时保留的是灰度原图。</td></tr><tr><td>低阈值</td><td>int 表达式，默认 128（0~255）</td><td>硬阈值的下限；低≤高时与高阈值构成闭区间 [低,高]。</td><td><span class="cond">类型 = 硬阈值二值化时显示</span>。</td></tr><tr><td>高阈值</td><td>int 表达式，默认 255（0~255）</td><td>硬阈值的上限；低>高时取区间外为目标。</td><td><span class="cond">类型 = 硬阈值二值化时显示</span>。</td></tr><tr><td>滤波核宽度</td><td>int 表达式，默认 15（1~4095）</td><td>均值和 Sauvola 的局部窗口宽度；偶数被 HALCON 调为下一个奇数。</td><td><span class="cond">类型 = 均值 / Sauvola 时显示</span>。</td></tr><tr><td>滤波核高度</td><td>int 表达式，默认 15（1~4095）</td><td>均值和 Sauvola 的局部窗口高度。</td><td><span class="cond">类型 = 均值 / Sauvola 时显示</span>。</td></tr><tr><td>高斯滤波核</td><td>int 表达式，默认 15（1~101 奇数）</td><td>高斯背景窗口边长；1 表示不平滑。</td><td><span class="cond">类型 = 高斯二值化时显示</span>。</td></tr><tr><td>高斯标准差</td><td>double 表达式，默认 3.0（正有限）</td><td>高斯核 sigma，控制平滑程度。</td><td><span class="cond">类型 = 高斯二值化时显示</span>。</td></tr><tr><td>比较类型</td><td>枚举，默认“大于等于”</td><td>大于等于 / 小于等于 / 等于 / 不等于，比较“原图−背景”与偏移量。</td><td><span class="cond">类型 = 均值 / 高斯时显示</span>。</td></tr><tr><td>阈值偏移量</td><td>double 表达式，默认 5.0（|O|≤255）</td><td>差值的比较基准。</td><td><span class="cond">类型 = 均值 / 高斯时显示</span>。</td></tr><tr><td>校正系数</td><td>double 表达式，默认 0.2（0~1）</td><td>Sauvola 系数 k，局部阈值 T=m×(1+k×(std/r−1))。</td><td><span class="cond">类型 = Sauvola二值化时显示</span>。</td></tr><tr><td>动态范围</td><td>double 表达式，默认 128.0（正有限）</td><td>Sauvola 标准差动态范围 r（归一化分母）。</td><td><span class="cond">类型 = Sauvola二值化时显示</span>。</td></tr><tr><td>分割类型</td><td>枚举，默认“暗于背景”</td><td>暗于背景 = pixel&lt;T 为目标；亮于背景 = pixel&gt;T 为目标。</td><td><span class="cond">类型 = Sauvola二值化时显示</span>。</td></tr></tbody></table></div><div class="note"><b>输入底线：</b>仅支持 8 位单通道或三通道 RGB 图像；硬阈值 0～255；均值/Sauvola 核宽高 1～4095（HALCON 偶数调为下一个奇数）；高斯核 1～101 奇数、标准差正有限；均值/高斯 |偏移量|≤255；Sauvola 系数 0～1、动态范围正有限；ROI 与有效域交集非空。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项按 Order 排列</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源；本节点支持 8 位灰度或 RGB。</td><td>接图像源；有上游图像时显示。</td></tr><tr><td class="grp" rowspan="9">ROI区域</td><td>ROI区域类型</td><td>选择 ROI 形状类型；本节点支持全屏、环、扇环、旋转矩形、多边形。</td><td>按目标形状选；掩膜 ROI 订阅同尺寸 8 位单通道图。</td></tr><tr><td>继承方式</td><td>从参数（区域输入）创建，还是从画出的区域继承。</td><td><span class="cond">ROI 走区域输入时显示；本节点 UseFromROIShapeExpression() 为 false</span></td></tr><tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜，非零为有效区域。</td><td><span class="cond">ROI区域类型 = 图像掩膜时显示</span></td></tr><tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">ROI区域类型 = 形状时显示</span></td></tr><tr><td>选择ROI</td><td>选择前序 ROI 结果作为本节点处理区域。</td><td><span class="cond">ROI创建 = 继承时显示</span></td></tr><tr><td>形状</td><td>设置 ROI 绘制形状：全屏、环、扇环、旋转矩形、多边形。</td><td><span class="cond">ROI创建 = 绘制时显示</span></td></tr><tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">ROI创建 = 绘制且已有 ROI 时显示</span></td></tr><tr><td>ROI区域（形状参数）</td><td>当前 ROI 的具体几何参数；源码 Display 名为空，对应 IROIShape。</td><td><span class="cond">ROI创建 = 绘制时显示</span></td></tr><tr><td>输出掩膜</td><td>输出 ROI 二值掩膜图像，默认关。</td><td><span class="cond">ROI 已启用时显示</span>；配合掩膜类下游开启。</td></tr><tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区，从 ROI 中扣除。</td><td>节点已启用屏蔽区；按需选择创建方式。</td></tr><tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">屏蔽区创建 = 继承时显示</span></td></tr><tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr><tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr><tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行；源码 Display 名为空。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息、点或坐标输入基准与运行位姿，修正 ROI 而不改原图。</td><td><span class="cond">ROI 已启用时显示</span>；来料漂移时由轮廓匹配供位姿。</td></tr></tbody></table></div><div class="note"><b>处理区域：</b>有效区域 = ROI ∩ 图像有效域 − 屏蔽区；只有 ROI 内的像素会被二值化覆盖，ROI 外按“ROI外处理”置黑或保留原图。掩膜输出同样按 ROI 生成。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像显示</td><td>输出掩膜显示样式</td><td>基类提供的掩膜区域显示样式。</td><td><span class="cond">开启输出掩膜时显示</span>；本节点无几何检测样式。</td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由图像类型与参数合法性决定。</td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入“模块状态”；可插入耗时、检测区域、输出图像尺寸等结果。</td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡。</td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr><tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr><tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr><tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr><tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr></tbody></table></div><div class="note"><b>判断结果：</b>本节点没有结果判断项；图像未初始化、像素类型非 byte 或通道数非 1/3、ROI 与有效域交集为空、阈值/核/偏移量越界，均返回错误图像并把模块状态置 0。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody><tr><td>二值结果图像</td><td>ROI 内为目标 255 / 背景 0 的二值图；ROI 外按“ROI外处理”置黑或保留灰度原图，供下游订阅。</td></tr><tr><td>输出掩膜图像</td><td>ROI 二值掩膜：检测区域为 255、其余为 0；未开启输出时为空。</td></tr><tr><td>输出掩膜宽度</td><td>掩膜图像宽度（像素）；未输出掩膜时为 0。</td></tr><tr><td>输出掩膜高度</td><td>掩膜图像高度（像素）；未输出掩膜时为 0。</td></tr><tr><td>输出掩膜像素格式</td><td>掩膜像素格式；Mono8 为 17301505，未输出掩膜时为 0。</td></tr><tr><td>输出图像宽度</td><td>结果图像宽度（像素）；未运行时为 0。</td></tr><tr><td>输出图像高度</td><td>结果图像高度（像素）；未运行时为 0。</td></tr><tr><td>输出图像像素格式</td><td>二值图恒为 Mono8，即 17301505；未运行时为 0。</td></tr><tr><td>检测区域</td><td>ROI 最小外接旋转矩形：中心 X/Y、宽、高、角度（顺时针为正）。</td></tr><tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr><tr><td>模块状态(INT)</td><td>整数状态：1 成功，0 失败；由运行状态只读派生。</td></tr><tr><td>模块状态</td><td>文本状态：OK / NG；图像非法、参数越界或 ROI 为空时为 NG。</td></tr><tr><td>文本结果</td><td>文本显示内容解析后的字符串（只读）。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；默认串行。流程级设为并行会覆盖节点设置。</td><td>一般保持串行。</td></tr><tr><td>预览延迟</td><td>生成图像后预览等待时间（毫秒），默认 0。</td><td>默认即可；预览跟不上时再调。</td></tr><tr><td>执行延迟</td><td>执行完成后的等待时间（毫秒），默认 0。</td><td>默认即可；用于节拍配合。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字。</td><td>按流程可读性命名。</td></tr><tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>一般保持开启。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div><div class="note"><b>说明：</b>“其他参数”Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与图像二值化业务无关，也不参与分割计算，保持默认即可。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>    <ol class="steps">
+      <li>接图像源（全局相机），确认图像为 8 位灰度或 RGB。</li>
+      <li>画 ROI 与屏蔽区；只需局部二值化时把 ROI 圈在目标区域，选好形状与继承方式。</li>
+      <li>选二值化类型：目标背景分开用硬阈值，亮度不均用均值/高斯，渐变背景用 Sauvola，不想试阈值用自动。</li>
+      <li>按类型调参数：硬阈值调高低阈值（0～255），均值/Sauvola 调核宽高，高斯调核与标准差，均值/高斯调比较类型与偏移量，Sauvola 调系数、动态范围与分割类型。</li>
+      <li>选“ROI外处理”：只要目标选黑色；要保留上下文选原图（RGB 会先转灰度）。</li>
+      <li>按需开启“输出掩膜”，给需要 ROI 范围的下游使用。</li>
+      <li>在结果预览里核对 ROI 内已分成黑白、ROI 外处理正确，检测区域贴合目标。</li>
+      <li>把二值结果图像接给 Blob 分析等下游；来料漂移时补上轮廓匹配与位置修正。</li>
+    </ol></section>
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

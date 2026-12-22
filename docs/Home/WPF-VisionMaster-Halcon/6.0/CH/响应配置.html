@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>响应配置 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 通信管理 · 源码对照</div>
+    <h1>响应配置 <span>说明</span></h1>
+    <p class="lead">按源码整理响应配置的三类固定响应、通用参数、方案加载延时发送、流程与相机的状态变更发送、内容组装规则与界面结构。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>ResponseCommunicationPresenter.xaml.cs</span></div>
+    <div class="meta"><b>响应类型</b><span>方案加载 / 流程控制 / 相机响应配置</span></div>
+    <div class="meta"><b>触发</b><span>方案加载成功 · 流程/相机状态变化</span></div>
+    <div class="meta"><b>输出</b><span>内容 + 结束符 → UTF8 → 设备 SendData</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>与旧帮助的差异：</b>源码 <span class="soft">CommunicationResponseDataBase.Send()</span> 明确把 PLC 的“寄存器地址 / 数据类型”仅作为元信息保留，<b>实际发出的字节始终由配置内容决定</b>（UTF8 编码），并不按 int / float / string 做数值转换；旧帮助“设置待发送信息的数据类型”的表述与实现不一致。另：源码结束符选项共五项（回车、换行、回车换行、分号、逗号），旧帮助只列前三项。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>三类固定响应 + 三个页签</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>ResponseCommunicationPresenter</td><td>响应配置页，负责响应数据管理、延时发送调度与状态变更分发；在通信管理中 Order=8。</td></tr>
+          <tr><td>响应集合</td><td>ObservableCollection&lt;ICommunicationResponseData&gt;</td><td>当前所有响应配置，选中项由 SelectedResponseData 指向。</td></tr>
+          <tr><td>响应基类</td><td>CommunicationResponseDataBase</td><td>持有启用、通信设备、PLC 相关字段与结束符，统一实现 Send()。</td></tr>
+          <tr><td>三类响应</td><td>ProjectLoad / FlowControl / Camera ResponseData</td><td>分别对应方案加载、流程控制、相机响应配置，各自持有触发内容与发送方法。</td></tr>
+          <tr><td>新建入口</td><td>CreateResponsePresenter</td><td>新增弹窗中的“响应类型”下拉，提供三种响应类型。</td></tr>
+          <tr><td>类型枚举</td><td>ResponseDataType</td><td>字符串 / 整数 / 浮点；仅作为 PLC 元信息保留，不参与实际字节转换。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>固定三类：</b>构造时通过 EnsureFixedResponseDatas 确保“方案加载 / 流程控制 / 相机响应配置”三条数据始终存在，界面以三个页签固定展示；新增弹窗主要用于兼容旧项目以集合形式保存的配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>响应配置通用参数</h2><p>响应参数组 · 三类响应共用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>启用</td><td>bool，true</td><td>关闭后该类响应不再触发发送；三类响应各自独立控制。</td><td>需要时开启，默认即为开启。</td></tr>
+          <tr><td>通信设备</td><td>ICommunicationDeviceData</td><td>选择接收信息的通信设备，候选来自当前项目的设备管理列表。</td><td>先在设备管理里建好设备再选。</td></tr>
+          <tr><td>PLC设备</td><td>bool，false</td><td>标识所选设备是否为 PLC；开启后才显示寄存器地址与数据类型。</td><td>通信设备为 PLC 时勾选。</td></tr>
+          <tr><td>寄存器地址</td><td>string</td><td>PLC 的目标寄存器地址，仅 PLC 设备时显示。</td><td>按 PLC 配置填写。</td></tr>
+          <tr><td>数据类型</td><td>枚举，字符串</td><td><span class="pill">字符串</span><span class="pill">整数</span><span class="pill">浮点</span>，仅 PLC 设备时显示。</td><td>仅作元信息记录，不影响实际发送内容。</td></tr>
+          <tr><td>结束符</td><td>枚举 / 自定义，string</td><td>内容末尾追加的结束符，选项 <span class="pill">\r</span><span class="pill">\n</span><span class="pill">\r\n</span><span class="pill">;</span><span class="pill">,</span>。</td><td>与对端约定一致；内容已以该符号结尾时不重复追加。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>发送前置：</b>Send() 只在“启用”为真且已选通信设备时才发送；设备为空时直接返回，不抛错。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>方案加载</h2><p>ProjectLoadResponseData · 延时发送</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>启用</td><td>bool，true</td><td>来自通用参数；开启后方案加载成功时触发发送。</td><td>按需开启。</td></tr>
+          <tr><td>通信设备</td><td>ICommunicationDeviceData</td><td>接收触发字符的设备，含 PLC 相关元信息。</td><td>选择目标设备。</td></tr>
+          <tr><td>通信超时时间(s)</td><td>double，0</td><td>方案加载成功后延迟多少秒发送；源码按负值取 0 处理。</td><td>需要等待设备就绪时填正数。</td></tr>
+          <tr><td>触发字符</td><td>string</td><td>发送给设备的具体内容，可自定义。</td><td>填对端约定的指令。</td></tr>
+          <tr><td>结束符</td><td>枚举 / 自定义</td><td>追加到触发字符末尾的结束符，见通用参数。</td><td>与对端约定一致。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>发送规则：</b>方案加载成功后，按“通信超时时间”延时，再把“触发字符 + 结束符”以 UTF8 发出；延时计时基于 Task.Delay，可被释放时取消。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>流程控制</h2><p>FlowControlResponseData · 状态变化发送</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分隔符</td><td>枚举 / 自定义，逗号</td><td>连接触发内容与流程 ID 的分隔符，选项 <span class="pill">;</span><span class="pill">,</span><span class="pill">_</span><span class="pill">\r</span><span class="pill">\n</span><span class="pill">\r\n</span>。</td><td>与对端约定一致。</td></tr>
+          <tr><td>空闲时触发</td><td>string</td><td>流程状态变为空闲时发送的内容部分。</td><td>填空闲通知指令。</td></tr>
+          <tr><td>忙碌时触发</td><td>string</td><td>流程状态变为忙碌时发送的内容部分。</td><td>填忙碌通知指令。</td></tr>
+          <tr><td>结束符</td><td>枚举 / 自定义</td><td>整条内容末尾追加的结束符。</td><td>与对端约定一致。</td></tr>
+          <tr><td>通信设备 / PLC 元信息</td><td>见通用参数</td><td>接收设备与 PLC 寄存器地址、数据类型。</td><td>按需设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>内容规则：</b>发送内容为 <span class="soft">{触发内容}{分隔符}{流程ID}</span>，再补结束符；空闲/忙碌分别取“空闲时触发 / 忙碌时触发”，流程 ID 来自状态变化事件的参数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>相机响应配置</h2><p>CameraResponseData · 连接状态发送</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>分隔符</td><td>枚举 / 自定义，逗号</td><td>连接触发内容与相机 ID 的分隔符，选项同流程控制。</td><td>与对端约定一致。</td></tr>
+          <tr><td>连接时触发</td><td>string</td><td>相机状态变为连接时发送的内容部分。</td><td>填连接通知指令。</td></tr>
+          <tr><td>掉线时触发</td><td>string</td><td>相机状态变为掉线时发送的内容部分。</td><td>填掉线通知指令。</td></tr>
+          <tr><td>结束符</td><td>枚举 / 自定义</td><td>整条内容末尾追加的结束符。</td><td>与对端约定一致。</td></tr>
+          <tr><td>通信设备 / PLC 元信息</td><td>见通用参数</td><td>接收设备与 PLC 寄存器地址、数据类型。</td><td>按需设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>内容规则：</b>发送内容为 <span class="soft">{触发内容}{分隔符}{相机ID}</span>，再补结束符；连接/掉线分别取“连接时触发 / 掉线时触发”，相机 ID 来自状态变化事件的参数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>内容组装与结束符</h2><p>Send() · 统一的发出路径</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>步骤</th><th>源码动作</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 前置检查</td><td>UseEnable &amp;&amp; SelectedDevice != null</td><td>未启用或未选设备时直接返回。</td></tr>
+          <tr><td>2 · 取内容</td><td>content ?? string.Empty</td><td>内容为空时按空串处理。</td></tr>
+          <tr><td>3 · 解析结束符</td><td>GetActualChar(EndChar)</td><td>把 \r / \n / \r\n 等转义还原为真实字符。</td></tr>
+          <tr><td>4 · 补结束符</td><td>不以结束符结尾则追加</td><td>已包含结束符时不重复添加。</td></tr>
+          <tr><td>5 · 发出</td><td>SendData(UTF8.GetBytes(text))</td><td>统一以 UTF8 编码发送；异常记日志并弹提示。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>三类差异：</b>方案加载直接发“触发字符”；流程控制与相机响应在触发内容后拼接分隔符与对应 ID，最后三类都走同一套结束符补全与 UTF8 发送。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>数据类型与 PLC 元信息</h2><p>显示条件与实际作用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>显示条件</th><th>实际作用</th><th>设置建议</th></tr></thead>
+        <tbody>
+          <tr><td>PLC设备</td><td>始终显示</td><td>标识设备类型，控制下面两项是否显示。</td><td>通信设备为 PLC 时勾选。</td></tr>
+          <tr><td>寄存器地址</td><td>PLC设备 = true</td><td>仅作为配置元信息保留，Send() 不按地址写入。</td><td>按 PLC 侧约定填写，便于维护。</td></tr>
+          <tr><td>数据类型</td><td>PLC设备 = true</td><td>仅作为元信息保留，内容始终按 UTF8 文本字节发出，不做 int / float 转换。</td><td>按对端约定记录即可，不要期待它改变字节。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>重点：</b>若外部设备要求二进制或特定数值格式，需要在“触发内容 / 空闲时触发”等内容里直接写好对端可解析的文本，不能依赖“数据类型”选项做转换。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>触发入口与延时机制</h2><p>三类事件的调用点</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>触发</th><th>入口方法</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>方案加载成功</td><td>OnProjectLoaded()</td><td>遍历方案加载响应，启用的按延时建后台任务，延时到后 Send()。</td></tr>
+          <tr><td>流程状态变化</td><td>OnFlowStateChanged(flowId, isBusy)</td><td>遍历流程控制响应，启用的调用 SendStateChanged 发送状态内容。</td></tr>
+          <tr><td>相机状态变化</td><td>OnCameraStateChanged(cameraId, connected)</td><td>遍历相机响应配置，启用的调用 SendStateChanged 发送连接内容。</td></tr>
+          <tr><td>延时取消</td><td>Dispose()</td><td>释放时取消所有待执行的延时任务，避免重复或过期发送。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>延时细节：</b>方案加载延时用 <span class="soft">Task.Delay(TimeSpan.FromSeconds(Math.Max(0, DelaySeconds)))</span> 实现，负值按 0 处理；多个方案加载配置各自独立计时，互不阻塞。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>事件管理操作</h2><p>响应配置的增删与选中</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>新增</td><td>AddCommand</td><td>打开创建弹窗选择响应类型；确认后加入集合，无选中项时自动选中。</td></tr>
+          <tr><td>删除</td><td>DeleteCommand</td><td>二次确认后 Dispose 并移除；若删的是选中项，选中回退到第一条。</td></tr>
+          <tr><td>清空</td><td>ClearCommand</td><td>二次确认后逐个 Dispose 并清空集合，选中置空；集合为空时不可用。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>取消所有延时任务、释放每个响应配置的设备引用并清空集合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">10</span><h2>界面结构</h2><p>ResponseCommunicationPresenter.xaml</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>页签</th><th>对应响应类</th><th>主要内容</th></tr></thead>
+        <tbody>
+          <tr><td>方案加载</td><td>ProjectLoadResponseData</td><td>通信超时时间、触发字符，以及通用的设备、结束符配置。</td></tr>
+          <tr><td>流程控制</td><td>FlowControlResponseData</td><td>分隔符、空闲时触发、忙碌时触发，以及通用配置。</td></tr>
+          <tr><td>相机响应配置</td><td>CameraResponseData</td><td>分隔符、连接时触发、掉线时触发，以及通用配置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>固定页签：</b>三类响应始终各占一个页签；通用参数（启用 / 通信设备 / PLC / 结束符）在每类响应中分别配置，互不影响。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">11</span><h2>推荐配置顺序</h2><p>按依赖自上而下</p></div>
+    <ol class="steps">
+      <li>在设备管理中建好通信设备并启动；若为 PLC，先确认寄存器地址。</li>
+      <li>通信管理 → 响应配置 → 选择对应页签（方案加载 / 流程控制 / 相机响应配置）。</li>
+      <li>选择通信设备；若为 PLC，勾选“PLC设备”并填写寄存器地址与数据类型元信息。</li>
+      <li>设置结束符，与对端约定的帧尾一致。</li>
+      <li>按页签填写触发内容：方案加载填触发字符；流程控制填空闲 / 忙碌内容；相机响应填连接 / 掉线内容。</li>
+      <li>流程控制与相机响应按需设置分隔符，注意发出内容为“内容 + 分隔符 + ID”。</li>
+      <li>方案加载按需填写通信超时时间作为发送延时；确认“启用”为开。</li>
+      <li>触发对应动作（加载方案 / 切换流程状态 / 相机上下线），观察对端是否收到预期内容。</li>
+    </ol>
+    <div class="note"><b>返回：</b><a href="GUID-678E97A4-FFD7-4E2A-A5FA-21CD93AB48BD.html" style="color:var(--teal);font-weight:700">通信管理 · 分类总览</a></div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

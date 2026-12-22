@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>单点抓取 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 运算</div>
+    <h1>单点抓取 <span>完整指南</span></h1>
+    <p class="lead">单相机拍物料的抓取场景：先示教并"创建基准"，运行时输入视觉测得的像素点，经标定换算后算出基准位到运行位的相对偏移和绝对抓取坐标。上篇从现场视角讲建基准、流程与调参；下篇按源码里的 Tab 与分组逐项说明参数含义和设置方式。</p>
+    <div class="hero-tags">
+      <span>分类：运算</span>
+      <span>输入：像素点 + 示教抓取位/拍照位 + 标定文件</span>
+      <span>输出：相对 X/Y/R + 绝对 X/Y/R</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>单相机抓取场景的坐标运算，先建基准再算运行偏移，只输出坐标不控制机构</span></div>
+    <div class="meta"><b>输入底线</b><span>像素点、示教抓取位、示教拍照位、标定文件齐备且有限；运行前必须先创建基准</span></div>
+    <div class="meta"><b>核心产出</b><span>相对坐标 X/Y/R 与绝对抓取坐标 X/Y/R（角度单位为度）</span></div>
+    <div class="meta"><b>典型场景</b><span>视觉定位后把运行物料的偏差换算成机构抓取位姿，供运动/下发使用</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、基准怎么建、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看是不是"单相机拍物料 + 抓取"的场景</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合</h3>
+        <ul class="clean">
+          <li>单相机拍物料，视觉测出运行特征点，需要换算机构抓取位姿。</li>
+          <li>已有标定文件，能把像素坐标换成标定后的物理坐标。</li>
+          <li>需要"相对偏移 + 绝对抓取坐标"两组结果，机构旋转时还要补偿偏心。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合</h3>
+        <ul class="clean">
+          <li>还没有标定文件、或像素点取不到：先标定、先保证视觉定位稳定。</li>
+          <li>相机随机构平移：本节点不支持相机平移变化，只处理旋转变化。</li>
+          <li>想让节点直接驱动机构：本节点只输出坐标，不控制任何运动设备。</li>
+          <li>多相机/多特征联合抓取：那是其他对位/抓取节点的场景。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项 / 命令</p></div>
+    <div class="card">
+      <div class="flowchart">
+        <svg viewBox="0 0 920 280" role="img" aria-label="流程图：标定加载与全局相机分出基准示教和运行定位两路，送入单点抓取算出相对偏移和绝对抓取坐标后交给发送数据；虚线框说明创建基准是节点内部命令，像素点与示教点是节点内部项" style="width:100%;height:auto;">
+          <defs>
+            <marker id="spg-arrow-flow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L10,4 L0,8 z" fill="#94a3b8"/>
+            </marker>
+            <marker id="spg-arrow-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,3 L0,6 z" fill="#2dd4bf"/>
+            </marker>
+          </defs>
+
+          <text x="24" y="24" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">推荐路径（实线节点）</text>
+
+          <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+            <rect x="22" y="96" width="122" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="83" y="120" fill="#e2e8f0" font-size="14" font-weight="600">标定加载</text>
+            <text x="83" y="139" fill="#94a3b8" font-size="11">.cal 标定矩阵</text>
+
+            <rect x="190" y="96" width="122" height="56" rx="10" fill="#134e4a" stroke="#2dd4bf"/>
+            <text x="251" y="120" fill="#ccfbf1" font-size="14" font-weight="600">全局相机</text>
+            <text x="251" y="139" fill="#99f6e4" font-size="11">采集运行图</text>
+
+            <rect x="358" y="96" width="122" height="56" rx="10" fill="#134e4a" stroke="#2dd4bf"/>
+            <text x="419" y="120" fill="#ccfbf1" font-size="14" font-weight="600">圆查找</text>
+            <text x="419" y="139" fill="#99f6e4" font-size="11">运行像素点</text>
+
+            <rect x="526" y="96" width="140" height="56" rx="10" fill="#4c1d95" stroke="#a78bfa" stroke-width="2"/>
+            <text x="596" y="120" fill="#ede9fe" font-size="14" font-weight="600">单点抓取</text>
+            <text x="596" y="139" fill="#ddd6fe" font-size="11">相对 + 绝对坐标</text>
+
+            <rect x="712" y="96" width="130" height="56" rx="10" fill="#1e293b" stroke="#475569"/>
+            <text x="777" y="120" fill="#e2e8f0" font-size="14" font-weight="600">发送数据</text>
+            <text x="777" y="139" fill="#94a3b8" font-size="11">下发机构</text>
+          </g>
+
+          <g fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#spg-arrow-flow)">
+            <path d="M144 124 H186"/>
+            <path d="M312 124 H354"/>
+            <path d="M480 124 H522"/>
+            <path d="M666 124 H708"/>
+          </g>
+
+          <rect x="300" y="196" width="592" height="66" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="596" y="217" text-anchor="middle" fill="#8ee6d8" font-size="11" font-family="Microsoft YaHei, sans-serif">节点内部：先点"创建基准"录入基准像素点 / 示教抓取位 / 示教拍照位并锁定；运行时像素点订阅上游测量</text>
+          <text x="596" y="236" text-anchor="middle" fill="#b8c9d8" font-size="11" font-family="Microsoft YaHei, sans-serif">标定类型、标定文件、旋转拍照使能与旋转相对角度都在节点"基本参数"里设置；换标定或拍照位须重建基准</text>
+          <line x1="596" y1="152" x2="596" y2="196" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <text x="83" y="80" text-anchor="middle" fill="#64748b" font-size="11" font-family="Microsoft YaHei, sans-serif">物理坐标基准</text>
+          <text x="419" y="80" text-anchor="middle" fill="#5eead4" font-size="11" font-family="Microsoft YaHei, sans-serif">运行位姿</text>
+        </svg>
+      </div>
+      <div class="note"><b>先建基准：</b>拿基准物料在拍照位拍一帧，把视觉测得的像素点（平移旋转标定还要像素角度、拍照角度）填好，点节点上的"创建基准"命令锁定。运行时换成运行物料，像素点订阅上游测量即可。没有基准直接运行会返回 NG："请先创建基准"。</div>
+      <div class="alt-flow"><b>输出给谁：</b>相对坐标是"基准位 → 运行位"的偏移，绝对坐标是机构抓取位姿，通常送「发送数据」下发机构，或接后续运算做单位换算。流程图像保持不变，本节点只做坐标运算。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么算</h2><p>建基准 → 标定换算 → 偏心补偿 → 相对/绝对坐标</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>创建基准并锁定</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>像素点经标定换物理点</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>算角度差 dR</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>偏心向量补偿</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>输出相对/绝对坐标</span></div>
+      </div>
+
+      <div class="diagram">
+        <svg viewBox="0 0 780 300" role="img" aria-label="单点抓取几何示意：标定物理点基准B与运行Q，示教拍照位C与示教抓取位G，偏心向量G减C，旋转补偿后算出相对偏移与绝对抓取坐标">
+          <defs>
+            <pattern id="spg-grid" width="38" height="38" patternUnits="userSpaceOnUse">
+              <path d="M38 0H0V38" fill="none" stroke="#1c2c42" stroke-width="1" />
+            </pattern>
+            <marker id="spg-vec" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,4 L0,8 z" fill="#22c55e"/>
+            </marker>
+            <marker id="spg-ecc" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,4 L0,8 z" fill="#fb923c"/>
+            </marker>
+            <marker id="spg-rel" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L9,4 L0,8 z" fill="#a78bfa"/>
+            </marker>
+          </defs>
+          <rect width="780" height="300" fill="url(#spg-grid)" />
+
+          <!-- 坐标轴 -->
+          <line x1="60" y1="252" x2="440" y2="252" stroke="#475569" stroke-width="1.5"/>
+          <line x1="60" y1="252" x2="60" y2="40" stroke="#475569" stroke-width="1.5"/>
+          <text x="48" y="34" fill="#64748b" font-size="12" font-family="Microsoft YaHei, sans-serif">Y</text>
+          <text x="444" y="256" fill="#64748b" font-size="12" font-family="Microsoft YaHei, sans-serif">X</text>
+
+          <!-- 示教拍照位 C 与示教抓取位 G -->
+          <circle cx="150" cy="120" r="6" fill="#38bdf8"/>
+          <text x="112" y="112" fill="#7dd3fc" font-size="13" font-family="Microsoft YaHei, sans-serif">C 示教拍照位</text>
+          <circle cx="290" cy="86" r="6" fill="#fb923c"/>
+          <text x="300" y="80" fill="#fdba74" font-size="13" font-family="Microsoft YaHei, sans-serif">G 示教抓取位</text>
+
+          <!-- 偏心向量 C→G -->
+          <line x1="156" y1="118" x2="284" y2="88" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#spg-ecc)"/>
+          <text x="196" y="92" fill="#fdba74" font-size="12" font-family="Microsoft YaHei, sans-serif">偏心向量 G−C</text>
+
+          <!-- 基准 B 与运行 Q（标定物理点） -->
+          <circle cx="210" cy="196" r="6" fill="#22c55e"/>
+          <text x="150" y="220" fill="#86efac" font-size="13" font-family="Microsoft YaHei, sans-serif">B 基准物理点</text>
+          <circle cx="346" cy="164" r="6" fill="#a78bfa"/>
+          <text x="352" y="188" fill="#c4b5fd" font-size="13" font-family="Microsoft YaHei, sans-serif">Q 运行物理点</text>
+
+          <!-- 相对偏移 B→Q -->
+          <line x1="216" y1="194" x2="340" y2="166" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#spg-rel)"/>
+          <text x="250" y="176" fill="#c4b5fd" font-size="12" font-family="Microsoft YaHei, sans-serif">相对 XY</text>
+
+          <!-- 右侧公式 -->
+          <text x="474" y="40" fill="#8ee6d8" font-size="14" font-family="Microsoft YaHei, sans-serif">B、Q：基准 / 运行标定物理点</text>
+          <text x="474" y="62" fill="#8ee6d8" font-size="14" font-family="Microsoft YaHei, sans-serif">G：示教抓取位　C：示教拍照位</text>
+          <text x="474" y="98" fill="#94a3b8" font-size="13" font-family="Microsoft YaHei, sans-serif">平移标定：</text>
+          <text x="490" y="120" fill="#e2e8f0" font-size="13" font-family="Microsoft YaHei, sans-serif">相对 XY = Q − B，相对 R = 0</text>
+          <text x="474" y="152" fill="#94a3b8" font-size="13" font-family="Microsoft YaHei, sans-serif">平移旋转标定：</text>
+          <text x="490" y="174" fill="#e2e8f0" font-size="13" font-family="Microsoft YaHei, sans-serif">dR = 运行方向 − 基准方向</text>
+          <text x="490" y="196" fill="#e2e8f0" font-size="13" font-family="Microsoft YaHei, sans-serif">相对 XY = Q − B + 偏心补偿</text>
+          <text x="490" y="218" fill="#fb923c" font-size="12" font-family="Microsoft YaHei, sans-serif">补偿 = (G−C) − Rotate(G−C, dR)</text>
+          <text x="490" y="240" fill="#cbd5e1" font-size="13" font-family="Microsoft YaHei, sans-serif">绝对 XY = G + 相对 XY</text>
+          <text x="490" y="262" fill="#cbd5e1" font-size="13" font-family="Microsoft YaHei, sans-serif">绝对 R = 示教抓取角 + dR</text>
+        </svg>
+      </div>
+      <div class="caption">示意：基准点 B、运行点 Q 都先经标定矩阵换成物理坐标；平移旋转标定再按角度差 dR 补偿"拍照轴到抓取轴"的偏心向量 G−C。</div>
+
+      <div class="note">
+        <b>一句话理解：</b>平移标定只算位置差 Q−B；平移旋转标定还要把机构旋转带来的偏心补回来——G−C 是拍照轴到抓取轴的固定偏心，机构转过 dR 后这个偏心也跟着转， compensate = (G−C) − Rotate(G−C, dR) 就是需要额外补的量。绝对抓取坐标 = 示教抓取位 G + 相对偏移。角度单位为度：像素角在图像坐标系下顺时针为正，物理角按标定后坐标轴的数学旋转约定。
+      </div>
+      <div class="alt-flow"><b>关于公式来源：</b>帮助文档里的公式是图片、未被解析；本文的几何约定来自项目源码实现，不保证与原 VisionMaster 内部公式完全一致。上线前务必用一组已知点验证标定矩阵、偏心向量与角度方向，确认输出量级与符号都正确再接管机构。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按"控制量 → 建议 → 翻车症状"查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr><th>参数</th><th>实际控制的量</th><th>现场建议</th><th>出问题时的样子</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>标定类型</td>
+            <td>平移标定只算平移；平移旋转标定额外算角度差与偏心补偿。</td>
+            <td>机构会旋转就选"平移旋转标定"（默认）；只平移选"平移标定"更省事。</td>
+            <td>该选旋转却选了平移，旋转后抓取位整体偏一个随角度变化的量。</td>
+          </tr>
+          <tr>
+            <td>像素点 / 角度</td>
+            <td>基准与运行物料在图像上测得的点（旋转标定还要角度）。</td>
+            <td>基准像素点在"创建基准"时锁定；运行时像素点订阅上游视觉结果，取点要稳。</td>
+            <td>点取错或没进来，直接 NG；取点抖动会让抓取位跟着抖。</td>
+          </tr>
+          <tr>
+            <td>示教抓取位 G / 角度</td>
+            <td>基准物料的机构抓取位置与抓取角度，是绝对坐标的基准。</td>
+            <td>用示教方式准确录入，角度按物理坐标系约定（度）。</td>
+            <td>录错会让所有绝对抓取坐标整体偏移或整体转角。</td>
+          </tr>
+          <tr>
+            <td>示教拍照位 C</td>
+            <td>基准拍照轴位置，与 G 构成偏心向量 G−C。</td>
+            <td>旋转标定必填；相机平移不支持，拍照位变化须重建基准。</td>
+            <td>拍照位录错，偏心补偿错，旋转后偏差随角度放大。</td>
+          </tr>
+          <tr>
+            <td>旋转拍照使能 / 相对角度</td>
+            <td>相机随机构旋转时，把标定物理点绕 C 转过相机角度变化。</td>
+            <td>相机装在旋转轴上才开；相对角度按物理角约定填写。</td>
+            <td>该开没开时拍照角度一变就报 NG；开错则补偿方向反。</td>
+          </tr>
+          <tr>
+            <td>标定文件</td>
+            <td>像素坐标到物理坐标的换算矩阵来源。</td>
+            <td>用项目 .cal 文件；换标定后必须重新创建基准。</td>
+            <td>标定文件缺失或与拍照位不匹配，换算结果无物理意义。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>像素点、示教点、拍照点都必须是有限坐标；所有角度必须是有限数值。任一项无效都会返回 NG，并把六个结果清零，不会保留上次结果。单位由标定决定（通常 mm），本节点不关心单位、只做数值运算。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>基准快照 + 相对/绝对坐标 + 运行状态</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">相对坐标</h3>
+        <div class="sub">基准位 → 运行位的偏移</div>
+        <ul>
+          <li>相对 X / Y / R</li>
+          <li>旋转标定含偏心补偿</li>
+          <li>单位与标定物理坐标一致</li>
+          <li>平移标定时相对 R = 0</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">绝对坐标</h3>
+        <div class="sub">机构抓取位姿</div>
+        <ul>
+          <li>绝对 X / Y / R</li>
+          <li>绝对 XY = 示教抓取位 + 相对偏移</li>
+          <li>绝对 R = 示教抓取角 + dR</li>
+          <li>通常送发送领导下发机构</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">基准与运行</h3>
+        <div class="sub">建基准状态 + 流程输出</div>
+        <ul>
+          <li>基准已创建 / 基准点 X/Y/R</li>
+          <li>耗时（ms，float）</li>
+          <li>模块状态：0 = NG，1 = OK</li>
+          <li>失败时六个结果清零</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>类型</th><th>读法提示</th></tr></thead>
+        <tbody>
+          <tr><td>基准已创建</td><td>bool</td><td>是否已成功执行"创建基准"；false 时其余坐标为 0。</td></tr>
+          <tr><td>基准点 / X / Y / R</td><td>WpfPoint / double</td><td>创建基准时锁定的标定物理点与像素角度快照。</td></tr>
+          <tr><td>相对坐标 X / Y</td><td>double</td><td>基准位到运行位的位置偏移，单位同标定物理坐标。</td></tr>
+          <tr><td>相对坐标 R</td><td>double</td><td>运行方向与基准方向的角度差 dR，度，归一到 [−180, 180]；平移标定为 0。</td></tr>
+          <tr><td>绝对坐标 X / Y</td><td>double</td><td>机构抓取位置 = 示教抓取位 + 相对偏移。</td></tr>
+          <tr><td>绝对坐标 R</td><td>double</td><td>机构抓取角度 = 示教抓取角度 + dR，度。</td></tr>
+          <tr><td>耗时（ms）</td><td>float</td><td>模块单次运行时长，用来盯节拍。</td></tr>
+          <tr><td>模块状态</td><td>int</td><td>0 为 NG 显示红色，1 为 OK 显示绿色。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>从上到下，别跳步</p></div>
+    <ol class="checklist">
+      <li>先确认标定文件正确，像素点能经标定矩阵换成合理的物理坐标。</li>
+      <li>拿基准物料拍一帧，填好基准像素点 / 示教抓取位 / 拍照位，点"创建基准"，确认"基准已创建"为 true。</li>
+      <li>确认标定类型与机构一致：会旋转选"平移旋转标定"，只平移选"平移标定"。</li>
+      <li>旋转标定核对示教拍照位 C 与抓取位 G 的偏心方向，用已知旋转角验证补偿量级。</li>
+      <li>相机随机构旋转时开启"旋转拍照使能"，并核对旋转相对角度的符号约定。</li>
+      <li>用一组已知点（运行点 = 基准点、角度不变）验证相对坐标接近 0、绝对坐标接近示教抓取位。</li>
+      <li>出现 NG 读失败原因：未建基准、拍照角度变化未开使能、点或角度非有限，逐项排查。</li>
+      <li>换标定文件、拍照位或抓取位后必须重新"创建基准"；本节点只输出坐标，接管机构前再验证一次。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于 Tab 与继承项：</b>单点抓取节点 <code>SinglePointGrabNodeData</code> 继承 <code>CalculationFileNodeDataBase</code>（其再继承 InhertImageNodeDataBase）。相较单点对位，本节点多一个启用的<b>标定文件</b>输入（来自基类，GroupName=CalibrationFile），用于把像素点换算成标定物理点。自有参数全部在基本参数 Tab（标定类型、像素点、示教物理点、示教拍照物理点），自有结果在结果参数 Tab（基准快照、相对/绝对坐标共 11 项）。"创建基准"是快捷访问工具栏命令，不是普通参数。下表中继承的图像输入、ROI、屏蔽区、位置修正等项均未在本节点启用，保留行并标注「当前节点未启用，不显示」。本节点原样传递共享图像，不修改、不释放它。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自有主参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>标定类型</td><td>CalibrationType，默认"平移旋转标定"</td>
+            <td>平移标定（Tranform）只算平移；平移旋转标定（TranslationRotation）额外算角度差与偏心补偿。切换会刷新参数显隐。</td>
+            <td>单选按钮枚举；两组选项：平移标定 / 平移旋转标定。</td>
+          </tr>
+          <tr>
+            <td>像素点 · 点</td><td>PointInput；GroupName="像素点"</td>
+            <td>视觉在图像上测得的特征点。建基准时锁定基准像素点，运行时读运行像素点。须为有限坐标。</td>
+            <td>表单输入：自定义点，或从输入表达式订阅上游视觉点。</td>
+          </tr>
+          <tr>
+            <td>像素点 · 角度</td><td>IInputExpressionKey&lt;double&gt;，默认 0.0；GroupName="像素点"</td>
+            <td>像素角度，单位为度，图像坐标系下顺时针为正；参与基准/运行角度差计算。</td>
+            <td><span class="cond">平移旋转标定时显示</span>；可填数值或订阅角度表达式。</td>
+          </tr>
+          <tr>
+            <td>示教物理点 · 点</td><td>PointInput；GroupName="示教物理点"</td>
+            <td>基准物料的机构抓取位置 G，是绝对坐标的基准。须为有限坐标。</td>
+            <td>示教录入，或从输入表达式订阅物理点。</td>
+          </tr>
+          <tr>
+            <td>示教物理点 · 角度</td><td>IInputExpressionKey&lt;double&gt;，默认 0.0；GroupName="示教物理点"</td>
+            <td>机构抓取角度，单位为度，采用物理坐标系约定；参与绝对角度计算。</td>
+            <td>可填数值或订阅角度表达式。</td>
+          </tr>
+          <tr>
+            <td>示教拍照物理点 · 点</td><td>PointInput；GroupName="示教拍照物理点"</td>
+            <td>基准拍照轴位置 C，与抓取位 G 构成偏心向量 G−C。不支持生产时相机平移。</td>
+            <td><span class="cond">平移旋转标定时显示</span>；示教录入或订阅物理点。</td>
+          </tr>
+          <tr>
+            <td>示教拍照物理点 · 角度</td><td>IInputExpressionKey&lt;double&gt;，默认 0.0；GroupName="示教拍照物理点"</td>
+            <td>拍照物理角度，单位为度；建基准时连同旋转相对角度记入基准相机角。</td>
+            <td><span class="cond">平移旋转标定时显示</span>；可填数值或订阅。</td>
+          </tr>
+          <tr>
+            <td>旋转拍照使能</td><td>bool，默认 false；GroupName="示教拍照物理点"</td>
+            <td>相机随机构旋转时开启：把标定物理点绕 C 转过相机角度变化，方向增加同一角度。</td>
+            <td><span class="cond">平移旋转标定时显示</span>；开关勾选。</td>
+          </tr>
+          <tr>
+            <td>旋转相对角度</td><td>IInputExpressionKey&lt;double&gt;，默认 0.0；GroupName="示教拍照物理点"</td>
+            <td>相机附加旋转角，单位为度，物理坐标约定；与拍照角度相加构成相机角变化。</td>
+            <td><span class="cond">平移旋转标定且旋转拍照使能时显示</span>。</td>
+          </tr>
+          <tr>
+            <td>标定文件</td><td>CalculationFileInput；GroupName=CalibrationFile；继承自基类</td>
+            <td>读取 .cal 标定矩阵，把像素点换算成标定物理点。矩阵非法、缺失都会失败。</td>
+            <td>表单输入选择标定文件；换标定后须重新创建基准。</td>
+          </tr>
+          <tr>
+            <td>创建基准</td><td>DisplayCommand；GroupName=QuickAccessToolbar</td>
+            <td>快捷命令：读基准像素点（旋转时含角度与拍照角）、经矩阵变换后锁定为基准点，置"基准已创建"为 true。</td>
+            <td>节点上的"创建基准"按钮；运行前必须先执行一次。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>显隐逻辑：</b>UseAngles / UsePhotoPoint = 平移旋转标定；UseCaptureAngle = 平移旋转标定 且 旋转拍照使能。即像素角度、拍照点、拍照角度、旋转拍照使能在"平移标定"下隐藏；旋转相对角度还要再开旋转拍照使能才显示。Browsable(false) 的内部字段（HasReference、ReferencePixelPoint、ReferencePixelAngle、ReferenceCameraAngle）不显示在界面上，用来保存基准快照。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像输入</td><td>输入图像</td>
+            <td>继承的图像输入，作为流程图像来源；本节点只做坐标运算，原样传递且不释放共享图像。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td>
+            <td>继承的 ROI 类型设置。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI创建</td><td>ROI 的创建方式：绘制 / 继承。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>选择ROI</td><td>选择前序模块输出的 ROI 对象。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>形状</td><td>ROI 的几何形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI参数</td><td>ROI 的位置、尺寸等几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>ROI区域形状</td><td>当前 ROI 的几何，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td>
+            <td>绘制多边形，或继承前序模块的屏蔽区。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形（至少 3 个不同顶点）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区参数</td><td>显示 / 隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>继承的位置修正输入；本节点只做坐标运算、不改图像，未启用。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>与基类启用项的区别：</b>本表都是继承且未启用的图像类项。真正启用的继承项是"标定文件"（见运行参数章节），它来自 CalculationFileNodeDataBase，是坐标换算的关键输入；不要与这里未启用的位置修正混淆。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>本节点无专属显示样式项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像显示</td><td>无专属几何显示</td>
+            <td>本节点只输出坐标数值、不改图像，无专属图像几何显示样式。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">结果判断</td><td>结果判断</td>
+            <td>本节点无个数 / 字符判断开关；是否成功见模块状态（OK / NG）。</td>
+            <td><span class="cond">当前节点未启用，不显示</span></td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="8">文本显示</td><td>内容</td>
+            <td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td>
+            <td><span class="cond">当前节点未启用该 Tab</span></td>
+          </tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>字号</td><td>结果文本的字号大小。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>透明度</td><td>结果文本的透明度。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+          <tr><td>文本结果</td><td>文本显示解析后的文本数据。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果判断：</b>单点抓取没有按坐标大小判 OK / NG 的开关。要按相对/绝对坐标是否在容差内判定，请在下游「条件检测 / 数据筛选」里引用本节点结果做判定。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td>基准已创建</td><td>bool，是否已成功执行"创建基准"；false 表示尚不能直接运行。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>基准点</td><td>创建基准时锁定的标定物理点（WpfPoint）。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>基准点 X / Y</td><td>基准物理点的 X / Y 分量。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>基准点 R</td><td>基准像素角度，度。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>相对坐标 X / Y</td><td>基准位到运行位的位置偏移（旋转标定含偏心补偿），单位同标定物理坐标。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>相对坐标 R</td><td>运行方向与基准方向的角度差 dR，度，归一到 [−180, 180]；平移标定为 0。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>绝对坐标 X / Y</td><td>机构抓取位置 = 示教抓取位 + 相对偏移。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>绝对坐标 R</td><td>机构抓取角度 = 示教抓取角度 + dR，度。</td><td><span class="cond">只读 · 可订阅</span></td></tr>
+          <tr><td>耗时（ms）</td><td>float，代表该模块运行时耗费的时间；只计本节点自身。</td><td><span class="cond">框架通用 · 只读</span></td></tr>
+          <tr><td>模块状态</td><td>int，0 = NG（模块呈红色），1 = OK（模块呈绿色）；失败原因见 NG 提示。</td><td><span class="cond">框架通用 · 只读</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>清零与失败：</b>每次执行先把六个坐标结果置 0；未建基准、点或角度非有限、标定矩阵非法、拍照角度变化却未开旋转拍照使能、绝对角度非有限等情况都会返回 NG（"单点抓取失败：原因"）并保持坐标全 0，不保留上次结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+          <tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+    <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>先加载正确的标定文件，确认标定矩阵可用。</li>
+      <li>选标定类型：机构会旋转选"平移旋转标定"，只平移选"平移标定"。</li>
+      <li>录入示教抓取位（含角度），旋转标定再录入示教拍照位与偏心。</li>
+      <li>拿基准物料拍一帧，填好基准像素点（旋转时含角度/拍照角），点"创建基准"，确认"基准已创建"为 true。</li>
+      <li>把运行像素点订阅到上游视觉结果；相机随机构旋转时开"旋转拍照使能"并核对相对角度。</li>
+      <li>用已知点验证相对坐标接近 0、绝对坐标接近示教抓取位，确认量级与符号后再送「发送数据」下发机构。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-83B07C35-CD17-40BA-9D6B-0E3F757F3A1C.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>运算 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+
+
+
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

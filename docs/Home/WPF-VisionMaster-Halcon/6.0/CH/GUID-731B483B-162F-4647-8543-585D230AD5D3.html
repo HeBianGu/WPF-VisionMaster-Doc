@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>协议解析 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 通信</div>
+    <h1>协议解析 <span>完整指南</span></h1>
+    <p class="lead">把订阅来的协议数据，按文本分隔符、Python 脚本或字节规则拆成多个命名输出字段。上篇是现场视角的速查卡，下篇是源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：通信</span>
+      <span>输入：订阅的协议数据（字符串 / 字节数组）</span>
+      <span>输出：命名解析字段 / 解析结果 / 解析状态</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>把一段协议数据拆成多个可直接订阅的输出字段</span></div>
+    <div class="meta"><b>输入底线</b><span>订阅到的字符串或字节数组，可固定值直填</span></div>
+    <div class="meta"><b>核心产出</b><span>按输出列表命名的字段值、拼接结果、解析状态</span></div>
+    <div class="meta"><b>典型场景</b><span>串口 / TCP / PLC 报文拆字段后送数据记录或判断</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、三种方式怎么收敛、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>通信类 · 协议数据拆字段</p></div>
+<div class="card two-col">
+  <div class="card use-card"><h3>适合用它</h3><ul class="clean">
+    <li>上游通信设备（串口 / TCP / PLC）送来一段带分隔符的文本，需要按字段拆开，如 <span class="pill">1,23.5,OK</span>。</li>
+    <li>拿到的是定长二进制帧，需要按字节起止位置取出整数 / 浮点 / 字符串字段。</li>
+    <li>协议格式不规则，希望用一段 Python 脚本 <span class="pill">handleMessage(info)</span> 自定义拆分逻辑。</li>
+    <li>解析结果要作为下游节点的输入表达式（数据记录、字符比较、逻辑判断等）继续用。</li>
+  </ul></div>
+  <div class="card avoid-card"><h3>不适合 / 要注意</h3><ul class="clean">
+    <li>本节点只做「解析」，不负责收发数据；接收由「接收数据」等通信节点完成，发送由「发送数据」完成。</li>
+    <li>它不处理图像，也不改变流程图像：图像只做透传，节点不拥有也不释放输入图像。</li>
+    <li>文本解析按「输出列表」的顺序逐项对应拆分结果，字段数必须与输出项数对得上，否则该项判失败。</li>
+    <li>字符长度比较是本项目扩展校验，仅文本解析模式生效；不是 VM4.4 帮助文档里的参数。</li>
+    <li>脚本解析依赖本机 Python 解释器，超时上限 30 秒；部署现场要先确认解释器可用。</li>
+  </ul></div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+<div class="flowchart">
+<svg viewBox="0 0 1000 250" role="img" aria-label="接收数据到协议解析再到数据记录的流程，输出列表为节点内部项">
+  <defs>
+    <marker id="arrow-ps" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#5eead4"/></marker>
+    <marker id="arrow-ps-note" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#fb923c"/></marker>
+  </defs>
+  <g font-family="Microsoft YaHei, sans-serif" font-size="15">
+    <rect x="20" y="80" width="150" height="64" rx="12" fill="#16243a" stroke="#5eead4" stroke-width="2"/>
+    <text x="95" y="108" fill="#e8f7f4" text-anchor="middle">接收数据</text>
+    <text x="95" y="130" fill="#8ee6d8" text-anchor="middle" font-size="11">通信设备订阅</text>
+
+    <rect x="225" y="80" width="160" height="64" rx="12" fill="#16243a" stroke="#7c3aed" stroke-width="2.5"/>
+    <text x="305" y="108" fill="#f3ecff" text-anchor="middle">协议解析</text>
+    <text x="305" y="130" fill="#c4b5fd" text-anchor="middle" font-size="11">文本 / 脚本 / 字节</text>
+
+    <rect x="440" y="80" width="160" height="64" rx="12" fill="#16243a" stroke="#5eead4" stroke-width="2"/>
+    <text x="520" y="108" fill="#e8f7f4" text-anchor="middle">数据记录</text>
+    <text x="520" y="130" fill="#8ee6d8" text-anchor="middle" font-size="11">字段落库 / 存表</text>
+
+    <rect x="655" y="80" width="150" height="64" rx="12" fill="#16243a" stroke="#5eead4" stroke-width="2"/>
+    <text x="730" y="108" fill="#e8f7f4" text-anchor="middle">字符比较</text>
+    <text x="730" y="130" fill="#8ee6d8" text-anchor="middle" font-size="11">校验字段内容</text>
+
+    <line x1="170" y1="112" x2="222" y2="112" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps)"/>
+    <line x1="385" y1="112" x2="438" y2="112" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps)"/>
+    <line x1="600" y1="112" x2="653" y2="112" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps)"/>
+
+    <rect x="225" y="8" width="160" height="50" rx="10" fill="#2a1f12" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="305" y="30" fill="#ffd9b3" text-anchor="middle" font-size="12">解析内容（订阅数据）</text>
+    <text x="305" y="48" fill="#fb923c" text-anchor="middle" font-size="10">节点内（非独立节点）</text>
+    <line x1="305" y1="58" x2="305" y2="78" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-ps-note)"/>
+
+    <rect x="225" y="178" width="160" height="56" rx="10" fill="#2a1f12" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="305" y="199" fill="#ffd9b3" text-anchor="middle" font-size="12">输出列表 · 结果判断</text>
+    <text x="305" y="217" fill="#fb923c" text-anchor="middle" font-size="10">节点内（非独立节点）</text>
+    <line x1="305" y1="144" x2="305" y2="176" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-ps-note)"/>
+  </g>
+</svg>
+<div class="caption">实线 = 源码中真实的通信 / 逻辑节点；橙色虚线框 = 协议解析节点内部项，不占主链节点位。</div>
+</div><div class="alt-flow">
+  <b>说明：</b>「接收数据」订阅到字符串或字节后送进「协议解析」；解析出的各字段（如 <span class="pill">温度</span>、<span class="pill">状态</span>）可直接进「数据记录」落表，或进「字符比较 / 逻辑」做进一步判断。若上游是相机 IO 触发，也可把「接收数据」换成「相机IO通信」。解析内容既支持订阅上游表达式，也可直接填固定值做离线调试。
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从解析内容到解析状态的五步</p></div>
+<div class="diagram">
+<svg viewBox="0 0 1000 150" role="img" aria-label="从解析内容到解析状态的五步收敛流程">
+  <defs><marker id="arrow-ps2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#5eead4"/></marker></defs>
+  <g font-family="Microsoft YaHei, sans-serif" font-size="13">
+    <rect x="10" y="40" width="170" height="62" rx="10" fill="#16243a" stroke="#7c3aed" stroke-width="1.6"/>
+    <text x="95" y="66" fill="#c4b5fd" text-anchor="middle" font-size="11">STEP 01</text>
+    <text x="95" y="88" fill="#f3ecff" text-anchor="middle">取解析内容</text>
+
+    <rect x="205" y="40" width="170" height="62" rx="10" fill="#16243a" stroke="#7c3aed" stroke-width="1.6"/>
+    <text x="290" y="66" fill="#c4b5fd" text-anchor="middle" font-size="11">STEP 02</text>
+    <text x="290" y="88" fill="#f3ecff" text-anchor="middle">按方式预处理</text>
+
+    <rect x="400" y="40" width="170" height="62" rx="10" fill="#16243a" stroke="#7c3aed" stroke-width="1.6"/>
+    <text x="485" y="66" fill="#c4b5fd" text-anchor="middle" font-size="11">STEP 03</text>
+    <text x="485" y="88" fill="#f3ecff" text-anchor="middle">拆字段 / 跑脚本</text>
+
+    <rect x="595" y="40" width="170" height="62" rx="10" fill="#16243a" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="680" y="66" fill="#8ee6d8" text-anchor="middle" font-size="11">STEP 04</text>
+    <text x="680" y="88" fill="#e8f7f4" text-anchor="middle">逐项类型校验</text>
+
+    <rect x="790" y="40" width="180" height="62" rx="10" fill="#16243a" stroke="#0f766e" stroke-width="1.6"/>
+    <text x="880" y="66" fill="#8ee6d8" text-anchor="middle" font-size="11">STEP 05</text>
+    <text x="880" y="88" fill="#e8f7f4" text-anchor="middle">结果 / 状态置位</text>
+
+    <line x1="180" y1="71" x2="203" y2="71" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps2)"/>
+    <line x1="375" y1="71" x2="398" y2="71" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps2)"/>
+    <line x1="570" y1="71" x2="593" y2="71" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps2)"/>
+    <line x1="765" y1="71" x2="788" y2="71" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ps2)"/>
+  </g>
+</svg>
+</div><ol class="steps">
+  <li><b>取解析内容：</b>从「解析内容」表达式取值；结果是字节数组时按模式转成大写十六进制串或 UTF-8 文本，否则取 <span class="pill">ToString()</span>。取不到直接判失败。</li>
+  <li><b>按方式预处理：</b>文本模式先做字符长度比较（开启时），再用分隔符拆成字符串数组；字节模式把文本转成字节数组（ASCII 开则按字符编码，关则按 16 进制）；脚本模式校验路径与解释器。</li>
+  <li><b>拆字段 / 跑脚本：</b>文本按输出列表顺序逐项对应；字节按每项起止位置截取并按顺序重排；脚本调用 <span class="pill">getOutputParam()</span> 取输出定义、<span class="pill">handleMessage(info)</span> 取结果字典。</li>
+  <li><b>逐项类型校验：</b>每项按「整数 / 浮点 / 字符串」校验并规范化取值；任一项失败该项置空、状态为 false。</li>
+  <li><b>结果 / 状态置位：</b>全部输出项都成功才算解析成功——状态置 1、结果按分隔符拼接输出；否则状态置 0、返回错误信息，且已知的部分字段仍保留。</li>
+</ol>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先定方式，再配输出列表</p></div>
+<div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody>
+<tr><td>方式选择</td><td>决定走哪条解析分支</td><td>格式规整用文本，定长帧用字节，规则复杂用脚本；切换后下方参数随之显隐。</td><td>选错方式，下方参数对不上，解析全失败</td></tr>
+<tr><td>解析内容</td><td>待解析的原始数据</td><td>优先订阅「接收数据」的输出；离线调试可直接填固定值。</td><td>订阅断链或值为空，直接报「协议数据获取失败」</td></tr>
+<tr><td>分隔符</td><td>文本字段的分界</td><td>用数据里真实存在的分隔符；换行类选 \r / \n / \r\n。</td><td>分隔符与实际不符，字段数与输出项对不上</td></tr>
+<tr><td>路径选择</td><td>Python 脚本文件</td><td>脚本需实现 getOutputParam() 与 handleMessage(info)，放在可靠路径。</td><td>路径空 / 文件不存在 / 无解释器，脚本模式直接失败</td></tr>
+<tr><td>ASCII数据</td><td>字节按字符还是按数值解</td><td>定长数值帧关掉（16 进制），纯文本帧打开（ASCII 字符）。</td><td>开关与数据形态不符，数值解出乱码或越界</td></tr>
+<tr><td>字符长度比较 / 字符长度</td><td>文本定长校验</td><td>报文定长时打开并填期望字符数；变长报文保持关闭。</td><td>长度设错，即使内容正确也判失败</td></tr>
+<tr><td>输出列表</td><td>字段名 / 类型 / 字节位置</td><td>按数据字段顺序逐项添加；字节模式再填起止位置、顺序、类型。</td><td>项数或类型与数据不符，对应字段解析失败</td></tr>
+</tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>三类结果：字段 / 解析 / 运行</p></div>
+<div class="result-grid">
+  <div class="result-card"><h3 class="tag-geo">命名输出字段</h3><div class="sub">下游可直接订阅</div><ul>
+    <li>按「输出列表」的名称逐项输出</li><li>类型分整数 / 浮点 / 字符串</li><li>值随解析成功与否刷新</li>
+  </ul></div>
+  <div class="result-card"><h3 class="tag-quality">解析结果</h3><div class="sub">整帧拼接值</div><ul>
+    <li>协议解析结果：各字段按分隔符拼回的字符串</li><li>协议解析状态：1 成功 / 0 失败</li><li>失败时保留已解析出的部分字段</li>
+  </ul></div>
+  <div class="result-card"><h3 class="tag-run">运行信息</h3><div class="sub">节点级状态</div><ul>
+    <li>耗时(ms)：本次解析耗时</li><li>模块状态(INT)：1 成功 / 0 失败</li><li>错误信息：失败原因提示</li>
+  </ul></div>
+</div><div class="result-table"><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义与读法</th></tr></thead><tbody>
+<tr><td>协议解析结果</td><td>各输出字段按分隔符拼接的字符串；供整帧记录或快速查看。</td></tr>
+<tr><td>协议解析状态</td><td>1 表示全部字段解析成功，0 表示有字段失败或未解析。</td></tr>
+<tr><td>输出列表各字段</td><td>按名称输出的值，是下游订阅的主要结果；整数 / 浮点按类型规范化。</td></tr>
+<tr><td>耗时(ms)</td><td>本次解析的执行耗时，节拍敏感时关注。</td></tr>
+<tr><td>模块状态(INT) / 模块状态</td><td>节点级成功标志，1 成功、0 失败或未测量。</td></tr>
+</tbody></table></div></div><div class="note"><b>判定口径：</b>本节点没有独立的「结果判断」开关——解析成功与否由「每个输出项都通过类型校验」决定。要按字段值做业务判定，把输出字段接到「字符比较 / 逻辑」等节点。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>解析不出字段时按顺序查</p></div>
+<ol class="checklist"><li>先确认上游「解析内容」有数据：订阅断链或固定值为空，会直接报「协议数据获取失败」。</li><li>文本解析失败：核对分隔符是否真实存在、输出列表项数是否与字段数一致，字段顺序是否对应。</li><li>开了「字符长度比较」却失败：确认期望字符数与实际报文长度一致，注意空格与换行是否计入。</li><li>字节解析解出乱码 / 越界：检查「ASCII数据」开关、每项起止位置（闭区间）与顺序 ABCD / BADC / DCBA / CDAB。</li><li>某项字段一直为空：该项类型与数据不符（如把文本填进「整数」），或起止位置超出数据范围。</li><li>脚本模式失败：确认已选脚本路径、文件存在、本机 Python 可用（VISIONMASTER_PYTHON 或程序目录 python.exe），且 30 秒内跑完。</li><li>脚本输出与参数定义不匹配：脚本 getOutputParam() 声明的字段与 handleMessage(info) 返回的键要一致。</li><li>下游取不到字段：用字段订阅时名称要与「输出列表」中的名称完全一致，类型按整数 / 浮点 / 字符串对应。</li></ol>
+</section>
+
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>本节点是通信节点，继承 CommunicationNodeDataBase → InhertImageNodeDataBase → ExclusionNodeDataBase → ROINodeDataBase。它没有重写 GetROIGotoStatePresenters() / GetExclusionGotoStatePresenters()，两者默认均为空；UseFromROIShapeExpression() = false。因此 ROI 区域、屏蔽区、位置修正三组继承项在当前节点均未启用，按约定保留行并标注「当前节点未启用，不显示」。节点自有参数全部位于「基本参数」Tab 的「解析方式 / 输出列表」分组；结果显示、结果参数、流程控制、显示参数则沿用基类通用项。
+  </div>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自有主参数</p></div>
+<div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+<tr><td>方式选择</td><td>枚举 <span class="pill">文本解析 </span><span class="pill">脚本解析 </span><span class="pill">字节解析</span>，默认文本解析</td><td>决定解析分支；切换后下方专用参数随之显隐。</td><td>用下拉选择；三种方式对应三套输出规则</td></tr>
+<tr><td>解析内容</td><td>表达式输入</td><td>订阅需解析的数据，也可直接输入固定值；字节数组按模式转十六进制串或文本。</td><td>用表达式订阅上游，或固定值调试</td></tr>
+<tr><td>分隔符</td><td>字符串，默认 <span class="pill">,</span></td><td>文本模式下字段间的分隔符，可下拉选也可自定义。</td><td><span class="cond">文本解析时显示</span>；预设 ; , _ \r \n \r\n</td></tr>
+<tr><td>路径选择</td><td>Python 脚本文件（.py）</td><td>选择定义 getOutputParam() 与 handleMessage(info) 的脚本文件。</td><td><span class="cond">脚本解析时显示</span>；用文件对话框选择</td></tr>
+<tr><td>ASCII数据</td><td>开关，默认关</td><td>字节模式下：关=按 16 进制字节解析，开=按 ASCII 字符解析。</td><td><span class="cond">字节解析时显示</span>；定长数值帧关、文本帧开</td></tr>
+<tr><td>字符长度比较</td><td>开关，默认关</td><td>文本模式下按期望字符数校验解析内容长度。</td><td><span class="cond">文本解析时显示</span>；定长报文才开</td></tr>
+<tr><td>字符长度</td><td>int，默认 0</td><td>期望的字符数，与「字符长度比较」配套。</td><td><span class="cond">文本解析且字符长度比较开启时显示</span></td></tr>
+<tr><td>输出列表</td><td>参数列表（名称 / 类型 / 起止位置 / 顺序）</td><td>定义要拆分出的字段及各自规则；脚本模式下由脚本声明自动填充且只读。</td><td>逐项添加；脚本模式不可增删</td></tr>
+</tbody></table></div><div class="note"><b>方式切换与显隐：</b>源码通过 BindingVisiblableMethodName 控制——分隔符 / 字符长度比较仅文本解析显示，路径选择仅脚本解析显示，ASCII数据仅字节解析显示，字符长度还需「字符长度比较」开启。输出列表在脚本模式由 getOutputParam() 的声明替换，不能手动增删。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排）</p></div>
+<div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody>
+<tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>选择形状 ROI 或图像掩膜 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>继承方式</td><td>从参数创建 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>选择ROI</td><td>选择前序 ROI 结果作为检测域。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>形状</td><td>设置 ROI 绘制形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息 / 点 / 坐标输入基准与运行位姿，修正 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+</tbody></table></div><div class="note"><b>为什么不显示：</b>协议解析不读取图像、不画 ROI，其 InvokeInhert 完全不接触 currentImage。基类 GetROIGotoStatePresenters() 与 GetExclusionGotoStatePresenters() 默认首行即 yield break，返回空，故 UseROI() / UseExclusion() 均为 false；UseFromROIShapeExpression() = false，位置修正也随之不启用。这些行保留仅为与软件属性面板结构对齐。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+<div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+<tr><td class="grp" rowspan="2">图像显示</td><td>ROI区域显示样式</td><td>检测区域 ROI 的显示样式（几何由 ROI 区域参数决定）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>屏蔽区域显示样式</td><td>屏蔽区的显示样式（几何由屏蔽区参数决定）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无独立的个数 / 字符判断开关，解析成功与否由各输出项的类型校验决定。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td>默认注入解析结果；按需编辑</td></tr>
+<tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡</td></tr>
+<tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td>按现场可读性选</td></tr>
+<tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td>与 OK 色区分</td></tr>
+<tr><td>字号</td><td>结果文本的字号大小。</td><td>按屏幕分辨率调整</td></tr>
+<tr><td>透明度</td><td>结果文本的透明度。</td><td>背景复杂时降低</td></tr>
+<tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td>一般保持默认</td></tr>
+<tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td>只读，供下游订阅</td></tr>
+</tbody></table></div><div class="note"><b>说明：</b>协议解析本身不改图像，故图像显示的两组样式与结果判断开关在此节点未启用；文本显示为基类通用项，字段值本身仍可通过「结果参数」与输出表达式订阅。要按字段值做判定，请接「字符比较 / 逻辑」节点。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 均为只读</p></div>
+<div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义与读法</th></tr></thead><tbody>
+<tr><td>协议解析结果</td><td>各输出字段按分隔符拼接的字符串；只读。</td></tr>
+<tr><td>协议解析状态</td><td>bool，1 表示全部字段解析成功、0 表示失败；只读。</td></tr>
+<tr><td>输出列表各字段</td><td>按名称输出的字段值（整数 / 浮点 / 字符串），供下游表达式订阅。</td></tr>
+<tr><td>耗时(ms)</td><td>模块本次运行耗时；只读。</td></tr>
+<tr><td>模块状态(INT)</td><td>1 成功、0 失败或未测量；只读。</td></tr>
+<tr><td>模块状态</td><td>模块状态的布尔显示；只读。</td></tr>
+</tbody></table></div><div class="note"><b>输出字段订阅：</b>输出列表的每一项都通过 GetInputExpressions 暴露为输入表达式，名称与「输出列表」中的名称一致，类型按整数 / 浮点 / 字符串映射。下游节点订阅时按此名称选取。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+<div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+<tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+<tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+<tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+</tbody></table></div><div class="note">本节点 GetUseTabNames 由基类动态收集；流程控制三项继承自 VisionNodeDataBase，保持默认即可，不影响协议解析行为。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+<div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+<tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+<tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+</tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+<div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点的继承链不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+<ol class="steps"><li>先接好上游「接收数据」，确认「解析内容」能订阅到数据；离线调试可直接填固定值。</li><li>选「方式选择」：规整文本用文本解析，定长帧用字节解析，不规则协议用脚本解析。</li><li>文本解析：定「分隔符」，按字段顺序逐项添加「输出列表」并设好类型；定长报文再开「字符长度比较」并填「字符长度」。</li><li>字节解析：设「ASCII数据」，为每个字段填起止位置（闭区间）、顺序 ABCD / BADC / DCBA / CDAB 与类型。</li><li>脚本解析：选好 .py 路径，确认脚本实现 getOutputParam() 与 handleMessage(info)，字段由脚本声明自动填充。</li><li>跑一次，核对「协议解析状态」与各输出字段值；失败时按错误信息定位分隔符 / 位置 / 类型 / 脚本。</li><li>把需要的输出字段接到「数据记录」落表，或接「字符比较 / 逻辑」做业务判定；运行信息可送「耗时统计」。</li></ol>
+</section>
+
+  <a class="next-doc" href="GUID-CC43114B-3D6C-42D8-A167-8918A2D278E3.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>通信 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

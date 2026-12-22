@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>圆弧对缺陷检测 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 缺陷检测</div>
+    <h1>圆弧对缺陷检测 <span>完整指南</span></h1>
+    <p class="lead">以一对同心圆弧为基准，沿弧等距布卡尺采样边缘点对，比对基准圆弧的宽度与连续性，检出圆环状边缘的断裂、凸起、凹陷等缺陷。上篇从现场视角讲原理、接流程、参数怎么调；下篇按源码事实逐 Tab 拆解——并如实说明当前 HALCON 版为未实现占位节点。</p>
+    <div class="hero-tags">
+      <span>分类：缺陷检测（源码 Display GroupName=缺陷检测，Order=80）</span>
+      <span>实现状态：<b>HALCON 版未实现占位</b>，Invoke 抛 NotImplementedException</span>
+      <span>原软件输入：一对同心圆弧基准（外部传入或前序圆查找）</span>
+      <span>OpenCV 版：有候选实现（Circles(gray, 2)）</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>检测圆弧的凹凸部分与断裂部分；适用于“呈现圆环状分布、具有一定径向宽度”的边缘区域</span></div>
+    <div class="meta"><b>实现现状</b><span>当前 HALCON 工程仅占位：类体只有 Display 特性，Invoke 直接抛异常，无任何参数与结果定义</span></div>
+    <div class="meta"><b>原软件能力</b><span>边缘点对 + 同心圆弧基准 + 宽度合格范围 + 断裂/凸起/凹陷判定（不判缺陷极性）</span></div>
+    <div class="meta"><b>替代方案</b><span>圆定位用“圆查找”，几何缺陷用已实现的“边缘模型缺陷检测”</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、原软件怎么用、与直线边缘的差异、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>适用与不适用</p></div>
+    <div class="card">
+      <div class="note warn"><b>先说清楚：</b>当前 HALCON 版该节点未实现，运行会抛 NotImplementedException，不能直接使用。以下内容是原商用软件的能力说明，作为需求理解与替代方案选择的参考。</div>
+      <table>
+        <thead><tr><th>场景</th><th>原软件是否适合</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>圆环状、有径向宽度的边缘区域（如轴承、环件端面）</td><td><span class="pill">适合</span></td><td>以同心圆弧对为基准，比对宽度与连续性。</td></tr>
+          <tr><td>圆弧边缘的断裂、凸起、凹陷</td><td><span class="pill">适合</span></td><td>分析边缘对存在性与宽度，检出断裂/宽度异常。</td></tr>
+          <tr><td>需要区分亮缺陷/暗缺陷极性</td><td><span class="pill">不适合</span></td><td>原软件不判缺陷极性，只检断裂与宽度异常。</td></tr>
+          <tr><td>没有同心圆弧基准、需本模块自己找圆</td><td><span class="pill">注意</span></td><td>原软件可“内部自行查找”（基于圆查找分别找内外圆组成同心对）。</td></tr>
+          <tr><td>直接在当前 HALCON 工程运行</td><td><span class="pill">不可用</span></td><td>未实现占位节点，Invoke 抛异常。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>定位到判废</p></div>
+    <div class="card">
+      <svg viewBox="0 0 680 150" width="100%" role="img" aria-label="圆弧对缺陷检测推荐流程">
+        <defs>
+          <marker id="ar-acp" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+        <rect x="8" y="52" width="92" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="54" y="80" text-anchor="middle" font-size="13" fill="#101c2c">图像源</text>
+        <line x1="102" y1="75" x2="140" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-acp)"/>
+        <rect x="142" y="52" width="112" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="198" y="80" text-anchor="middle" font-size="13" fill="#101c2c">圆查找 ×2</text>
+        <line x1="256" y1="75" x2="294" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-acp)"/>
+        <rect x="296" y="52" width="124" height="46" rx="10" fill="#fef3c7" stroke="#d97706"/>
+        <text x="358" y="80" text-anchor="middle" font-size="13" fill="#101c2c">圆弧对缺陷检测</text>
+        <line x1="422" y1="75" x2="460" y2="75" stroke="#d97706" stroke-width="1.6" marker-end="url(#ar-acp)"/>
+        <rect x="462" y="52" width="100" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="512" y="80" text-anchor="middle" font-size="13" fill="#101c2c">结果判断</text>
+        <line x1="564" y1="75" x2="600" y2="75" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ar-acp)"/>
+        <rect x="602" y="52" width="70" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="637" y="80" text-anchor="middle" font-size="13" fill="#101c2c">判废</text>
+        <text x="358" y="122" text-anchor="middle" font-size="11" fill="#ea580c">黄色节点 HALCON 版当前不可运行</text>
+        <text x="198" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">内外圆组成同心对</text>
+        <text x="512" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">按缺陷个数/宽度判</text>
+      </svg>
+      <div class="steps">
+        <div style="margin-bottom:8px">接图像源；用两个圆查找分别找出外径圆与内径圆，组成同心圆弧对（或外部传入基准圆弧）。</div>
+        <div style="margin-bottom:8px">针对待检圆弧对绘制 ROI，限定检测区域。</div>
+        <div style="margin-bottom:8px">按两圆半径之差（外径半径 − 内径半径）与实际需求，确定圆弧宽度合格范围。</div>
+        <div style="margin-bottom:8px">在运行参数页签设置圆弧宽度合格范围、边缘查找类型、极性、卡尺与缺陷筛选参数。</div>
+        <div>执行一次输出检测结果图，红色圆弧对即宽度不合格的缺陷；按缺陷信息调整参数直至符合预期。</div>
+      </div>
+      <div class="note"><b>说明：</b>圆查找、ROI 为独立节点/机制；本节点只接收同心圆弧基准并做缺陷比对。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>与直线边缘的四项差异（原软件）</p></div>
+    <div class="card">
+      <div class="note">原帮助页说明：本模块基本算法原理与“直线边缘缺陷检测”基本相同，但有四项差异。</div>
+      <table>
+        <thead><tr><th>差异项</th><th>描述（原软件）</th></tr></thead>
+        <tbody>
+          <tr><td>待检测区域特征</td><td>待检区域需具有“呈现圆环状分布、且具有一定径向宽度”的特征，且较为明显。</td></tr>
+          <tr><td>查找对象</td><td>查找的是“边缘点对”，而非“边缘点”。</td></tr>
+          <tr><td>缺陷极性判定</td><td>不判定缺陷极性，仅检测目标线条是否存在断裂或宽度异常（凸出或凹陷）。</td></tr>
+          <tr><td>内部逻辑</td><td>获取基准圆弧对分“从外部获取”和“内部自行查找”；内部查找基于圆查找分别找外径圆与内径圆，组成同心圆弧对。</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <thead><tr><th>环节</th><th>做法（原软件）</th><th>现场含义</th></tr></thead>
+        <tbody>
+          <tr><td>取得基准圆弧对</td><td>外部传入同心圆弧，或内部用圆查找找内外圆组成。</td><td>圆环特征不明显时难以建立可靠基准。</td></tr>
+          <tr><td>等距布卡尺</td><td>沿基准圆弧按卡尺间距/数量放置卡尺，按极性采样边缘点对。</td><td>卡尺须落在有效域与 ROI 内。</td></tr>
+          <tr><td>宽度比对</td><td>统计同心圆弧对最小/最大/平均宽度与近似面积，超出宽度合格范围的视为缺陷。</td><td>宽度范围用半径差先估算再设。</td></tr>
+          <tr><td>缺陷聚类与筛选</td><td>缺陷点投影到基准圆弧，按缺陷尺寸/面积阈值筛选，检出断裂/凸起/凹陷。</td><td>尺寸/面积使能开启时过滤小缺陷。</td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><b>边界：</b>以上是原商用软件的行为描述。当前 HALCON 源码不含这些算法，不能据此认为本工程具备该能力。OpenCV 版仅有“霍夫圆数量”近似判定，见 PART 02。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>原软件运行参数</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>顺序</th><th>调什么</th><th>建议</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 边缘查找类型</td><td>最宽 / 最接近 / 最强最接近边缘对</td><td>按圆弧边缘特征选；配合理想宽度使用。</td></tr>
+          <tr><td>2 · 极性</td><td>边缘 0/1 极性（从黑到白 / 从白到黑 / 任意极性）</td><td>按明暗过渡方向设，错极性会找不到边。</td></tr>
+          <tr><td>3 · 边缘阈值</td><td>梯度阈值，0~255</td><td>越大抗噪越强但边缘点越少，过高会漏目标边。</td></tr>
+          <tr><td>4 · 卡尺</td><td>卡尺宽度 / 高度 / 间距 / 数量 / 滤波尺寸</td><td>噪点多调大宽度与滤波；数量按弧长与间距定。</td></tr>
+          <tr><td>5 · 宽度合格范围</td><td>理想宽度 + 宽度合格范围</td><td>本模块主要调节参数；先用卡尺量出大致圆弧宽度（内外圆半径差）再设。</td></tr>
+          <tr><td>6 · 缺陷筛选</td><td>缺陷尺寸使能/阈值、缺陷面积使能/阈值</td><td>开启后小于阈值的缺陷被过滤，先去噪再定最小缺陷。</td></tr>
+          <tr><td>7 · 拟合与追踪</td><td>剔除点数 / 剔除阈值 / 容忍角度 / 追踪容忍角度</td><td>离群点多调大剔除参数；角度类按实际波动设。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>说明：</b>宽度合格范围是主调节参数——只有在该范围内的圆弧对宽度才算合格，超出即缺陷；缺陷尺寸使能指投影到基准圆弧的像素尺寸大于阈值才生效，缺陷面积使能指缺陷轮廓与基准圆弧围成面积大于阈值才查找。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>缺陷 + 圆弧 + 卡尺（原软件）</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>结果</th><th>读法</th></tr></thead>
+        <tbody>
+          <tr><td>模块状态</td><td>int 型，0=NG（红），1=OK（绿）。</td></tr>
+          <tr><td>缺陷个数 / ROI缺陷个数</td><td>总缺陷数与每个 ROI 的缺陷数；判废主要依据。</td></tr>
+          <tr><td>检测圆弧</td><td>圆弧中心点/中心 X/Y、内径、外径、起始角度、角度范围。</td></tr>
+          <tr><td>缺陷框 / 中心 / 宽高 / 角度 / 索引</td><td>缺陷区域框及其几何量，索引与缺陷数据等长。</td></tr>
+          <tr><td>缺陷尺寸 / 缺陷面积 / 缺陷类型</td><td>沿轨迹方向的缺陷长度、缺陷框面积与类型（6/8/9）。</td></tr>
+          <tr><td>标准圆环</td><td>圆心、内径、外径、起始角度、角度范围。</td></tr>
+          <tr><td>理想卡尺点 / 数量 / 状态</td><td>理想边缘点坐标、创建状态与数量（含每 ROI 数量）。</td></tr>
+          <tr><td>缺陷综合信息</td><td>最小/最大/平均宽度、近似面积、最小/最大边缘点与极性、分数、距离与状态。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>提示：</b>以上是原软件结果项；当前 HALCON 版未定义任何结果参数，实际可用结果以工程为准。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>异常与对策</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>现象</th><th>可能原因</th><th>对策</th></tr></thead>
+        <tbody>
+          <tr><td>运行抛 NotImplementedException</td><td>当前 HALCON 版为未实现占位节点</td><td>改用替代方案：圆查找 / 边缘模型缺陷检测。</td></tr>
+          <tr><td>原软件：找不到边缘对</td><td>极性反了、边缘阈值过高、卡尺不在有效域/ROI 内</td><td>核对极性，降低阈值，确认卡尺位置。</td></tr>
+          <tr><td>原软件：宽度判定异常</td><td>宽度合格范围设置不当、选错边缘查找类型</td><td>先用卡尺/半径差量宽度，再设范围并切换查找类型。</td></tr>
+          <tr><td>原软件：缺陷误报多</td><td>尺寸/面积使能未开或阈值过小、未屏蔽干扰</td><td>开启尺寸/面积筛选并调大阈值。</td></tr>
+          <tr><td>原软件：缺陷漏检</td><td>阈值过大、圆环特征不明显、基准圆查找偏差</td><td>调小阈值，改善圆查找质量与 ROI。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="part-head" id="part-source">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按源码事实逐 Tab 拆解：实现状态 → 基本/运行参数 → 结果显示 → 结果参数 → 流程控制/显示参数/其他参数 → 推荐配置顺序与双版本对照。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>实现状态</h2><p>源码事实：HALCON 版未实现占位</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>源码事实</th></tr></thead>
+        <tbody>
+          <tr><td>源文件</td><td>Plugins/Halcons/...DefectDetection/NodeDatas/ArcPairDefectDetectionNodeData.cs</td></tr>
+          <tr><td>继承</td><td>HalconNodeDataBase</td></tr>
+          <tr><td>Display 特性</td><td>Name=圆弧对缺陷检测，GroupName=缺陷检测，Description=使用霍夫圆检测圆弧对数量异常，Order=80，Icon=AreaChart</td></tr>
+          <tr><td>Invoke</td><td>protected override ... Invoke(HImage fromImage) { throw new System.NotImplementedException(); }</td></tr>
+          <tr><td>参数</td><td>无任何 [Tab] 参数定义</td></tr>
+          <tr><td>结果</td><td>无任何结果属性、无 GetDefaultTextResultNames</td></tr>
+          <tr><td>GetUseTabNames</td><td>未覆盖，无专有 Tab</td></tr>
+          <tr><td>结论</td><td>占位节点：可编译、可加入流程，但运行即抛异常，不具备检测能力</td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><b>不要误解：</b>Description 里的“使用霍夫圆检测圆弧对数量异常”只是特性描述，源码中没有任何对应算法实现。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 按显示条件对照</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>源码事实</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="3">框架继承</td><td>图像输入</td><td>继承 HalconNodeDataBase 的前序结果图像输入机制。</td></tr>
+          <tr><td>ROI区域</td><td>框架保留；本节点未定义 CreateROIRegion 相关参数。</td></tr>
+          <tr><td>屏蔽区 / 位置修正</td><td>框架保留；本节点未覆盖相关形状与位置修正入口。</td></tr>
+          <tr><td class="grp" rowspan="1">本节点</td><td>自有基本参数</td><td><span class="cond">未定义</span>；无同心圆弧基准输入属性，原软件的“外部传入/内部圆查找”在本实现中不存在。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>读法：</b>此表只有框架继承项，没有本节点的实际参数；因为类体为空占位。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>运行参数</h2><p>Tab：运行参数 · 源码 0 项 / 原软件参考项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>当前源码</th><th>原软件参考</th></tr></thead>
+        <tbody>
+          <tr><td>边缘查找类型</td><td><span class="cond">未定义</span></td><td>最宽 / 最接近 / 最强最接近边缘对。</td></tr>
+          <tr><td>边缘 0/1 极性</td><td><span class="cond">未定义</span></td><td>从黑到白 / 从白到黑 / 任意极性。</td></tr>
+          <tr><td>边缘阈值</td><td><span class="cond">未定义</span></td><td>梯度阈值，0~255。</td></tr>
+          <tr><td>卡尺宽度 / 高度 / 间距 / 数量</td><td><span class="cond">未定义</span></td><td>沿基准圆弧布卡尺的几何参数。</td></tr>
+          <tr><td>滤波尺寸</td><td><span class="cond">未定义</span></td><td>边缘采样前滤波。</td></tr>
+          <tr><td>理想宽度 / 圆弧宽度合格范围</td><td><span class="cond">未定义</span></td><td>本模块主调节参数，内外圆半径差为参考。</td></tr>
+          <tr><td>缺陷尺寸/面积使能与阈值</td><td><span class="cond">未定义</span></td><td>按投影尺寸/围成面积筛选缺陷。</td></tr>
+          <tr><td>剔除点数 / 剔除阈值</td><td><span class="cond">未定义</span></td><td>拟合时排除离群点。</td></tr>
+          <tr><td>容忍角度 / 追踪容忍角度</td><td><span class="cond">未定义</span></td><td>角度差与追踪偏移容忍。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>结论：</b>当前源码运行参数为 0 项，右列仅为理解需求的参考，不能作为本工程可配置项。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果显示</h2><p>Tab：结果显示 · 源码事实</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>源码事实</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>未定义任何图像显示形状；Invoke 抛异常，不产生输出图像。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>未重写 CheckResultJudgment；结果判断为基类框架保留。</td></tr>
+          <tr><td class="grp" rowspan="1">文本显示</td><td>未覆盖 GetDefaultTextResultNames，无默认文本注入项。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果参数</h2><p>Tab：结果参数 · 源码 0 项 / 原软件参考项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>当前源码</th><th>原软件参考</th></tr></thead>
+        <tbody>
+          <tr><td>模块状态 / 耗时</td><td><span class="cond">未定义</span></td><td>基类状态 + 耗时。</td></tr>
+          <tr><td>缺陷个数 / ROI缺陷个数</td><td><span class="cond">未定义</span></td><td>总缺陷数与每 ROI 缺陷数。</td></tr>
+          <tr><td>检测圆弧 / 标准圆环</td><td><span class="cond">未定义</span></td><td>圆弧/圆环中心、内外径、角度范围。</td></tr>
+          <tr><td>缺陷框 / 中心 / 宽高 / 角度 / 索引</td><td><span class="cond">未定义</span></td><td>缺陷包围框与几何量。</td></tr>
+          <tr><td>缺陷尺寸 / 面积 / 类型</td><td><span class="cond">未定义</span></td><td>尺寸、面积与类型(6/8/9)。</td></tr>
+          <tr><td>理想卡尺点 / 数量 / 状态</td><td><span class="cond">未定义</span></td><td>理想边缘点及状态、数量。</td></tr>
+          <tr><td>缺陷综合信息</td><td><span class="cond">未定义</span></td><td>最小/最大/平均宽度、近似面积、边缘点与极性等。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>流程控制 / 显示参数 / 其他参数</h2><p>框架保留</p></div>
+    <div class="card"><div class="note"><b>当前节点未启用，不显示。</b>源码未覆盖 GetUseTabNames，也未定义这三组 Tab 的参数；由框架保留，保持默认即可。</div></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>双版本实现对照</h2><p>HALCON 未实现 / OpenCV 候选实现</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>HALCON 版</th><th>OpenCV 版</th></tr></thead>
+        <tbody>
+          <tr><td>基类</td><td>HalconNodeDataBase</td><td>DefectCandidateNodeDataBase</td></tr>
+          <tr><td>检测实现</td><td>Invoke 抛 NotImplementedException</td><td>Detect = DefectDetectionHelper.Circles(gray, 2)</td></tr>
+          <tr><td>算法</td><td>无</td><td>中值滤波 + 霍夫圆（HoughCircles），期望 2 个圆</td></tr>
+          <tr><td>判定</td><td>无</td><td>score = min(1, |圆数-2|/2)，圆数偏离 2 越多分数越高</td></tr>
+          <tr><td>结果</td><td>无</td><td>缺陷分数 / 是否缺陷 / 候选数量 / 候选形状</td></tr>
+          <tr><td>运行参数</td><td>无</td><td>仅“缺陷阈值”（默认 0.1，0~1）</td></tr>
+          <tr><td>能力评价</td><td>不可运行</td><td>近似判定：只数圆，不做同心圆弧对的宽度/断裂比对</td></tr>
+        </tbody>
+      </table>
+      <div class="note warn"><b>注意：</b>OpenCV 版 Circles(gray, 2) 以“圆数量是否等于 2”计分，与原软件“沿同心圆弧比对宽度与断裂/凸起/凹陷”的能力并不等价；不能视为完整替代。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序 / 落地建议</h2><p>怎么在本工程落地</p></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>目标</th><th>建议路径</th></tr></thead>
+        <tbody>
+          <tr><td>找到内外同心圆</td><td>用两个“圆查找”节点，或用霍夫圆检测后按圆心/半径配对。</td></tr>
+          <tr><td>检测圆弧断裂 / 凸起 / 凹陷</td><td>用已实现的“边缘模型缺陷检测”（沿轨迹布卡尺比对标准边缘）。</td></tr>
+          <tr><td>判定圆弧宽度是否合格</td><td>用两圆半径之差计算宽度，再用变量计算/条件分支判定。</td></tr>
+          <tr><td>简单“是否恰有两个圆”筛查</td><td>可评估 OpenCV 版（Circles(gray, 2)），但需理解其近似性。</td></tr>
+          <tr><td>需要本节点真正可用</td><td>需先补齐 HALCON 实现；本页仅说明现状与原软件需求。</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><b>小结：</b>本节点当前不可直接使用。若确需原软件的圆弧对缺陷检测能力，建议基于“边缘模型缺陷检测”扩展，或新实现本节点（同心圆弧基准 + 沿弧采卡尺 + 宽度/缺陷判定）。</div>
+    </div>
+  </section>
+
+  <a class="next-doc" href="GUID-38CF4A32-6150-442B-9DB5-65C1C78289DF.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>缺陷检测 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>运行环境 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 开篇介绍 · 源码对照</div>
+    <h1>运行环境 <span>说明</span></h1>
+    <p class="lead">按 README 的环境要求与版本信息，整理本平台的必需/可选环境、软件配置与相机推理相关依赖。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>目标框架</b><span>net8.0-windows</span></div>
+    <div class="meta"><b>系统</b><span>Windows 10/11</span></div>
+    <div class="meta"><b>SDK</b><span>.NET 8 SDK</span></div>
+    <div class="meta"><b>IDE</b><span>Visual Studio 2022+</span></div>
+  </div>
+
+  <div class="note warn"><b>说明：</b>本平台为 .NET 8 / WPF 应用，运行环境以 README“环境要求”为准，深度学习与相机为可选增强。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>必需环境</h2><p>构建与运行</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>要求</th></tr></thead>
+        <tbody>
+          <tr><td>操作系统</td><td>Windows 10 / 11</td></tr>
+          <tr><td>开发工具</td><td>Visual Studio 2022 或更高版本</td></tr>
+          <tr><td>SDK</td><td>.NET 8 SDK</td></tr>
+          <tr><td>工作负载</td><td>支持 WPF 桌面开发的 .NET 工作负载</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>可选环境</h2><p>按需配置</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>场景</th><th>要求</th></tr></thead>
+        <tbody>
+          <tr><td>ONNX 示例</td><td>确保模型文件与标签文件路径正确。</td></tr>
+          <tr><td>工业相机节点</td><td>安装工业相机 SDK/运行环境，配置 MVCAM_COMMON_RUNENV。</td></tr>
+          <tr><td>无相机也要编译</td><td>保证 MvCameraControl.Net 引用可解析，或按实际调整项目引用。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>相机引用路径：</b><span class="soft">$(MVCAM_COMMON_RUNENV)\DotNet\AnyCpu\MvCameraControl.Net.dll</span>。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>软件配置</h2><p>应用与数据配置</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>配置项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>默认流程</td><td>应用默认创建“机器视觉流程”，画布尺寸 2000 × 1500。</td></tr>
+          <tr><td>身份认证</td><td>初始化运行模式操作工角色与默认用户 operator / 123456。</td></tr>
+          <tr><td>检测记录库</td><td>默认检测记录数据库 drdata.db。</td></tr>
+          <tr><td>设计时数据库</td><td>Data Source=Migration.db（EF Core 迁移初始化）。</td></tr>
+          <tr><td>主题与帮助</td><td>集成主题设置、颜色主题、新手引导、版本说明、关于与反馈入口。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>ONNX 模型配置</h2><p>内置节点与默认参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>内置节点</td><td>Yolov5目标识别 / Yolov5Face / 年龄识别 / 性别分类 / 人类语义分割。</td></tr>
+          <tr><td>常用参数</td><td>ModelPath / LabelPath / InputSize / Threshold / NmsThreshold / BlobMean / BlobStd / 输出索引。</td></tr>
+          <tr><td>Yolov5 默认</td><td>yolov5s.onnx、lable_zh_cn.txt、输入 640×640、框输出 1、类别 2、置信度 4。</td></tr>
+          <tr><td>缺失处理</td><td>模型或标签不存在时弹出参数编辑窗，提示重新选择。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>快速开始</h2><p>获取/构建/运行</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>步骤</th><th>命令 / 操作</th></tr></thead>
+        <tbody>
+          <tr><td>1 · 获取</td><td>按项目仓库地址获取源码并还原。</td></tr>
+          <tr><td>2 · 构建</td><td>dotnet build，或用 VS 还原 NuGet 包并生成解决方案。</td></tr>
+          <tr><td>3 · 运行</td><td>dotnet run --project Source/Apps/H.App.VisionMaster/H.App.VisionMaster.csproj，或 VS 设为启动项目按 F5。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>常见问题</h2><p>按 README 处理建议</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>问题</th><th>处理建议</th></tr></thead>
+        <tbody>
+          <tr><td>MvCameraControl.Net 找不到</td><td>检查相机 SDK、MVCAM_COMMON_RUNENV 与 DLL 是否存在。</td></tr>
+          <tr><td>YOLOv5 提示模型不存在</td><td>在节点参数中选择正确的 onnx 模型与标签。</td></tr>
+          <tr><td>图像源不显示</td><td>检查图片/文件夹、格式支持与数据源连接。</td></tr>
+          <tr><td>登录后行为不符</td><td>检查用户角色，默认 operator 进入运行模式操作工视图。</td></tr>
+          <tr><td>检测框为 0</td><td>检查模型与标签匹配、输入尺寸、阈值、输出索引与预处理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

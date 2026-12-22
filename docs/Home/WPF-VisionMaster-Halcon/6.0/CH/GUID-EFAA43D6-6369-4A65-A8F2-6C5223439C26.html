@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>阵列圆查找 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 定位</div>
+    <h1>阵列圆查找 <span>完整指南</span></h1>
+    <p class="lead">在矩形 ROI 内按行优先的等距网格布置多个圆形卡尺，逐单元沿径向抓边缘、拟合圆，一次输出整片圆阵列的圆心、半径、拟合误差与状态。算法与圆查找同源，差别在"一个 ROI 切成 N×M 个单元各找一个圆"。上篇讲现场怎么布网格、怎么读阵列结果；下篇按源码 Tab 与分组逐项拆参数，并把官方说明与实现差异标清楚。</p>
+    <div class="hero-tags">
+      <span>分类：定位</span>
+      <span>输入：1 幅图 + 矩形 ROI（全屏/旋转矩形）</span>
+      <span>输出：N×M 个圆（圆心/半径/误差/状态）</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>矩形 ROI 切成等距网格，每单元一套圆形卡尺 → 径向找点 → 拟合圆</span></div>
+    <div class="meta"><b>输入底线</b><span>byte 灰度/RGB；每单元至少 3 个有效边缘点；行列数之积 ≤ 10000</span></div>
+    <div class="meta"><b>核心产出</b><span>输出圆环集合、单圆状态、圆心 X/Y、半径、拟合误差、卡尺框</span></div>
+    <div class="meta"><b>典型场景</b><span>阵列孔位/焊点定位、圆心距测量、圆圆测量取输入、N 点标定取点</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、网格怎么排、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看是不是规则阵列</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>视野里有一批规则排布的圆（孔、焊点、Mark、Pin），行列数固定、间距近似相等。</li>
+          <li>要一次拿到所有圆的圆心/半径，交给圆圆测量、N 点标定、圆拟合或脚本做批量处理。</li>
+          <li>需要按序号取某个圆：网格从左上角按行优先编号，与圆圆测量里"圆输入1/圆输入2"的序号对应。</li>
+          <li>来料会整体漂移/旋转：矩形 ROI 继承位置修正，所有单元中心跟着修正，不必逐格重画。</li>
+          <li>单个圆查找要配 Group 循环或多次调用，阵列圆查找一次搞定同规格圆阵。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>圆的位置不规则、间距不等——等距网格对不上，应改用多个圆查找或 Group 循环。</li>
+          <li>行列数之积超过 10000，或单个行列数超过 100——源码会直接判参数无效。</li>
+          <li>要自动推断行列数、透视变形网格、初定位、下采样——本实现都不做，需上游先摆正到位。</li>
+          <li>圆边缘模糊、对比不足，或单元 ROI 太小容不下卡尺——每单元至少要 3 个有效边缘点。</li>
+          <li>只有一两个圆：直接用圆查找更简单，阵列的优势在批量。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>阵列圆查找 = "一块矩形 ROI 均分成 N×M 格 + 每格一个圆查找"。它自己从图像取点，结果按行优先编号；与"圆拟合"（吃现成点集）互补，与"圆查找"（只找一个圆）是批量与单个的关系。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>官方示例：图像源 → 阵列圆查找 → 圆圆测量</p></div>
+    <div class="flowchart"><svg viewBox="0 0 1160 268" role="img" aria-label="阵列圆查找工程流程：全局相机、阵列圆查找、圆圆测量、发送数据；阵列圆查找按行优先输出圆环供圆圆测量订阅">
+      <defs>
+        <marker id="arrow-gc-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#5eead4"/></marker>
+        <marker id="arrow-gc-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#2dd4bf"/></marker>
+        <marker id="arrow-gc-warn" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#fb923c"/></marker>
+      </defs>
+      <rect x="20" y="62" width="170" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="105" y="90" fill="#fff" font-size="15" text-anchor="middle">全局相机</text>
+      <text x="105" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">采集图像</text>
+      <rect x="248" y="62" width="180" height="72" rx="12" fill="#3b1d95" stroke="#c4b5fd"/>
+      <text x="338" y="90" fill="#fff" font-size="15" text-anchor="middle">阵列圆查找</text>
+      <text x="338" y="112" fill="#ddd6fe" font-size="11" text-anchor="middle">N×M 网格找圆</text>
+      <rect x="486" y="62" width="170" height="72" rx="12" fill="#134e4a" stroke="#5eead4"/>
+      <text x="571" y="90" fill="#fff" font-size="15" text-anchor="middle">圆圆测量</text>
+      <text x="571" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">订阅输出圆环[1]/[3]</text>
+      <rect x="714" y="62" width="170" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="799" y="90" fill="#fff" font-size="15" text-anchor="middle">发送数据</text>
+      <text x="799" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">输出测量结果</text>
+      <line x1="190" y1="98" x2="242" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gc-main)"/>
+      <line x1="428" y1="98" x2="480" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gc-main)"/>
+      <line x1="656" y1="98" x2="708" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gc-main)"/>
+      <rect x="248" y="178" width="270" height="62" rx="10" fill="#0d1624" stroke="#2dd4bf" stroke-dasharray="5 4"/>
+      <text x="383" y="199" fill="#8ee6d8" font-size="11" text-anchor="middle">输出圆环按行优先编号 0,1,2,3…</text>
+      <text x="383" y="217" fill="#8ee6d8" font-size="11" text-anchor="middle">单圆状态/圆心/半径同序号对齐</text>
+      <line x1="338" y1="138" x2="360" y2="174" stroke="#2dd4bf" stroke-dasharray="5 4" marker-end="url(#arrow-gc-note)"/>
+      <rect x="560" y="178" width="330" height="62" rx="10" fill="#0d1624" stroke="#fb923c" stroke-dasharray="5 4"/>
+      <text x="725" y="199" fill="#fed7aa" font-size="11" text-anchor="middle">节点内（非独立节点）：矩形 ROI 网格化 / 圆形卡尺</text>
+      <text x="725" y="217" fill="#fed7aa" font-size="11" text-anchor="middle">径向取点 / 距离剔除 / 最小二乘拟合 / 结果判断</text>
+      <line x1="345" y1="138" x2="600" y2="174" stroke="#fb923c" stroke-dasharray="5 4" marker-end="url(#arrow-gc-warn)"/>
+      <rect x="20" y="178" width="200" height="62" rx="10" fill="#0d1624" stroke="#94a3b8" stroke-dasharray="5 4"/>
+      <text x="120" y="199" fill="#cbd5e1" font-size="11" text-anchor="middle">可选前序：轮廓匹配 → 位置修正</text>
+      <text x="120" y="217" fill="#cbd5e1" font-size="11" text-anchor="middle">来料漂移时给位姿</text>
+      <line x1="105" y1="138" x2="110" y2="174" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    </svg></div>
+    <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 可选前序 / 可替换说明；阵列圆查找按行优先输出圆环供下游订阅。</div>
+    <div class="alt-flow"><b>成立条件：</b>官方示例是圆心距测量——阵列圆查找找到整片圆后，圆圆测量把"圆输入1/圆输入2"分别订阅到输出圆环[1]、[3]，直接测两圆心距离。阵列圆查找的后序还可以是脚本、数据集合、N 点标定、圆拟合等。来料会漂移时，可在前面接「轮廓匹配 → 位置修正」给矩形 ROI 送位姿，让网格随部件移动；静态图用「读取图像文件」替代「全局相机」。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>切网格 → 每格布卡尺 → 抓点 → 拟合 → 剔除 → 再拟合</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>定检测域</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>切 N×M 网格</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>逐格抓边缘</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>拟合并剔除</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>编号输出</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>定检测域：</b>取矩形 ROI（全屏或旋转矩形）生成检测区域，向内腐蚀 3×3 作为插值有效域；按位置修正后的宽高算缩放尺度，非等比时取两轴均值。</li>
+        <li><b>切网格：</b>把 ROI 按"横向圆个数 × 纵向圆个数"等分成单元，单元中心在基准坐标生成后再套用父 ROI 的位置修正；编号从左上角起、按行优先递增，单元内外半径按尺度换算。</li>
+        <li><b>逐格抓边缘：</b>每个单元以中心 + (内半径+外半径)/2 构造圆形卡尺 ROI，沿径向扫描；按边缘类型（最强/第一条/最后一条）与极性（任意/黑到白/白到黑）、边缘阈值、滤波尺寸筛点，每格至少 3 点。</li>
+        <li><b>拟合并剔除：</b>默认最小二乘拟合圆，可选 Huber/Tukey；"局部初始拟合"用分散三点圆找局部初值；算每点到圆的径向残差，超"剔除距离"记离群，离群数达到"剔除点数"时一次性剔除并重拟合（剔除后不足 3 点则本单元失败）。</li>
+        <li><b>编号输出：</b>保留点 RMS 作拟合误差；成功圆计入输出圆环，失败单元仅在"单个圆查找状态"置 0、其余集合该位填 0；全部失败时模块 NG 并返回错误，部分失败照常输出成功圆。</li>
+      </ol>
+      <div class="diagram"><svg viewBox="0 0 880 300" role="img" aria-label="阵列圆查找网格与单圆拟合示意：4乘3网格按行优先编号，单个单元放大显示扇环卡尺径向取点与拟合圆">
+        <defs><pattern id="gc-gridbg" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0 L0 0 0 28" fill="none" stroke="#1e293b" stroke-width="1"/></pattern>
+          <marker id="arrow-gc-pyr" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L9,4 L0,8 z" fill="#fb923c"/></marker>
+        </defs>
+        <rect x="0" y="0" width="880" height="300" fill="url(#gc-gridbg)"/>
+        <text x="20" y="24" fill="#8ee6d8" font-size="12" font-family="Microsoft YaHei, sans-serif">矩形 ROI 均分成网格 · 每单元 = 一个圆查找</text>
+        <!-- ROI 框 -->
+        <rect x="40" y="46" width="330" height="220" rx="6" fill="none" stroke="#5eead4" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="205" y="40" fill="#5eead4" font-size="11" text-anchor="middle" font-family="Microsoft YaHei, sans-serif">矩形 ROI（横向4 × 纵向3）</text>
+        <!-- 3x4 circles -->
+        <g font-family="Microsoft YaHei, sans-serif">
+          <g fill="#3b1d95" stroke="#c4b5fd" stroke-width="2">
+            <circle cx="95" cy="95" r="24"/><circle cx="175" cy="95" r="24"/><circle cx="255" cy="95" r="24"/><circle cx="335" cy="95" r="24"/>
+            <circle cx="95" cy="160" r="24"/><circle cx="175" cy="160" r="24"/><circle cx="255" cy="160" r="24"/><circle cx="335" cy="160" r="24"/>
+            <circle cx="95" cy="225" r="24"/><circle cx="175" cy="225" r="24"/><circle cx="255" cy="225" r="24"/><circle cx="335" cy="225" r="24"/>
+          </g>
+          <g fill="#fff" font-size="11" text-anchor="middle">
+            <text x="95" y="99">0</text><text x="175" y="99">1</text><text x="255" y="99">2</text><text x="335" y="99">3</text>
+            <text x="95" y="164">4</text><text x="175" y="164">5</text><text x="255" y="164">6</text><text x="335" y="164">7</text>
+            <text x="95" y="229">8</text><text x="175" y="229">9</text><text x="255" y="229">10</text><text x="335" y="229">11</text>
+          </g>
+          <text x="205" y="282" fill="#cbd5e1" font-size="11" text-anchor="middle">编号从左上按行优先递增：0,1,2,3,4…（与输出圆环[1]/[3]订阅序号一致）</text>
+        </g>
+        <!-- arrow -->
+        <path d="M370 160 L430 160" stroke="#fb923c" stroke-width="2" marker-end="url(#arrow-gc-pyr)"/>
+        <text x="400" y="150" fill="#fb923c" font-size="10" text-anchor="middle" font-family="Microsoft YaHei, sans-serif">放大</text>
+        <!-- 单元放大 -->
+        <rect x="440" y="46" width="420" height="220" rx="10" fill="#0f1d2e" stroke="#334155"/>
+        <text x="650" y="66" fill="#ddd6fe" font-size="12" text-anchor="middle" font-family="Microsoft YaHei, sans-serif">单个单元：扇环卡尺 → 拟合圆</text>
+        <circle cx="560" cy="160" r="70" fill="none" stroke="#2f8f7a" stroke-width="20" opacity="0.35"/>
+        <circle cx="560" cy="160" r="50" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <circle cx="560" cy="160" r="72" fill="none" stroke="#5eead4" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <circle cx="560" cy="160" r="61" fill="none" stroke="#a78bfa" stroke-width="3"/>
+        <g stroke="#f59e0b" stroke-width="1.2" opacity="0.85">
+          <line x1="560" y1="82" x2="560" y2="100"/><line x1="614" y1="106" x2="600" y2="120"/>
+          <line x1="638" y1="160" x2="620" y2="160"/><line x1="614" y1="214" x2="600" y2="200"/>
+          <line x1="560" y1="238" x2="560" y2="220"/><line x1="506" y1="214" x2="520" y2="200"/>
+          <line x1="482" y1="160" x2="500" y2="160"/><line x1="506" y1="106" x2="520" y2="120"/>
+        </g>
+        <g fill="#f472b6"><circle cx="560" cy="98" r="3"/><circle cx="605" cy="115" r="3"/><circle cx="622" cy="160" r="3"/><circle cx="605" cy="205" r="3"/><circle cx="560" cy="222" r="3"/><circle cx="515" cy="205" r="3"/><circle cx="498" cy="160" r="3"/><circle cx="515" cy="115" r="3"/></g>
+        <circle cx="560" cy="160" r="3" fill="#fff"/>
+        <text x="560" y="262" fill="#9fb3c8" font-size="10" text-anchor="middle" font-family="Microsoft YaHei, sans-serif">青虚线=内外半径 · 黄=卡尺 · 粉=边缘点</text>
+        <!-- 右侧说明 -->
+        <g font-family="Microsoft YaHei, sans-serif" font-size="11" fill="#99f6e4">
+          <text x="740" y="112">内半径 31 / 外半径 47</text>
+          <text x="740" y="140">卡尺数 30 · 宽度 5</text>
+          <text x="740" y="168">阈值 15 · 滤波 2</text>
+          <text x="740" y="196">拟合：最小二乘</text>
+        </g>
+        <g stroke="#2dd4bf" stroke-dasharray="4 3"><line x1="628" y1="160" x2="736" y2="160"/></g>
+      </svg></div>
+      <div class="caption">实线 = 网格单元与拟合圆；青虚线 = 内外半径；橙箭头 = 单元放大。所有卡尺参数以基准图像像素给定，位置修正后由卡尺窗口换算。</div>
+      <div class="note"><b>一句话理解：</b>阵列圆查找 <code>GridCircleFindNodeData</code> 是独立类（继承 <code>HalconNodeDataBase</code>），每个单元复用圆查找的边缘选择、极性、阈值、滤波、距离剔除与最小二乘/Huber/Tukey 拟合。行优先编号 0,1,2… 与官方示例中"圆圆测量订阅输出圆环[1]/[3]"的序号含义一致。源码明确：仅支持 byte 灰度/RGB、每单元至少 3 个有效边缘点，不实现初定位、下采样、透视网格或自动行列数推断。</div>
+    </div></section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先布置网格与卡尺，再调边缘与拟合</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>横向 / 纵向圆个数</td><td>把矩形 ROI 等分成几列 × 几行，决定单元总数（≤10000）。</td><td>按实际阵列行列数设；每格中心要落在对应圆上。</td><td>设错 → 单元中心偏离圆，卡尺抓不到边缘或抓到邻圆。</td></tr>
+          <tr><td>扇环内 / 外半径</td><td>每个单元圆形卡尺的径向搜索带（基准像素），外须大于内。</td><td>内外径贴近目标圆半径、略留余量；默认 31/47。</td><td>差太远 → 卡尺扫不到边，边缘点不足。</td></tr>
+          <tr><td>卡尺数量</td><td>每个单元圆沿圆周取多少个点，默认 30。</td><td>常规 30；精度高可适当加多。</td><td>太少 → 圆抖；太多 → 节拍变慢、易吃毛刺。</td></tr>
+          <tr><td>卡尺宽度</td><td>单个卡尺切向投影高度（基准像素），默认 5。</td><td>边缘清晰用小值；抓点不稳或噪声大时略增。</td><td>过大 → 相邻边合并、取点偏差；过小 → 漏点。</td></tr>
+          <tr><td>边缘类型</td><td>取<span class="pill">最强</span><span class="pill">第一条</span><span class="pill">最后一条</span>梯度边缘，默认最强。</td><td>干净边用最强；内外两条边用第一/最后一条区分。</td><td>选错 → 抓到错边，半径系统性偏大/偏小。</td></tr>
+          <tr><td>边缘极性</td><td><span class="pill">任意</span><span class="pill">黑到白</span><span class="pill">白到黑</span>从圆心向外判断过渡方向。</td><td>背景干净用任意；干扰多时指定极性。</td><td>不限定 → 误检相邻明暗边。</td></tr>
+          <tr><td>边缘阈值</td><td>梯度下限（0~255），默认 15。</td><td>噪声大调高；边缘弱调低。</td><td>过高漏点；过低吃噪声、点数虚高。</td></tr>
+          <tr><td>滤波尺寸</td><td>HALCON 高斯 Sigma（1~100），默认 2。</td><td>边缘模糊/有噪声时增大；过渡窄用小值。</td><td>过大 → 相邻边合并、丢边。</td></tr>
+          <tr><td>拟合方式</td><td><span class="pill">最小二乘</span><span class="pill">Huber</span><span class="pill">Tukey</span>权重方式，默认最小二乘。</td><td>干净点集用最小二乘；有离群换 Huber/Tukey。</td><td>离群多还用最小二乘 → 圆心被拉偏。</td></tr>
+          <tr><td>局部初始拟合</td><td>是否用分散三点圆找局部最优初值，默认关。</td><td>离群多时开；上游已有位置修正时关。</td><td>乱开 → 定位到错误局部圆。</td></tr>
+          <tr><td>剔除点数</td><td>启动距离剔除的最小离群点数（0~10000），默认 0 即不剔除。</td><td>与剔除距离配合：距离定"多远算离群"，点数定"够几个才剔"。</td><td>设过大 → 剔不动或剔完不足 3 点失败。</td></tr>
+          <tr><td>剔除距离</td><td>点到拟合圆的最大径向距离（像素），默认 5。</td><td>值越小剔除越狠；离群明显时适当收紧。</td><td>过小 → 误剔正常点；过大 → 离群剔不掉。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>参数无效会直接报错：</b>行列各须 1~100 且乘积 ≤10000；外半径须大于内半径；阈值 0~255、滤波 1~100、卡尺宽度 1~1000、卡尺数 3~10000、剔除点数 0~10000、剔除距离 0~10000、枚举值合法，越界会在执行前抛"阵列圆查找参数无效"。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>阵列集合 / 单圆质量 / 诊断，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card"><h3 class="tag-geo">阵列几何</h3><div class="sub">整片圆的位置</div><ul><li>输出圆环（成功圆集合）</li><li>输出圆环个数</li><li>圆心 / 圆心X / 圆心Y</li><li>圆半径 / 内径</li></ul></div>
+      <div class="result-card"><h3 class="tag-quality">单圆质量</h3><div class="sub">每个圆可不可信</div><ul><li>单个圆查找状态（1/0）</li><li>拟合误差（径向 RMS）</li><li>圆起始角度 / 角度范围</li><li>边缘点个数</li></ul></div>
+      <div class="result-card"><h3 class="tag-run">诊断 &amp; 区域</h3><div class="sub">定位与排错</div><ul><li>轮廓点 / 状态 / 圆环索引</li><li>卡尺框 / 中心 / 角度 / 状态</li><li>检测区域 / 检测圆弧</li><li>耗时(ms)、模块状态、文本结果</li></ul></div>
+    </div>
+    <div class="card table-wrap result-table"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody>
+      <tr><td>输出圆环</td><td>按行优先排列的成功拟合圆集合；失败单元不进入该集合。</td></tr>
+      <tr><td>单个圆查找状态</td><td>长度 = 横向 × 纵向，按行优先；1 找到圆、0 未找到。</td></tr>
+      <tr><td>圆心X / 圆心Y</td><td>长度等于网格单元总数，与状态同序号；失败单元为 0。</td></tr>
+      <tr><td>圆半径 / 拟合误差</td><td>各成功圆半径与径向 RMS；同序号对应，失败单元为 0。</td></tr>
+      <tr><td>轮廓点圆环索引</td><td>与圆轮廓点逐点对应，按行优先从 0 开始，标明该点属于哪个圆。</td></tr>
+      <tr><td>卡尺框状态</td><td>1 检出边缘、0 未检出或所属圆拟合失败。</td></tr>
+      <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+      <tr><td>模块状态(INT) / 模块状态</td><td>1/0 或 OK/NG；全部圆失败或判断不通过时为 NG。</td></tr>
+    </tbody></table></div>
+    <div class="note"><b>三层读法：</b>先看"输出圆环个数"和"单个圆查找状态"确认该找到的圆都找到了，再看"拟合误差/边缘点个数"判断每格拟得好不好，最后用"轮廓点圆环索引/卡尺框状态"定位是哪一格出了问题。注意失败单元在各集合里以 0 占位，读 X/Y/半径时要先按状态过滤。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象查，不要盲调</p></div>
+    <ol class="checklist">
+      <li>确认图像进来了、宽高至少 5 像素，byte 灰度或 RGB。</li>
+      <li>确认矩形 ROI 在位、覆盖整片圆阵；画成全屏或旋转矩形，其它形状取不到 ROI。</li>
+      <li>核对行列数与实际圆阵一致，乘积 ≤10000；中心对不上先查这个。</li>
+      <li>看"单个圆查找状态"：哪几格是 0，就重点查那几格的边缘点个数与拟合误差。</li>
+      <li>边缘点不足 3 点：先查内外半径是否框住圆边缘，再查阈值、极性与卡尺宽度。</li>
+      <li>抓到错边：切边缘类型（第一条/最后一条）与极性，确认抓的是目标边。</li>
+      <li>点数够但圆不对：调剔除距离/点数与拟合方式；离群多用 Huber/Tukey。</li>
+      <li>有位置修正：关掉"局部初始拟合"，避免初值跑到别的圆上；非等比修正下半径取两轴均值。</li>
+      <li>"输出圆环个数"少于预期但状态里多数为 1：说明部分圆拟合失败被排除，看拟合误差是否异常。</li>
+      <li>全部圆失败：模块 NG 并返回"所有单元圆均未检出"，此时无可用圆结果。</li>
+      <li>下游圆圆测量取不到圆：确认订阅序号用的是输出圆环的行优先索引，失败单元不占位。</li>
+      <li>最后再开结果判断（半径/圆个数/拟合误差/匹配点数），作为验收而非找圆手段。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-detail">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按源码里的 Tab 与分组逐项整理；继承项按显示条件列出，标注出现时机。</p>
+  </div>
+
+  <div class="note"><b>阅读约定：</b>下表只列会显示、可配置或会输出的项。从基类继承的属性按代码里的动态显隐机制列出——<span class="cond">标注</span>表示该项在对应条件满足时才出现在属性面板。<code>GridCircleFindNodeData</code> 是独立类（继承 <code>HalconNodeDataBase</code>），重写了 <code>UseROIType()=false</code>、<code>UseUseOutputMask()=false</code>、<code>UseROICreate()=false</code>、<code>UseFromImageExpression()=false</code>；ROI 只提供全屏与旋转矩形两种，屏蔽区 presenter 已启用。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 真正影响取点与拟合</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>扇环内半径</td><td>double 表达式，默认 31（0~10000）</td><td>每个单元圆形卡尺的内半径，按基准图像像素给定。</td><td>贴近目标圆半径略留余量；须小于外半径。</td></tr>
+          <tr><td>扇环外半径</td><td>double 表达式，默认 47（&gt;内半径，≤10000）</td><td>每个单元圆形卡尺的外半径，基准像素。</td><td>须大于内半径；框住目标圆边缘。</td></tr>
+          <tr><td>边缘类型</td><td>枚举，默认“最强”</td><td><span class="pill">最强</span><span class="pill">第一条</span><span class="pill">最后一条</span>取哪一类梯度边缘。</td><td>干净边用最强；内外两条边用第一/最后一条区分。</td></tr>
+          <tr><td>边缘极性</td><td>枚举，默认“任意”</td><td><span class="pill">任意</span><span class="pill">黑到白</span><span class="pill">白到黑</span>从圆心向外判断过渡方向。</td><td>干扰多时指定极性。</td></tr>
+          <tr><td>边缘阈值</td><td>double 表达式，默认 15（0~255）</td><td>梯度下限，仅大于该值的边缘点被检出。</td><td>噪声大调高；边缘弱调低。</td></tr>
+          <tr><td>滤波尺寸</td><td>double 表达式，默认 2（1~100）</td><td>HALCON 高斯 Sigma，用于卡尺取点前的平滑。</td><td>模糊/噪声大时增大；过渡窄用小值。</td></tr>
+          <tr><td>卡尺宽度</td><td>double 表达式，默认 5（1~1000）</td><td>每个单元卡尺的切向投影高度，基准像素。</td><td>抓点不稳或噪声大时略增。</td></tr>
+          <tr><td>卡尺数量</td><td>int 表达式，默认 30（3~10000）</td><td>每个单元圆使用的径向卡尺数量。</td><td>常规 30；太少圆抖、太多变慢。</td></tr>
+          <tr><td>剔除点数</td><td>int 表达式，默认 0（0~10000）</td><td>启动距离剔除的最小离群点数，0 表示不剔除。</td><td>与剔除距离配合；过大可能剔完不足 3 点。</td></tr>
+          <tr><td>局部初始拟合</td><td>bool，默认 false</td><td>比较分散三点圆求局部最优初值，用于距离剔除；关闭时用全局拟合圆。</td><td>离群多时开；上游有位置修正时关。</td></tr>
+          <tr><td>剔除距离</td><td>double 表达式，默认 5（0~10000）</td><td>点到拟合圆的最大径向距离（像素），超出记为离群。</td><td>与剔除点数配合；越小剔除越狠。</td></tr>
+          <tr><td>拟合方式</td><td>枚举，默认“最小二乘”</td><td><span class="pill">最小二乘</span><span class="pill">Huber</span><span class="pill">Tukey</span>仅权重计算方式不同。</td><td>离群多时换 Huber / Tukey。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>参数无效会直接报错：</b>行列各须 1~100、乘积 ≤10000，外半径须大于内半径；阈值 0~255、滤波 1~100、卡尺宽度 1~1000、卡尺数 3~10000、剔除点数 0~10000、剔除距离 0~10000，且枚举合法。这些参数都是表达式项，可订阅前序结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 阵列参数 + 继承项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源。</td><td>接图像源；源为图像表达式时显示（本节点 <code>UseFromImageExpression()=false</code>，该方式不显示）。</td></tr>
+          <tr><td class="grp" rowspan="2">阵列参数</td><td>横向圆个数</td><td>每行圆数量，与纵向圆个数共同决定网格总数，最大 10000 个单元，默认 4。</td><td>按实际列数设，范围 1~100；表达式项，可订阅。</td></tr>
+          <tr><td>纵向圆个数</td><td>每列圆数量，与横向圆个数共同决定网格总数，默认 4。</td><td>按实际行数设，范围 1~100；表达式项，可订阅。</td></tr>
+          <tr><td class="grp" rowspan="2">ROI区域</td><td>ROI 形状</td><td>矩形 ROI，本节点提供全屏与旋转矩形两种。</td><td>画矩形区域；<span class="cond">本节点 UseROIType()=false，掩膜类型项不显示</span>。</td></tr>
+          <tr><td>从参数创建 ROI</td><td>用参数而非绘制方式创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span>（<code>UseROICreate()=false</code>）。</td></tr>
+          <tr><td class="grp" rowspan="1">屏蔽区</td><td>屏蔽区</td><td>屏蔽不想参与检测的区域，来自基类 CreateROIRegion。</td><td>配置了屏蔽区时显示；已提供 <code>GetExclusionGotoStatePresenters()</code>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息/点/坐标输入基准与运行位姿，修正 ROI 与每个单元中心，不改原图。</td><td><span class="cond">启用位置修正时显示</span>；非等比缩放下单元半径取两轴均值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>必须取到矩形 ROI（全屏或旋转矩形）才能切网格；行列数之积不超过 10000。每个单元至少 3 个有效边缘点才算找到一个圆，某格失败只置该格状态为 0，不影响其它格。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="5">图像显示</td><td>输出圆环</td><td>显示成功拟合的圆。</td><td>调整颜色/线宽，便于现场观察。</td></tr>
+          <tr><td>圆轮廓点</td><td>显示全部单元的轮廓散点。</td><td>核对取点分布。</td></tr>
+          <tr><td>卡尺框</td><td>显示全部单元的卡尺框。</td><td>核对卡尺是否落在圆边缘。</td></tr>
+          <tr><td>卡尺框检测区</td><td>显示包住全部卡尺框的正框。</td><td>核对整体卡尺覆盖范围。</td></tr>
+          <tr><td>检测区域</td><td>显示矩形阵列 ROI 的位置修正结果。</td><td>核对网格 ROI 位置。</td></tr>
+          <tr><td class="grp" rowspan="8">结果判断</td><td>半径判断</td><td>开关：任一圆半径落在范围内即通过，默认关。</td><td>需要尺寸分选时开启。</td></tr>
+          <tr><td>半径范围</td><td>圆半径允许范围，默认 0~99999（像素）。</td><td><span class="cond">半径判断开启时显示</span>；按工艺填上下限。</td></tr>
+          <tr><td>圆个数判断</td><td>开关：输出圆环个数落在范围内，默认关。</td><td>需要确认找齐 N 个圆时开启。</td></tr>
+          <tr><td>圆个数范围</td><td>输出圆环个数允许范围，默认 1~25。</td><td><span class="cond">圆个数判断开启时显示</span>。</td></tr>
+          <tr><td>拟合误差判断</td><td>开关：任一圆拟合误差落在范围内即通过，默认关。</td><td>需要管控拟合质量时开启。</td></tr>
+          <tr><td>拟合误差范围</td><td>拟合误差允许范围，默认 0~100（像素）。</td><td><span class="cond">拟合误差判断开启时显示</span>；不要过宽。</td></tr>
+          <tr><td>匹配点数判断</td><td>开关：任一圆边缘点数落在范围内即通过，默认关。</td><td>担心点数被大量剔除时开启。</td></tr>
+          <tr><td>匹配点数范围</td><td>每圆匹配点数允许范围，默认 3~200。</td><td><span class="cond">匹配点数判断开启时显示</span>；下限设所需最少点数。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。<span class="pill">{结果名}</span> 插本节点结果，<span class="pill">[]</span> 插前序表达式。</td><td>下拉选结果项；默认注入“卡尺框检测中心X / 中心Y / 检测区宽度”。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡圆。</td></tr>
+          <tr><td>OK颜色</td><td>OK 时文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>NG 时文字颜色，默认红色。</td><td>与 OK 拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加显示时可降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>半径、拟合误差、匹配点数三项都是"任一圆满足即通过"，圆个数判断看总数。全部圆失败时模块直接 NG，不再走判断；部分圆失败但成功圆满足判断时仍为 OK。默认文本显示注入的是卡尺框检测区信息（中心 X/Y、宽度），不是某个圆的圆心。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出圆环</td><td>按行优先排列的成功拟合圆集合，失败单元不进入该集合。</td></tr>
+          <tr><td>输出圆环个数</td><td>成功拟合的圆数量。</td></tr>
+          <tr><td>单个圆查找状态</td><td>长度 = 横向 × 纵向，按行优先；1 找到、0 未找到。</td></tr>
+          <tr><td>圆心</td><td>成功拟合圆的圆心集合，顺序与输出圆环一致。</td></tr>
+          <tr><td>圆心X / 圆心Y</td><td>长度等于网格单元总数，失败单元为 0；按行优先。</td></tr>
+          <tr><td>圆半径</td><td>各成功圆半径，长度等于单元总数，失败单元为 0。</td></tr>
+          <tr><td>内径</td><td>位置修正后的扇环内半径，失败单元取几何值。</td></tr>
+          <tr><td>圆起始角度</td><td>拟合轮廓起始边与水平方向夹角，顺时针为正。</td></tr>
+          <tr><td>圆角度范围</td><td>拟合轮廓起止边跨过的角度，闭合圆为 360°。</td></tr>
+          <tr><td>拟合误差</td><td>保留边缘点到拟合圆的径向 RMS 距离（像素）。</td></tr>
+          <tr><td>边缘点个数</td><td>长度等于网格单元总数，失败单元为 0。</td></tr>
+          <tr><td>圆轮廓点</td><td>全部成功单元轮廓点的顺序拼接；失败单元无点。</td></tr>
+          <tr><td>轮廓点X / 轮廓点Y</td><td>圆轮廓点的 X / Y 坐标序列。</td></tr>
+          <tr><td>轮廓点状态</td><td>与圆轮廓点一一对应，保留点为 1。</td></tr>
+          <tr><td>轮廓点圆环索引</td><td>与圆轮廓点一一对应，按行优先从 0 开始，标明所属圆。</td></tr>
+          <tr><td>卡尺框个数</td><td>每个单元圆使用的卡尺数量。</td></tr>
+          <tr><td>卡尺框总个数</td><td>所有网格单元卡尺框总数 = 单元数 × 卡尺数。</td></tr>
+          <tr><td>卡尺框</td><td>全部单元卡尺框，按单元行优先、单元内角度递增排列。</td></tr>
+          <tr><td>卡尺中心点</td><td>卡尺框中心点集合，顺序与卡尺框一致。</td></tr>
+          <tr><td>卡尺角度</td><td>与卡尺中心点顺序一致，图像坐标顺时针角度。</td></tr>
+          <tr><td>卡尺框状态</td><td>1 检出边缘、0 未检出或所属圆拟合失败。</td></tr>
+          <tr><td>卡尺宽度 / 卡尺高度</td><td>第一个卡尺框在运行图像中的搜索宽度与投影高度（像素）。</td></tr>
+          <tr><td>卡尺框检测区</td><td>完整包住全部卡尺框的正包围框，角度 0°。</td></tr>
+          <tr><td>卡尺框检测中心点 / X / Y</td><td>卡尺框检测区中心及其坐标。</td></tr>
+          <tr><td>卡尺框检测区宽度 / 高度 / 角度</td><td>卡尺框检测区的尺寸与角度（角度为 0°）。</td></tr>
+          <tr><td>检测区域</td><td>矩形阵列 ROI 在运行图像中的位置修正结果。</td></tr>
+          <tr><td>检测区域中心点 / X / Y</td><td>检测区域中心及其坐标。</td></tr>
+          <tr><td>检测区域宽度 / 高度 / 角度</td><td>检测区域的尺寸与角度。</td></tr>
+          <tr><td>检测圆弧中心点</td><td>每个网格单元 ROI 扇环圆心，含位置修正；长度等于单元总数。</td></tr>
+          <tr><td>检测圆弧内径 / 外径</td><td>各单元扇环内外半径，已按位置修正尺度换算。</td></tr>
+          <tr><td>检测圆弧起始角度 / 角度范围</td><td>完整圆为 0° / 360°。</td></tr>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>1/0 或 OK/NG；全部圆失败或判断不通过时为 NG。</td></tr>
+          <tr><td>文本结果</td><td>文本显示内容解析后的字符串。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>官方结果 vs 本实现：</b>这些结果项与官方"模块结果"基本对应，本实现额外提供"卡尺框总个数、轮廓点圆环索引、卡尺框状态"等阵列专属结果；官方把"输出圆环"标为 annull 型，本实现是圆心+半径的圆对象集合。官方未公开阵列排布参数命名，本实现按界面"横向/纵向圆个数"实现网格等分。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>决定本节点执行后续节点的方式，默认“串行”。</td><td>常规保持串行；无依赖分支才设并行。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间，单位毫秒，默认 0。</td><td>默认即可；预览跟不上时再调。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间，单位毫秒，默认 0。</td><td>默认即可；用于流程节拍配合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>注意：</b>流程级“执行方式”设为“并行”时会覆盖各节点的单独设置；只有流程级为“串行”时，这里每个节点的设置才按自身值生效。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示参数</td><td>模块标题</td><td>节点在流程图中显示的标题文字。</td><td>按工艺含义命名，便于现场识别；不影响计算。</td></tr>
+          <tr><td>输出历史记录</td><td><span class="pill">开</span><span class="pill">关</span>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>常规保持开启；高频流程不需要留痕时可关闭。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 测试用</p></div>
+    <div class="note"><b>可忽略：</b>“其他参数”Tab 里是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与阵列圆查找业务无关，也不参与拟合计算。保持默认即可，无需配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>接好图像源，画矩形 ROI（全屏或旋转矩形）覆盖整片圆阵。</li>
+      <li>按实际阵列设横向/纵向圆个数，确认乘积 ≤10000、每格中心落在对应圆上。</li>
+      <li>设扇环内外径、卡尺数量与卡尺宽度，确认卡尺落在圆边缘附近。</li>
+      <li>选边缘类型与极性，调边缘阈值、滤波尺寸，先拿到每格稳定的边缘点。</li>
+      <li>看“单个圆查找状态 / 边缘点个数 / 拟合误差”：该找到的圆都找到、点数够、误差小再往下。</li>
+      <li>离群多时开局部初始拟合、换 Huber/Tukey，配合调剔除距离与剔除点数。</li>
+      <li>来料漂移时在前面加“轮廓匹配 → 位置修正”给 ROI 送位姿，并关掉局部初始拟合。</li>
+      <li>下游按行优先序号订阅输出圆环（如圆圆测量的圆输入1/圆输入2）。</li>
+      <li>最后开启半径/圆个数/拟合误差/匹配点数判断，作为验收条件。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-077CCCFA-347D-4416-A862-B4790B74561B.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>定位 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

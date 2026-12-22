@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>逆仿射变换 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像预处理</div>
+    <h1>逆仿射变换 <span>完整指南</span></h1>
+    <p class="lead">把流程图像这张"小图"贴入底图上的旋转矩形 ROI，ROI 外保留底图原像素。上篇从现场视角讲清底图与小图怎么接、ROI 怎么定、正反向映射怎么理解；下篇按源码 Tab 逐项列出运行参数、ROI 继承方式与结果属性。</p>
+    <div class="hero-tags">
+      <span>分类：图像预处理</span>
+      <span>输入：小图（流程图像）+ 底图（订阅）</span>
+      <span>输出：贴入 ROI 后的底图 + 宽高 / 格式 / 检测区域</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>把小图按旋转矩形 ROI 贴回底图，ROI 外像素不动</span></div>
+    <div class="meta"><b>输入底线</b><span>小图与底图同为 8 位单通道或 RGB，且通道数一致；ROI 须为旋转矩形</span></div>
+    <div class="meta"><b>核心产出</b><span>贴入后的图像 + 宽 / 高 / 像素格式 + 检测区域（位置修正后的 ROI）</span></div>
+    <div class="meta"><b>典型场景</b><span>定位裁剪后的小图放回整图原位、局部替换、模板回贴</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、ROI 怎么定、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看两张图的关系，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用逆仿射变换</h3>
+        <ul class="clean">
+          <li>前序已把目标裁剪成小图（如仿射变换输出），现在要按原来的位姿贴回整图。</li>
+          <li>想把处理 / 修复后的局部图放回底图原位，ROI 外保持底图不变。</li>
+          <li>底图是原图或同尺寸空白大图，小图要按旋转矩形定位、缩放、旋转后贴入。</li>
+          <li>ROI 需要跟着来料位姿走——旋转矩形可由位置修正后的 ROI 取得。</li>
+          <li>需要输出贴入区域（检测区域）供下游判断或显示。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>小图与底图通道数不一致（一灰一彩）——必须同为 8 位单通道或同为 8 位 RGB。</li>
+          <li>输入不是 8 位图（浮点 / 16 位）——只支持 byte 类型。</li>
+          <li>底图没订阅、ROI 不是旋转矩形、ROI 尺寸无效——直接判 NG。</li>
+          <li>映射 ROI 与底图没有有效交集——报 NG，不做任何贴入。</li>
+          <li>想要 ROI 外也跟着变换——本节点只改 ROI 内，ROI 外保留底图原像素。</li>
+          <li>把"逆仿射"当成"仿射"的逆运算套用——两者输入输出关系不同，本节点是小图贴底图。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>逆仿射变换 = "小图（流程图像）+ 底图（订阅）+ 旋转矩形 ROI → 求正变换的逆矩阵 → 反向采样把小图贴入 ROI → ROI 外保留底图"。方向是"小图 → 底图的 ROI"，与仿射变换"底图 → 小图"相反。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 仿射变换 → 轮廓匹配 → 位置修正 → 逆仿射变换 → 圆查找</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1160 280" role="img" aria-label="源码节点流程图：全局相机采图，仿射变换裁出小图，轮廓匹配给出位姿，位置修正修正ROI，逆仿射变换把小图贴回底图旋转矩形ROI，圆查找在回贴图上检测；虚线框标注底图订阅来源与节点内的旋转矩形ROI和位置修正后ROI" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-ia-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#5eead4"/></marker>
+          <marker id="arrow-ia-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#fb923c"/></marker>
+        </defs>
+        <rect x="0" y="0" width="1160" height="280" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif">
+          <rect x="20" y="70" width="150" height="68" rx="10" fill="#16283d" stroke="#5eead4"/>
+          <text x="95" y="98" fill="#fff" font-size="14" text-anchor="middle">全局相机</text>
+          <text x="95" y="119" fill="#8ee6d8" font-size="10" text-anchor="middle">采集底图</text>
+          <rect x="200" y="70" width="150" height="68" rx="10" fill="#16283d" stroke="#5eead4"/>
+          <text x="275" y="98" fill="#fff" font-size="14" text-anchor="middle">仿射变换</text>
+          <text x="275" y="119" fill="#8ee6d8" font-size="10" text-anchor="middle">裁出小图</text>
+          <rect x="380" y="70" width="150" height="68" rx="10" fill="#134e4a" stroke="#5eead4"/>
+          <text x="455" y="98" fill="#fff" font-size="14" text-anchor="middle">轮廓匹配</text>
+          <text x="455" y="119" fill="#8ee6d8" font-size="10" text-anchor="middle">给位姿</text>
+          <rect x="560" y="70" width="150" height="68" rx="10" fill="#16283d" stroke="#5eead4"/>
+          <text x="635" y="98" fill="#fff" font-size="14" text-anchor="middle">位置修正</text>
+          <text x="635" y="119" fill="#8ee6d8" font-size="10" text-anchor="middle">ROI 跟随来料</text>
+          <rect x="740" y="62" width="170" height="84" rx="10" fill="#0f766e" stroke="#99f6e4" stroke-width="2"/>
+          <text x="825" y="92" fill="#fff" font-size="15" text-anchor="middle">逆仿射变换</text>
+          <text x="825" y="113" fill="#ccfbf1" font-size="10" text-anchor="middle">小图贴入底图 ROI</text>
+          <text x="825" y="131" fill="#ccfbf1" font-size="10" text-anchor="middle">ROI 外保留底图</text>
+          <rect x="940" y="70" width="150" height="68" rx="10" fill="#4c1d95" stroke="#c4b5fd"/>
+          <text x="1015" y="98" fill="#fff" font-size="14" text-anchor="middle">圆查找</text>
+          <text x="1015" y="119" fill="#ddd6fe" font-size="10" text-anchor="middle">在回贴图上找圆</text>
+
+          <line x1="170" y1="104" x2="200" y2="104" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ia-main)"/>
+          <line x1="350" y1="104" x2="380" y2="104" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ia-main)"/>
+          <line x1="530" y1="104" x2="560" y2="104" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ia-main)"/>
+          <line x1="710" y1="104" x2="740" y2="104" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ia-main)"/>
+          <line x1="910" y1="104" x2="940" y2="104" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-ia-main)"/>
+
+          <rect x="700" y="196" width="250" height="60" rx="9" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="825" y="218" fill="#e8a06a" font-size="11" text-anchor="middle">节点内：底图订阅 + 旋转矩形 ROI</text>
+          <text x="825" y="238" fill="#e8a06a" font-size="10" text-anchor="middle">位置修正后的 ROI 作检测区域</text>
+          <line x1="825" y1="196" x2="825" y2="148" stroke="#fb923c" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-ia-note)"/>
+
+          <rect x="20" y="196" width="300" height="60" rx="9" fill="#0d1624" stroke="#94a3b8" stroke-dasharray="5 4"/>
+          <text x="170" y="218" fill="#cbd5e1" font-size="11" text-anchor="middle">底图输入订阅全局相机原图</text>
+          <text x="170" y="238" fill="#cbd5e1" font-size="10" text-anchor="middle">流程图像（小图）来自仿射变换</text>
+          <line x1="170" y1="196" x2="170" y2="140" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 4"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 订阅说明（非独立节点）。逆仿射变换的流程图像输入是小图，底图单独订阅；ROI 用底图坐标下的旋转矩形，可由位置修正后的 ROI 取得。</div>
+    </div>
+    <div class="note alt-flow"><b>成立条件：</b>小图与底图必须同为 8 位单通道或同为 8 位 RGB、通道数一致；底图一般为全局相机原图或同尺寸空白大图。来料漂移时先在前面接"轮廓匹配 → 位置修正"，让 ROI 跟着走。静态图调试可用两个"读取图像文件"节点分别提供小图与底图。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>重置 → 校验两图 → 取 ROI → 求逆矩阵 → 反向采样贴入 → 发布结果</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>重置结果。</b>运行时先 ResetResults 与 ResetMask，清空上次的图像数据、宽 / 高 / 像素格式、检测区域与掩膜并刷新缓存。</li>
+        <li><b>校验两图与参数。</b>流程图像（小图）须已初始化；插值枚举合法；小图与底图都须为 8 位单通道或 8 位 RGB，且通道数一致；底图必须订阅成功。</li>
+        <li><b>取旋转矩形 ROI。</b>从节点自身的"继承方式 / 矩形参数"取 ROI 形状，须为旋转矩形；位置修正后的 ROI 由 ToPositionCorrectionRotatedRect 取得。</li>
+        <li><b>构造正向矩阵并求逆。</b>按 ROI 中心、缩放 (ROI宽+1)/小图宽、(ROI高+1)/小图高、VisionMaster 角度（顺时针为正，构造 HALCON 矩形取负号）构造"小图 → ROI"正向矩阵，再求逆传给 HALCON。</li>
+        <li><b>反向采样贴入。</b>HALCON AffineTransImageSize 用反向采样（矩阵由输出坐标映射到输入坐标），按最近邻 / 双线性把小图映射到整幅底图尺寸；检查映射 ROI 与底图有有效交集。</li>
+        <li><b>合成并发布。</b>以映射结果为灰度来源、底图副本为承载做 PaintGray，ROI 内写入小图、ROI 外保留底图；写出图像数据、宽 / 高 / 像素格式与检测区域，返回 OK。异常时清空结果并返回小图副本 + NG。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 700 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="逆仿射变换收敛示意：小图与底图经重置结果和两图校验后，取旋转矩形ROI，构造正向矩阵求逆，HALCON反向采样映射，PaintGray贴入底图ROI并保留ROI外，输出图像数据与检测区域" style="width:100%;height:auto;">
+        <defs>
+          <marker id="ar-ia2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="700" height="372" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="130" y="12" width="440" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="350" y="34" fill="#fff">小图（流程图像）+ 订阅底图 + 旋转矩形 ROI + 插值</text>
+          <line x1="350" y1="46" x2="350" y2="62" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ia2)"/>
+          <rect x="130" y="64" width="440" height="34" rx="8" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="350" y="86" fill="#e8a06a">重置结果 + 两图均为 8 位且通道一致 + 底图订阅成功</text>
+          <line x1="350" y1="98" x2="350" y2="114" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ia2)"/>
+
+          <rect x="90" y="116" width="520" height="58" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="350" y="137" fill="#bff0e6" font-weight="600">取旋转矩形 ROI → 构造正向矩阵 → 求逆</text>
+          <text x="350" y="157" fill="#8fc7bb" font-size="10">中心 ROI 中心；缩放 (ROI宽+1)/小图宽、(ROI高+1)/小图高；角度顺时针为正</text>
+          <line x1="350" y1="174" x2="350" y2="190" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ia2)"/>
+
+          <rect x="100" y="192" width="500" height="58" rx="9" fill="#1b2b40" stroke="#456"/>
+          <text x="350" y="213" fill="#bff0e6" font-weight="600">HALCON 反向采样 AffineTransImageSize → 检查交集</text>
+          <text x="350" y="233" fill="#8fc7bb" font-size="10">矩阵由输出坐标映射到输入坐标；最近邻 / 双线性；ROI 与底图无交集即 NG</text>
+          <line x1="350" y1="250" x2="350" y2="266" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ia2)"/>
+
+          <rect x="120" y="268" width="460" height="46" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="350" y="287" fill="#bff0e6" font-weight="600">PaintGray 贴入底图：ROI 内小图、ROI 外原底图</text>
+          <text x="350" y="304" fill="#8fc7bb" font-size="10">输出图像数据/宽/高/格式 + 检测区域；成功 OK</text>
+          <text x="350" y="338" fill="#9fb3c8" font-size="10">失败：清空结果 + 返回小图副本 + NG（模块状态置 0）</text>
+          <text x="350" y="358" fill="#e8a06a" font-size="10">+1 与仿射变换剪裁像素范围保持一致；底图 ROI 外不被修改</text>
+        </g>
+      </svg>
+      <div class="caption">映射方向是"小图像素 → 底图 ROI 角点"；HALCON 用反向采样，故先构造正向矩阵再求逆。底图 ROI 外像素始终保留，不会随变换改变。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>底图输入</td><td>订阅承载小图的底图，一般是原图或同尺寸空白大图</td><td>接全局相机原图或空白大图；通道须与小图一致</td><td>未订阅 / 取图失败 → 报 NG 返回小图副本</td></tr>
+          <tr><td>继承方式</td><td>旋转矩形 ROI 从哪来：按旋转矩形绘制，或按矩形参数输入</td><td>画 ROI 选旋转矩形；要按数值定位选矩形参数</td><td>ROI 不是旋转矩形 → 报"ROI区域须为旋转矩形"</td></tr>
+          <tr><td>矩形参数</td><td>按参数输入 ROI 的中心 / 尺寸 / 角度（继承方式 = 矩形参数时）</td><td>用底图坐标填中心与尺寸；角度顺时针为正</td><td>尺寸无效或越界 → 报尺寸无效 / 无有效交集</td></tr>
+          <tr><td>插值方式</td><td>反向采样用最近邻还是双线性</td><td>一般双线性更平滑；要保硬边缘选最近邻</td><td>选错 → 边缘锯齿或略糊（文档未公开该参数）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>小图走"流程图像"输入，底图走"底图输入"订阅，两者通道数必须一致。ROI 用底图坐标下的旋转矩形，缩放由 (ROI宽+1)/小图宽、(ROI高+1)/小图高 自动算出，不需要手填尺度；页面不提供独立尺度项。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>图像 / 几何 / 状态，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">回贴输出</div>
+        <ul>
+          <li>输出图像：小图贴入 ROI 后的底图</li>
+          <li>ROI 内为小图、ROI 外保留底图</li>
+          <li>Mono8 逐行灰度 / RGB24 为 R-G-B 交错</li>
+          <li>数据不含行填充</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">几何结果</h3>
+        <div class="sub">区域与尺寸</div>
+        <ul>
+          <li>检测区域：位置修正后的 ROI 旋转矩形</li>
+          <li>角度顺时针为正</li>
+          <li>宽 / 高 / 像素格式</li>
+          <li>17301505=Mono8，35127316=RGB24</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>耗时(ms)、模块状态（1 OK / 0 NG）</li>
+          <li>文本结果（只读）</li>
+          <li>底图 / ROI 无效或映射无交集 → NG</li>
+          <li>Clear / Dispose 时重置全部结果</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先看模块状态是否 OK；再看 ROI 内是否已正确贴入小图、ROI 外是否仍是底图；几何信息读"检测区域"（位置修正后的 ROI）。像素格式随输入定：灰度 17301505、RGB 35127316；失败时宽 / 高 / 格式都为 0。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认小图与底图都是 8 位图（byte），非 8 位会直接判 NG。</li>
+      <li>两图通道数必须一致：同为单通道或同为 RGB；一灰一彩会报错。</li>
+      <li>底图必须订阅成功；未配置或取不到有效底图会报 NG。</li>
+      <li>ROI 必须是旋转矩形；普通矩形 / 圆 / 多边形形状不满足要求。</li>
+      <li>按矩形参数输入时确认中心、尺寸有效，ROI 落在底图范围内。</li>
+      <li>出现"映射 ROI 与底图没有有效交集"时，检查 ROI 是否偏离底图或小图是否为整图。</li>
+      <li>来料漂移导致贴入位置不准时，前面补"轮廓匹配 → 位置修正"让 ROI 跟随。</li>
+      <li>贴入后 ROI 外被改动属异常——本节点应保留底图原像素，检查是否订阅错了底图。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 InverseAffineTransformNodeData 的 Tab 与 Display 名逐项列出；参数名、枚举显示名、默认值均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于 Tab 与继承项：</b>本节点 GetUseTabNames 只返回"基本参数 / 运行参数 / 结果参数"三个 Tab，结果显示 / 流程控制 / 显示参数 / 其他参数在属性面板不显示。本节点继承 HalconNodeDataBase → ExclusionNodeDataBase&lt;IHImageImage&gt;，未重写 GetROIGotoStatePresenters()（基类为空）与 GetExclusionGotoStatePresenters()，故 UseROI() 为 false，ROI 区域类型 / 掩膜图像 / ROI创建 / 选择ROI / 形状 / ROI参数 / 输出掩膜与屏蔽区、位置修正等标准继承项均不显示；旋转矩形 ROI 由节点自身的"继承方式 / 矩形参数"独立管理，不依赖这些继承项。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 本节点自有主参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>插值方式</td><td>枚举 ImageCorrectionInterpolation，默认 <span class="pill">双线性</span></td><td>反向采样插值：<span class="pill">最近邻</span> / <span class="pill">双线性</span>；源码注明这是文档未公开的实现选择。</td><td>始终显示；下拉选择，改动触发重新运行。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码）：</b><span class="pill">最近邻</span>（NearestNeighbor）/ <span class="pill">双线性</span>（Bilinear）。运行参数只有这一项；底图输入与 ROI 继承方式在基本参数 Tab（节点自有参数），结果项在结果参数 Tab。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 节点自有 ROI 输入 + 继承项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">底图输入</td><td>底图输入</td><td>订阅承载小图的底图：原图或同尺寸空白大图；流程图像输入为待填充的小图。</td><td>始终显示；订阅图像源，须 8 位且通道与小图一致。</td></tr>
+          <tr><td class="grp" rowspan="2">ROI区域</td><td>继承方式</td><td>旋转矩形 ROI 的来源：<span class="pill">旋转矩形</span>（绘制）/ <span class="pill">矩形参数</span>（按数值输入），默认旋转矩形。</td><td>始终显示；由节点自身 RotateRectInput 管理，不依赖继承的 UseROI()。</td></tr>
+          <tr><td>矩形参数</td><td>按矩形参数输入时的中心 / 尺寸 / 角度，角度顺时针为正。</td><td><span class="cond">继承方式 = 矩形参数时显示</span>；用底图坐标填写。</td></tr>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>流程图像（小图）</td><td>由流程前序图像提供待贴入的小图；本节点对它做映射，ROI 外改动作用在底图上。</td><td>有上游图像时显示；小图来自仿射变换等前序节点。</td></tr>
+          <tr><td class="grp" rowspan="8">ROI区域（继承）</td><td>ROI区域类型</td><td>形状 / 图像掩膜的切换项；本节点 ROI 由自有参数管理。</td><td><span class="cond">当前节点未启用，不显示</span>；UseROI() 为 false。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅同尺寸掩膜作为有效区域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI创建</td><td>绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>选择ROI</td><td>选择前序 ROI 结果作为检测域。</td><td><span class="cond">当前节点未启用，不显示</span>；UseFromROIShapeExpression() 为 false。</td></tr>
+          <tr><td>形状</td><td>基类 ROI 绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span>；无 GetROIGotoStatePresenters 重写。</td></tr>
+          <tr><td>ROI参数</td><td>显示或隐藏 ROI 形状参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI区域（形状参数）</td><td>基类 ROI 的具体几何参数；源码 Display 名为空。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>基类输出有效区域二值掩膜的开关。</td><td><span class="cond">当前节点未启用，不显示</span>；仅 SetOutputMask 写 ROI 区域掩膜。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span>；无 GetExclusionGotoStatePresenters 重写。</td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区</td><td>屏蔽区绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行；源码 Display 名为空。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>基类按前序位姿修正 ROI 的通用组；本节点 ROI 由自有参数与 ToPositionCorrectionRotatedRect 取得。</td><td><span class="cond">当前节点未启用，不显示</span>；UsePositionCorrection() 随 UseROI() 为 false。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于两组"ROI区域"：</b>表中前两行是节点自有的 ROI 输入（底图坐标下的旋转矩形，真正参与计算）；后面"ROI区域（继承）"是基类的标准 ROI 项，因未重写 presenter 而全部未启用。位置修正后的 ROI 由 ToPositionCorrectionRotatedRect 从自有 ROI 取得，并作为检测区域输出。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 本节点未启用（GetUseTabNames 不含此项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类显示样式项；本节点结果以图像输出，无专属几何显示样式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由两图校验、ROI 与 HALCON 执行决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td><span class="cond">当前节点未启用该 Tab，界面不显示</span>；框架项保持默认。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有结果判断项。小图 / 底图非 8 位或通道不一致、底图未订阅、ROI 非旋转矩形、尺寸无效或映射无交集时返回小图副本并置 NG；成功则输出贴入后的图像。是否合格由下游节点把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 本节点自定义结果 + 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果</th><th>类型</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像数据</td><td>byte[]</td><td>贴入后图像数据：Mono8 为逐行灰度字节；RGB24 为逐像素 R-G-B 交错字节，不含行填充。</td></tr>
+          <tr><td>输出图像宽度</td><td>int</td><td>输出图像宽度，等于底图宽度；未运行 / 失败为 0。</td></tr>
+          <tr><td>输出图像高度</td><td>int</td><td>输出图像高度，等于底图高度；未运行 / 失败为 0。</td></tr>
+          <tr><td>输出图像像素格式</td><td>int</td><td>17301505 = Mono8，35127316 = RGB24，0 = 未运行 / 失败。</td></tr>
+          <tr><td>检测区域</td><td>VisionRotatedRect</td><td>底图中 ROI 经位置修正后的旋转矩形，角度顺时针为正。</td></tr>
+          <tr><td>耗时（ms）</td><td>float</td><td>本节点单次运行耗时，由框架提供。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>int</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span></td><td>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果口径：</b>结果属性在 Invoke 成功结尾写入，执行前 / 失败 / Clear / Dispose 都会 ResetResults + ResetMask 并 RefreshResults；输出掩膜由 SetOutputMask 对 ROI 区域写入，本节点 GetUseTabNames 不含结果显示的样式配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用（基类通用项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用（基类通用项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名"逆仿射变换"。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本节点 GetUseTabNames 不含此 Tab，属性面板不显示。"其他参数"是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的图像回贴业务无关，保持默认值即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好流程图像（小图，一般来自仿射变换），确认是 8 位单通道或 RGB。</li>
+      <li>"底图输入"订阅承载图：全局相机原图或同尺寸空白大图，通道须与小图一致。</li>
+      <li>"继承方式"选旋转矩形（绘制）或矩形参数（按数值），定出 ROI 的位置、尺寸与角度。</li>
+      <li>来料漂移时前面补"轮廓匹配 → 位置修正"，让 ROI 跟随来料位姿。</li>
+      <li>"插值方式"默认双线性；要保硬边缘改最近邻（该参数为源码实现选择，文档未公开）。</li>
+      <li>执行看结果：模块状态 OK 后检查 ROI 内是否正确贴入小图、ROI 外是否保留底图。</li>
+      <li>读"检测区域"（位置修正后的 ROI）与宽 / 高 / 像素格式，交给下游判断或显示。</li>
+      <li>报 NG 先查两图类型与通道、底图订阅、ROI 是否为旋转矩形及与底图是否有交集。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图像归一化 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像预处理</div>
+    <h1>图像归一化 <span>完整指南</span></h1>
+    <p class="lead">对图像灰度分布按规则重新映射，增强局部细节与对比度，提供直方图均衡化、直方图归一化、均值标准差归一化三种算法。上篇从现场视角讲清什么时候用、怎么接流程、三种算法怎么选、结果怎么看；下篇按源码的 Tab 与分组逐项说明运行参数、继承项与结果参数。</p>
+    <div class="hero-tags">
+      <span>分类：图像预处理</span>
+      <span>输入：8 位灰度 / RGB 图像 + ROI</span>
+      <span>输出：归一化图像 + 可选掩膜</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>灰度重映射类，直方图均衡化 / 直方图归一化 / 均值标准差归一化三选一</span></div>
+    <div class="meta"><b>输入底线</b><span>8 位单通道灰度或 RGB 图像（byte）；ROI 与有效域交集非空</span></div>
+    <div class="meta"><b>核心产出</b><span>ROI 内归一化结果（ROI 外保留原图）+ 可选二值掩膜</span></div>
+    <div class="meta"><b>典型场景</b><span>光照不均、对比度低的图先归一化，作为圆查找、定位、测量的前处理</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、三种算法怎么选、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用图像归一化</h3>
+        <ul class="clean">
+          <li>图像整体偏暗、偏亮或对比度低，目标细节被压在窄灰阶里，想把灰度拉开增强局部细节。</li>
+          <li>光照不均、不同批次亮度漂移，想把灰度分布拉到统一口径后再做定位或测量。</li>
+          <li>只想让灰度均匀铺开、不关心具体目标灰度——用直方图均衡化自动拉伸。</li>
+          <li>希望按预设比例裁掉两端噪声（高光/死黑），再把中间灰阶拉满——用直方图归一化。</li>
+          <li>希望输出图的灰度均值/标准差固定到某个值——用均值标准差归一化。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>输入不是 8 位灰度或 RGB（如浮点 / 16 位图）——本节点只支持 byte 类型，会返回错误。</li>
+          <li>想做几何测量或找圆找线——那是定位/测量节点的职责，本节点只做像素级灰度重映射。</li>
+          <li>想按伽马曲线或锐化核突出边缘——那是图像增强的职责，本节点做的是直方图层面的归一化。</li>
+          <li>ROI 为空或全被屏蔽——有效域交集为空，归一化无法计算直方图/均值，会报错。</li>
+          <li>常量图（整幅同灰度）却期待非零标准差——本实现里标准差为 0 时缩放系数为 0，输出被映射为单一均值。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>图像归一化 = "在 ROI 内按选定算法（均衡化 / 直方图归一化 / 均值标准差归一化）把灰度重映射 → ROI 内写回结果、ROI 外保留原图"。三种算法一次只生效一种，成败由"图像是 8 位 + ROI 有效 + 参数合法"决定。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 图像归一化 → 圆查找 → 数据记录</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="源码节点流程图：全局相机采图后经图像归一化在ROI内按直方图均衡化、直方图归一化或均值标准差归一化重映射灰度，圆查找在归一化图上稳定检测，数据记录保存结果；虚线框标注节点内部的三种算法与左右比例、灰度范围、均值、标准差，以及可选前序轮廓匹配与位置修正" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-norm-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-norm-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="40" y="86" width="150" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="115" y="112" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="115" y="131" fill="#9fb3c8" font-size="10">采图</text>
+
+          <rect x="270" y="78" width="210" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="375" y="106" fill="#bff0e6" font-size="15" font-weight="600">图像归一化</text>
+          <text x="375" y="126" fill="#8fc7bb" font-size="11">均衡化/直方图/均值标准差</text>
+          <text x="375" y="144" fill="#8fc7bb" font-size="10">ROI 内重映射灰度</text>
+
+          <rect x="560" y="86" width="150" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="635" y="112" fill="#fff" font-size="13" font-weight="600">圆查找</text>
+          <text x="635" y="131" fill="#9fb3c8" font-size="10">在归一化图上找圆</text>
+
+          <rect x="790" y="86" width="150" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="865" y="112" fill="#fff" font-size="13" font-weight="600">数据记录</text>
+          <text x="865" y="131" fill="#9fb3c8" font-size="10">存结果</text>
+
+          <line x1="190" y1="116" x2="270" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-norm-flow)"/>
+          <line x1="480" y1="116" x2="560" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-norm-flow)"/>
+          <line x1="710" y1="116" x2="790" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-norm-flow)"/>
+
+          <rect x="250" y="196" width="300" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="400" y="212" fill="#e8a06a" font-size="10">节点内（非独立节点）：ROI + 屏蔽区 + 算法三选一</text>
+          <text x="400" y="227" fill="#e8a06a" font-size="10">左端/右端比例 · 目标灰度范围 · 均值 · 标准差</text>
+          <line x1="400" y1="196" x2="380" y2="154" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-norm-note)"/>
+
+          <rect x="24" y="196" width="248" height="38" rx="8" fill="#14352f" stroke="#2f8f7a" stroke-dasharray="5 4"/>
+          <text x="148" y="212" fill="#8ee6d8" font-size="10">可选前序：轮廓匹配 → 位置修正</text>
+          <text x="148" y="227" fill="#8ee6d8" font-size="10">来料漂移时给 ROI 稳定位姿</text>
+          <line x1="148" y1="196" x2="115" y2="148" stroke="#7dd3c0" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-norm-flow)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 可选前序 / 节点内部项（非独立节点）。图像归一化对前后序无特定要求，可直接接全局相机对灰度图归一化，再交给任意下游节点。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试时可去掉"轮廓匹配 → 位置修正"，直接用"全局相机 → 图像归一化 → 圆查找"；ROI 固定、来料稳定时也不需要位置修正。位置修正必须配"轮廓匹配"作前序——轮廓匹配输出匹配框中心/角度/尺度，位置修正据此修正 ROI 位姿，保证归一化作用在相同区域。本例贴合原帮助"一般前序为图像源"的用法：先把低对比图归一化拉开灰阶，再交给圆查找稳定检测。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>校验 → 类型分派 → 建查找表 → ROI 内写回 → 输出</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>清空掩膜并校验输入。</b>运行时先 ResetMask 清掉上次的输出掩膜；图像未初始化 / 非 byte 类型 / 通道数非 1 或 3 时直接报错。</li>
+        <li><b>参数校验。</b>按当前归一化类型检查：均衡化无额外参数；直方图归一化要求左右比例非负有限、总和小于 100，灰度范围满足 0 ≤ 下限 ≤ 上限 ≤ 255；均值标准差归一化要求目标均值和标准差均在 0～255；越界即判失败。</li>
+        <li><b>取 ROI 有效域。</b>CreateROIRegion 取 ROI 与图像有效域交集并扣除屏蔽区；FullDomain 取出完整图像，交集为空则失败。</li>
+        <li><b>按类型分派、建 256 级查找表。</b>均衡化用 ROI 内相对直方图的累计分布映射 values[i]=clip(round(累计×255))；直方图归一化按左右比例找端点、scale=(上限−下限)/(右端−左端)、offset=下限−左端×scale，values[i]=clip(round(i×scale+offset)，下限，上限)；均值标准差归一化用 ROI 内均值/标准差算 scale=目标标准差/源标准差、offset=目标均值−scale×源均值，values[i]=clip(round(i×scale+offset)，0，255)。最后 LutTrans 应用查找表。</li>
+        <li><b>ROI 内写回、ROI 外保留。</b>处理结果 ReduceDomain 到 ROI，再用 PaintGray 把 ROI 内灰度覆盖到原图副本上——ROI 外保持原图；RGB 图像逐通道取 R/G/B 分别归一化后再 Compose3 合成。</li>
+        <li><b>输出掩膜并返回。</b>按当前 ROI 输出二值掩膜；成功返回 OK。异常（HALCON / 参数 / 类型错误）统一返回原图副本并把模块状态置 NG，finally 释放临时图像。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图像归一化收敛示意图：输入8位灰度或RGB图像与ROI及6项运行参数，经校验后按归一化类型分派直方图均衡化、直方图归一化或均值标准差归一化建立256级查找表，ReduceDomain到ROI后PaintGray写回原图，ROI外保留，输出归一化图像与可选掩膜">
+        <defs>
+          <marker id="ar-norm2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="360" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="180" y="12" width="320" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="340" y="34" fill="#fff">8位灰度/RGB图 + ROI + 6 项运行参数</text>
+          <line x1="340" y1="46" x2="340" y2="62" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-norm2)"/>
+          <rect x="170" y="64" width="340" height="34" rx="8" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="340" y="86" fill="#e8a06a">校验图像类型 + 参数 + 取 ROI 有效域</text>
+          <line x1="340" y1="98" x2="340" y2="114" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-norm2)"/>
+
+          <rect x="90" y="116" width="500" height="76" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="136" fill="#bff0e6" font-weight="600">按归一化类型分派，建 256 级查找表（三选一）</text>
+          <text x="340" y="155" fill="#8fc7bb" font-size="10">均衡化：累计分布 ×255 · 直方图归一化：左右比例端点 + 灰度范围线性拉伸</text>
+          <text x="340" y="173" fill="#8fc7bb" font-size="10">均值标准差：目标均值/标准差线性变换 · RGB 逐通道后 Compose3</text>
+          <line x1="340" y1="192" x2="340" y2="208" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-norm2)"/>
+
+          <rect x="140" y="210" width="400" height="46" rx="9" fill="#1b2b40" stroke="#456"/>
+          <text x="340" y="228" fill="#bff0e6" font-weight="600">ReduceDomain 到 ROI → PaintGray 写回原图</text>
+          <text x="340" y="244" fill="#8fc7bb" font-size="10">ROI 内为归一化结果，ROI 外保留原图</text>
+          <line x1="340" y1="256" x2="340" y2="272" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-norm2)"/>
+
+          <rect x="180" y="274" width="320" height="40" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="292" fill="#bff0e6" font-weight="600">输出归一化图像 + 可选 ROI 二值掩膜</text>
+          <text x="340" y="307" fill="#8fc7bb" font-size="10">成功 OK</text>
+          <text x="340" y="336" fill="#9fb3c8" font-size="10">失败：返回原图副本 + NG（模块状态置 0）</text>
+        </g>
+      </svg>
+      <div class="caption">三种归一化算法一次只生效一种；只有 ROI 内的像素被归一化结果覆盖，ROI 外保持原图。三种算法都归结为"建一张 256 级灰度查找表再用 LutTrans 映射"。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>归一化类型</td><td>直方图均衡化 / 直方图归一化 / 均值标准差归一化，决定用哪种算法</td><td>自动拉开灰阶用均衡化；要裁两端噪声用直方图归一化；要固定均值标准差用均值标准差归一化</td><td>类型选错 → 直方图归一化/均值标准差的专属参数不显示，调了也不生效</td></tr>
+          <tr><td>左端比例(%)</td><td>直方图归一化时从低灰度端排除的像素百分比</td><td>从 1～5 起；高光/死黑多可适当加大</td><td>左右端比例总和 ≥100 → 参数越界报错；过大 → 中间灰阶被过度放大</td></tr>
+          <tr><td>右端比例(%)</td><td>直方图归一化时从高灰度端排除的像素百分比</td><td>与左端配合，通常取相近值</td><td>与左端合计 ≥100 报错；负值也报错</td></tr>
+          <tr><td>目标灰度范围</td><td>直方图归一化把灰阶拉伸到的闭区间（下限 / 上限），默认 0～255</td><td>一般保持 0～255；需要留余量时收窄</td><td>下限&gt;上限或超出 0～255 → 报错；收窄过度 → 对比度不足</td></tr>
+          <tr><td>均值</td><td>均值标准差归一化的目标均值，默认 128</td><td>按后续算法期望的亮度中心设定，如 128</td><td>超出 0～255 报错；常量图会直接被映射为该值</td></tr>
+          <tr><td>标准差</td><td>均值标准差归一化的目标标准差，默认 32</td><td>控制灰度离散程度，越大对比越强</td><td>源标准差为 0 时缩放系数为 0 → 输出成单一灰度；超出 0～255 报错</td></tr>
+          <tr><td>ROI 区域</td><td>归一化作用范围，ROI 外保留原图</td><td>只圈需要归一化的目标区域，避开无关背景</td><td>ROI 空或全被屏蔽 → 有效域为空报错</td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 二值掩膜</td><td>下游需要区域掩膜时开启，否则保持关闭</td><td>忘记开启却去订阅掩膜 → 掩膜结果为空</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>五个数值/范围参数都支持表达式输入，但只在"归一化类型"选中对应算法时才显示：左端比例 / 右端比例 / 目标灰度范围仅在直方图归一化时显示，均值 / 标准差仅在均值标准差归一化时显示；直方图均衡化无需额外参数。调不出效果时先确认输入是 8 位图、ROI 有效，再看类型是否选对。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>图像 / 掩膜 / 状态，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">归一化后图像</div>
+        <ul>
+          <li>输出图像：ROI 内归一化结果 + ROI 外原图</li>
+          <li>8 位灰度图或 RGB 图（与输入类型一致）</li>
+          <li>RGB 逐通道归一化后合成</li>
+          <li>失败时返回输入图像副本</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">掩膜结果</h3>
+        <div class="sub">可选输出</div>
+        <ul>
+          <li>输出掩膜图像：ROI 内为 255、其余为 0</li>
+          <li>输出掩膜宽/高/像素格式（Mono8=17301505）</li>
+          <li>Clear / Dispose 时掩膜结果被清空</li>
+          <li>几何仍由 ROI 与屏蔽区参数决定</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>屏蔽区多边形 / 点集 / 点数（供下游继承）</li>
+          <li>耗时(ms)、模块状态（1 OK / 0 NG）</li>
+          <li>文本结果（只读）</li>
+          <li>参数校验失败统一置 NG 并返回原图</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先确认模块状态 OK；再看输出图像里 ROI 内灰度是否按预期拉开/固定、ROI 外是否保持原图；需要区域掩膜时读"输出掩膜图像"。本 HALCON 实现的结果以"图像 + 掩膜 + 屏蔽区 + 通用项"为主，不含检测区域外接矩形 / ROI 圆弧等几何结果——这类结果在掩膜工具等节点才发布。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认输入是 8 位单通道灰度或 RGB 图像；浮点 / 16 位等非 byte 类型会直接报错。</li>
+      <li>ROI 不为空、未被屏蔽区全部扣掉——有效域交集为空则无法计算直方图/均值。</li>
+      <li>归一化类型选对：均衡化 / 直方图归一化 / 均值标准差归一化一次只生效一种，其余参数按类型才显示。</li>
+      <li>直方图归一化：左右比例非负且总和 &lt;100、灰度范围 0 ≤ 下限 ≤ 上限 ≤ 255；均值标准差：均值与标准差均在 0～255——越界即判 NG。</li>
+      <li>常量图（整幅同灰度）却期望非零标准差——源标准差为 0 时缩放系数为 0，输出为单一灰度，这是实现口径。</li>
+      <li>来料位置有波动时接"轮廓匹配 → 位置修正"，让 ROI 随位姿走，别用死参数。</li>
+      <li>两端噪声没被裁掉或中间灰阶过度放大——回调直方图归一化的左端/右端比例。</li>
+      <li>下游要掩膜却读到空——检查"输出掩膜"是否开启；失败时返回的是原图副本别当结果。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 ImageNormalizationNodeData 的 Tab 与分组逐项列出；参数名、Display 名、默认值、Order 均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点继承 AreaInputROINodeDataBase → HalconNodeDataBase → ExclusionNodeDataBase。基类重写了 GetROIGotoStatePresenters 与 GetExclusionGotoStatePresenters，ROI 区域、屏蔽区均已启用，位置修正按基类通用项启用；但 UseFromROIShapeExpression() 返回 false，继承 ROI 形状表达式不参与。运行参数只有 6 项：归一化类型 1 项 + 按类型显示的左端比例/右端比例/目标灰度范围/均值/标准差 5 项，均支持表达式输入。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 本节点自有主参数（6 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>归一化类型</td><td>枚举 ImageNormalizationOperation，默认 <span class="pill">直方图均衡化</span></td><td>选择直方图均衡化 / 直方图归一化 / 均值标准差归一化，一次只生效一种；改动会触发重新运行。</td><td>始终显示；下拉选择，切换后其余数值项按类型显隐。</td></tr>
+          <tr><td>左端比例(%)</td><td>double 表达式，默认 1.0，须非负有限且总和 &lt;100</td><td>直方图归一化时从低灰度端排除的像素百分比。</td><td><span class="cond">归一化类型 = 直方图归一化时显示</span>；可填值或订阅前序浮点结果。</td></tr>
+          <tr><td>右端比例(%)</td><td>double 表达式，默认 1.0，须非负有限且总和 &lt;100</td><td>直方图归一化时从高灰度端排除的像素百分比。</td><td><span class="cond">归一化类型 = 直方图归一化时显示</span>；与左端比例合计须小于 100。</td></tr>
+          <tr><td>目标灰度范围</td><td>IntRangeInput（下限 / 上限），默认 0～255</td><td>直方图归一化把灰阶拉伸到的目标闭区间，下限与上限分别作为 Min / Max 表达式。</td><td><span class="cond">归一化类型 = 直方图归一化时显示</span>；须满足 0 ≤ 下限 ≤ 上限 ≤ 255。</td></tr>
+          <tr><td>均值</td><td>double 表达式，默认 128，范围 0～255</td><td>均值标准差归一化的目标均值；常量图像映射为该值，输出截断可能使实际均值偏离目标。</td><td><span class="cond">归一化类型 = 均值标准差归一化时显示</span>；可填值或订阅表达式。</td></tr>
+          <tr><td>标准差</td><td>double 表达式，默认 32，范围 0～255</td><td>均值标准差归一化的目标标准差；常量图像无法产生非零标准差，输出截断可能使实际标准差偏离目标。</td><td><span class="cond">归一化类型 = 均值标准差归一化时显示</span>；为 0 时缩放系数为 0。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码）：</b><span class="pill">直方图均衡化</span> <span class="pill">直方图归一化</span> <span class="pill">均值标准差归一化</span>，定义在 ImageNormalizationNodeData.cs 的 ImageNormalizationOperation。五个数值/范围项都注在"运行参数"Tab、GroupName 同名，通过 CalculationHelper.Read 读取，支持常量与前序表达式；显隐分别由 UseHistogramNormalization / UseMeanDeviation 控制。目标灰度范围的两个子项 MinimumGray / MaximumGray 在源码里标 Browsable(false)，由 IntRangeInput 统一编辑。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + ROI 区域 + 屏蔽区 + 位置修正</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>订阅上游图像，须为 8 位单通道灰度或 RGB（byte）。</td><td>始终显示；类型不符时运行报"仅支持8位单通道或RGB图像"。</td></tr>
+          <tr><td class="grp" rowspan="5">ROI区域</td><td>ROI 区域类型</td><td>归一化作用区域形状：全屏 / 圆环 / 扇环 / 旋转矩形 / 多边形等。</td><td>选形状后显示对应几何项。</td></tr>
+          <tr><td>继承方式</td><td>从参数创建 ROI，或从前序区域（AreaInput）继承。</td><td><span class="cond">使用继承 ROI 时显示</span>；配合位置修正时用继承。</td></tr>
+          <tr><td>选择 ROI</td><td>从前序结果订阅 ROI 形状（本节点 UseFromROIShapeExpression()=false，不参与）。</td><td><span class="cond">当前节点未启用，不显示</span>；继承改由"继承方式 / AreaInput"提供。</td></tr>
+          <tr><td>ROI 几何参数</td><td>圆环内外径、旋转矩形中心/尺寸/角度、多边形顶点等，决定归一化范围。</td><td><span class="cond">按所选 ROI 形状显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 二值掩膜。</td><td><span class="cond">启用 ROI 时显示</span>；对应结果"输出掩膜图像/宽/高/像素格式"。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区，从 ROI 中扣除。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>从前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串订阅。</td><td><span class="cond">创建方式 = 继承时显示</span>。</td></tr>
+          <tr><td>屏蔽区形状 / 参数</td><td>屏蔽多边形几何与顶点数据（至少 3 个不同顶点，X 为列、Y 为行）。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区多边形 / 点集 / 点数</td><td>绘制得到的屏蔽区多边形及其顶点集合，作为结果供下游继承。</td><td><span class="cond">存在屏蔽区 presenter 时显示</span>；本节点已启用。</td></tr>
+          <tr><td>显示屏蔽区</td><td>是否在图像上显示屏蔽区轮廓（几何仍由屏蔽区参数决定）。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正 ROI 位置，不改原图；本节点随区域输入基类启用。</td><td><span class="cond">启用位置修正时显示</span>；须以轮廓匹配等提供位姿。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于继承 ROI 形状：</b>基类 AreaInputROINodeDataBase 的 UseFromROIShapeExpression() 返回 false，"选择 ROI（继承形状表达式）"不参与，故该项标"当前节点未启用，不显示"；继承区域改由"继承方式 / AreaInput"提供。其余 ROI / 屏蔽区 / 位置修正按条件显隐。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类提供的 ROI 区域与屏蔽区域几何显示样式；归一化结果以图像输出，无专属几何结果样式。</td><td>调整颜色/线宽便于核对归一化区域；结果图在结果面板查看。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由输入/参数校验与 HALCON 执行决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入模块状态等文本结果，可加入掩膜宽高等。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡归一化区域。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有结果判断项。图像类型不符、参数越界、ROI 有效域为空或 HALCON 失败时返回原图副本并置 NG；成功则输出 ROI 内归一化后的图像。是否合格由下游节点把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 图像 / 掩膜 / 通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像</td><td>归一化后图像：ROI 内为归一化结果、ROI 外保留原图；类型与输入一致（灰度或 RGB）。</td></tr>
+          <tr><td>输出掩膜图像</td><td>基类结果：ROI 内为 255、其余为 0 的二值掩膜；本节点由 SetOutputMask 按当前 ROI 输出。</td></tr>
+          <tr><td>输出掩膜宽度 / 高度</td><td>输出掩膜尺寸（int），与输入图像一致。</td></tr>
+          <tr><td>输出掩膜像素格式</td><td>int，Mono8 为 17301505；无掩膜时为 0。</td></tr>
+          <tr><td>屏蔽区多边形 / 点集 / 点数</td><td>基类结果：绘制的屏蔽区多边形及其顶点集合、顶点个数，供后续模块继承。</td></tr>
+          <tr><td>耗时(ms)</td><td>本次运行耗时。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>与帮助资料的差异：</b>本 HALCON 节点自身未定义结果属性，结果全部来自基类——以"输出图像 + 输出掩膜 + 屏蔽区 + 通用项"为主。帮助资料里列出的"检测区域外接矩形 / ROI 圆弧 / 多边形字符串 / 屏蔽区字符串"等几何结果，在当前源码的节点类中没有对应属性；项目面状 ROI 也不提供扇形圆弧结果，故不输出 annull 型"ROI 圆弧"，也不以包围框冒充。如需这类几何区域结果，请使用掩膜工具等自行发布这些结果的节点。文档以实际源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td>一般保持串行；无依赖且需同时执行时选并行。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td>调试时按需设置，正式运行保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td>需要错峰或配合相机触发时设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名"图像归一化"。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td>需要追溯每次处理结果时保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的图像归一化业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好输入图像（全局相机），确认是 8 位灰度或 RGB 图。</li>
+      <li>在基本参数里画好 ROI，把不处理的部分放进屏蔽区；来料波动时设继承方式并接"轮廓匹配 → 位置修正"。</li>
+      <li>选"归一化类型"：自动拉开灰阶用直方图均衡化、裁两端噪声用直方图归一化、固定均值标准差用均值标准差归一化。</li>
+      <li>按所选类型设置参数：直方图归一化设左端/右端比例与目标灰度范围，均值标准差归一化设均值与标准差；均衡化无需额外参数。</li>
+      <li>注意口径：左右端比例总和须小于 100、灰度范围 0 ≤ 下限 ≤ 上限 ≤ 255、均值与标准差 0～255；需要区域掩膜时开启"输出掩膜"。</li>
+      <li>执行看结果：模块状态 OK 后看输出图像 ROI 内灰度是否按预期重映射、ROI 外是否保留原图。</li>
+      <li>把归一化图交给圆查找/定位/测量等下游；效果过头先回调对应参数，报错先查图像类型与参数范围。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>快速入门 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 760px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flow { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); overflow-x: auto; }
+  .flow svg { display: block; width: 100%; min-width: 720px; height: auto; }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 快速入门 · 基础说明</div>
+    <h1>快速入门 <span>从登录到跑通第一个视觉方案</span></h1>
+    <p class="lead">依据本平台的源码与功能组织，用最短路径说明开始使用前的准备、方案与流程的基本概念，以及"新建方案 → 搭流程 → 运行 → 保存"的完整入门链路。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>适用对象</b><span>首次接触本平台的使用者</span></div>
+    <div class="meta"><b>前置条件</b><span>完成本地许可注册</span></div>
+    <div class="meta"><b>入门产物</b><span>含单流程与运行界面的方案</span></div>
+    <div class="meta"><b>推荐应用</b><span>全量版 / HALCON 版 / OpenCV 版</span></div>
+  </div>
+
+  <div class="note warn"><b>定位：</b>本平台是基于 .NET 8 与 WPF 的<span class="soft">机器视觉流程编排解决方案</span>，通过流程图方式组织视觉处理节点。原商用帮助中"加密狗 / 授权码激活"等内容<span class="soft">不适用于本平台</span>；本平台通过 H.Modules.License 注册本地许可后使用。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>开始之前</h2><p>许可与环境</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>许可授权</td><td>启动后如弹出许可窗口，按提示注册本地许可（机器码 + 注册码），无需加密狗或授权码。</td></tr>
+          <tr><td>运行环境</td><td>Windows 桌面环境（.NET 8 / net8.0-windows），安装对应版本应用。</td></tr>
+          <tr><td>应用版本</td><td>全量混合版 6.0.0、HALCON 版 6.0.1、OpenCV 版 6.0.0，按算子后端选择。</td></tr>
+          <tr><td>图像来源</td><td>可用本地图像先调试，无需相机即可跑通方案；接入工业相机需先完成相机管理配置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>方案与流程</h2><p>核心概念</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>概念</th><th>说明</th><th>是否必需</th></tr></thead>
+        <tbody>
+          <tr><td>方案</td><td>一次视觉检测所需的"数据与逻辑配置"集合，包含图像采集、处理流程、通信与脚本等。</td><td>—</td></tr>
+          <tr><td>视觉功能模块</td><td>简称"模块"，处理图像数据的最小功能单元，如图像源、匹配、测量、缺陷检测。</td><td>必需</td></tr>
+          <tr><td>视觉处理流程</td><td>简称"流程"，由模块连接而成，定义如何获取图像并处理输出；方案至少包含一条流程。</td><td>必需</td></tr>
+          <tr><td>运行界面</td><td>可自行设计的界面，交付后由现场用户操控方案运行。</td><td>可选</td></tr>
+          <tr><td>方案相关设备</td><td>与方案绑定的相机、视觉控制器、PLC 等硬件，与方案交互数据。</td><td>可选</td></tr>
+          <tr><td>全局与局部逻辑</td><td>全局相机、全局脚本、全局触发、全局变量、数据队列及局部变量。</td><td>可选</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>为什么相机不是必需的：</b>图像源模块支持把本地图像或局域网共享路径中的图像文件作为输入，仅用本地图像即可调试方案，因此相机不是方案的必需元素。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>快速上手路径</h2><p>六步入门</p></div>
+    <div class="flow">
+      <svg viewBox="0 0 1200 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="快速上手六步流程图">
+        <defs>
+          <linearGradient id="qg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#101c2c"/><stop offset="1" stop-color="#0f766e"/>
+          </linearGradient>
+          <marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#ea580c"/></marker>
+        </defs>
+        <g font-family="Microsoft YaHei, PingFang SC, sans-serif" text-anchor="middle">
+          <g>
+            <rect x="10" y="34" width="168" height="62" rx="12" fill="url(#qg)"/>
+            <text x="94" y="60" fill="#8ee6d8" font-size="12" font-weight="700">STEP 01</text>
+            <text x="94" y="82" fill="#ffffff" font-size="16" font-weight="700">新建方案</text>
+          </g>
+          <path d="M182 65 L214 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar)"/>
+          <g><rect x="218" y="34" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="302" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 02</text>
+            <text x="302" y="82" fill="#16202e" font-size="16" font-weight="700">配置图像源</text></g>
+          <path d="M390 65 L422 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar)"/>
+          <g><rect x="426" y="34" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="510" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 03</text>
+            <text x="510" y="82" fill="#16202e" font-size="16" font-weight="700">搭建流程</text></g>
+          <path d="M598 65 L630 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar)"/>
+          <g><rect x="634" y="34" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="718" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 04</text>
+            <text x="718" y="82" fill="#16202e" font-size="16" font-weight="700">配置模块</text></g>
+          <path d="M806 65 L838 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar)"/>
+          <g><rect x="842" y="34" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="926" y="60" fill="#ea580c" font-size="12" font-weight="700">STEP 05</text>
+            <text x="926" y="82" fill="#16202e" font-size="16" font-weight="700">试运行与调优</text></g>
+          <path d="M1014 65 L1046 65" stroke="#ea580c" stroke-width="2.5" marker-end="url(#ar)"/>
+          <g><rect x="1050" y="34" width="140" height="62" rx="12" fill="url(#qg)"/>
+            <text x="1120" y="60" fill="#8ee6d8" font-size="12" font-weight="700">STEP 06</text>
+            <text x="1120" y="82" fill="#ffffff" font-size="16" font-weight="700">保存方案</text></g>
+          <text x="600" y="132" fill="#5b6b7c" font-size="13">建议：先用本地图像跑通单流程，再接入相机与通信等复杂逻辑。</text>
+        </g>
+      </svg>
+    </div>
+    <ol class="steps" style="margin-top:14px">
+      <li><b>新建方案：</b>启动并完成许可注册后，从欢迎页或文件菜单创建方案，进入主界面。</li>
+      <li><b>配置图像源：</b>添加图像源模块，选择本地图像或相机作为输入；调试阶段推荐本地图像。</li>
+      <li><b>搭建流程：</b>从模块箱拖入所需模块并连接，定义图像的处理顺序。</li>
+      <li><b>配置模块：</b>双击模块设置关键参数（如输入源、ROI、模板），其余参数一般保持默认。</li>
+      <li><b>试运行与调优：</b>单次或连续运行流程，查看图像与结果，按检测精度调整参数。</li>
+      <li><b>保存方案：</b>选择保存路径并保存方案，避免配置丢失；可按需设置加密与另存。</li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>内置示例方案</h2><p>先体验再搭建</p></div>
+    <div class="card">
+      <p style="margin:0 0 10px;font-size:14px">安装示例方案后，示例文件位于应用安装目录的 <b>.\Applications\Samples</b> 文件夹，可在平台中直接打开运行，参考其流程与配置搭建自己的方案。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>用法</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>打开示例</td><td>从欢迎页"查看示例方案"或文件菜单进入示例目录，选择示例并打开。</td></tr>
+            <tr><td>查看流程</td><td>在流程编辑区查看模块构成与连接，理解方案搭建思路。</td></tr>
+            <tr><td>查看结果</td><td>选中模块，在图像显示区与结果显示区查看输出图像和数据。</td></tr>
+            <tr><td>切换运行界面</td><td>切到运行模式，直观操控与监控方案运行。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><b>提示：</b>示例文件夹通常附带方案解读，说明方案目的、逻辑思路与搭建步骤，适合作为入门模板。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>运行与保存</h2><p>结果验证</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>入口</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>试运行</td><td>快捷工具条 / 流程页签</td><td>单次运行或连续运行；工具条运行方案，流程页签运行当前流程，注意区分。</td></tr>
+          <tr><td>查看结果</td><td>图像显示区 / 结果显示区</td><td>查看模块输出的图像与数据，作为调优依据。</td></tr>
+          <tr><td>运行界面</td><td>主界面"运行模式"</td><td>切到已设计的运行界面，用于现场操控与监控。</td></tr>
+          <tr><td>保存方案</td><td>文件 &gt; 保存方案</td><td>保存到默认路径；首次保存需选择路径，可设置方案加密。</td></tr>
+          <tr><td>方案另存为</td><td>文件 &gt; 方案另存为</td><td>保存至默认路径以外的位置，便于版本管理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>一个最小示例</h2><p>电池片检测</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>环节</th><th>模块</th><th>作用</th></tr></thead>
+        <tbody>
+          <tr><td>图像输入</td><td>图像源</td><td>载入电池片图像，为流程提供输入。</td></tr>
+          <tr><td>粗定位</td><td>快速匹配</td><td>定位电池片，输出位置与旋转角度。</td></tr>
+          <tr><td>精定位</td><td>位置修正</td><td>订阅匹配点/角度，修正来料位置偏移。</td></tr>
+          <tr><td>找边</td><td>直线查找</td><td>定位电池片四条边。</td></tr>
+          <tr><td>测宽高</td><td>线线测量</td><td>计算对边间距，得到宽度与高度。</td></tr>
+          <tr><td>求中心</td><td>中线/角平分线查找、线线测量、变量计算</td><td>求中线交点与角平分线交点，再取平均作为中心点。</td></tr>
+          <tr><td>定位框</td><td>几何创建</td><td>基于角度、宽高与中心生成定位框。</td></tr>
+          <tr><td>输出</td><td>格式化、输出图像</td><td>整合数据并格式化输出，输出带定位框的图像。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>要点：</b>这是"单流程 + 简单运行界面"的入门级方案，不涉及全局逻辑与通信设备；先跑通它，再逐步引入复杂逻辑。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>进阶方向</h2><p>下一步</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>方向</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>全局与局部逻辑</td><td>全局脚本、全局变量、全局触发与数据队列；局部变量仅在单流程或单个 Group 模块内生效。</td></tr>
+          <tr><td>硬件设备</td><td>添加并配置相机、控制器、PLC 等设备，与方案交互数据。</td></tr>
+          <tr><td>多流程联动</td><td>定义多条流程的协作与数据缓存，处理流程间耗时差异。</td></tr>
+          <tr><td>运行界面设计</td><td>自定义控件类型、位置与数据源，交付给现场用户操控。</td></tr>
+          <tr><td>深度学习推理</td><td>基于 ONNX、YOLO 等节点扩展检测、分类与文字识别能力。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

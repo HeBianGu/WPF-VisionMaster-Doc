@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图像组合 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像预处理</div>
+    <h1>图像组合 <span>完整指南</span></h1>
+    <p class="lead">把形态学处理、图像二值化、图像滤波、图像增强、阴影校正五种预处理按需任意组合、按顺序串成一条流水线，一次订阅即可完成多步处理，并保留每一步的中间图像。上篇从现场视角讲清用途与组合思路，下篇按设计口径列出组合配置、五组嵌入参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：图像处理</span>
+      <span>输入：8 位灰度 / RGB 图像</span>
+      <span>输出：处理后图像 + 每步中间图像</span>
+      <span>视角：现场思路 + 设计口径</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>预处理流水线容器，把五类图像预处理按需组合、顺序执行</span></div>
+    <div class="meta"><b>输入底线</b><span>图像有效、区域非空；当前 HALCON 侧尚未实现，仅保留设计占位</span></div>
+    <div class="meta"><b>核心产出</b><span>最终处理后图像 + 各步骤中间图像 + 检测区域 / 屏蔽区 / 掩膜</span></div>
+    <div class="meta"><b>典型场景</b><span>检测 / 定位 / 识别 / 清晰度评估前的多步图像预处理</span></div>
+  </div>
+
+  <div class="note warn"><b>实现状态：</b>当前 HALCON 6.0 源码中「图像组合」尚未实现——图像处理节点组里它原本是一句被注释的 <code>TodoNodeData { Text = "图像组合" }</code> 占位，没有对应的节点类、<code>Invoke</code> 逻辑与运行参数。本页按模块设计口径整理，供接口对接与后续补齐实现时参考；补齐前请以运行时界面实际显示的项为准，不要接入生产流程。</div>
+  <div class="note warn"><b>易混淆：</b>「图像组合」与源码中的 <code>ImageCombinationNodeData</code> <b>不是</b>同一个模块——后者实现的是「图像拼接」（帮助页 <code>GUID-D96178C8</code>，做多图硬拼接 / 模型拼接），其类名虽含 Combination，但与本页的组合式预处理容器无关。二者帮助 GUID 不同，请勿混用。</div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、组合思路怎么定、五类处理怎么排序、结果怎么看，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用图像组合</h3>
+        <ul class="clean">
+          <li>一张图需要连续多步预处理——先校正光照、再滤波、再增强、最后二值化，串成一个节点更省事。</li>
+          <li>想统一订阅一次输入、一次拿到最终结果，同时保留每一步的中间图像用于回溯与调参。</li>
+          <li>检测、定位、识别、清晰度评估前，需要把图像整理成符合业务要求的形态。</li>
+          <li>希望把常用预处理步骤固化成一条流程，避免多个独立节点之间反复连线与传图。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>只需要单一步处理——直接用对应的独立节点（如只做增强就用图像增强）更直接。</li>
+          <li>需要几何测量、找圆找线、匹配定位——那是定位 / 测量节点的职责，本容器只做图像预处理。</li>
+          <li>想把多幅图拼接成一张大图——那是「图像拼接」的功能，不是本容器。</li>
+          <li>当前 HALCON 侧尚未实现——补齐前不要把它接入生产流程，先用独立节点替代。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>图像组合 = "把形态学 / 二值化 / 滤波 / 增强 / 阴影校正五种预处理按需启用、按序串成一条流水线 → 输出最终图像与每步中间图像"。它的价值在"编排"而非新算法，成败由"图像有效 + 步骤顺序合理 + 各步参数合适"决定。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>设计口径：全局相机 → 图像组合（内含五步有序处理）→ 圆查找 → 数据记录</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="设计口径流程图：全局相机采图后进入图像组合容器，容器内按阴影校正、图像滤波、图像增强、形态学处理、图像二值化的顺序串接处理，圆查找在结果图上检测，数据记录保存结果；虚线框标注容器内部的五步处理与中间图像" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-icb-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-icb-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="20" y="86" width="130" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="85" y="112" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="85" y="131" fill="#9fb3c8" font-size="10">采图</text>
+
+          <rect x="170" y="70" width="330" height="92" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="335" y="94" fill="#bff0e6" font-size="15" font-weight="600">图像组合</text>
+          <text x="335" y="114" fill="#8fc7bb" font-size="10">① 阴影校正　② 图像滤波</text>
+          <text x="335" y="131" fill="#8fc7bb" font-size="10">③ 图像增强　④ 形态学处理</text>
+          <text x="335" y="148" fill="#8fc7bb" font-size="10">⑤ 图像二值化（按需启用 / 排序）</text>
+
+          <rect x="520" y="86" width="130" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="585" y="112" fill="#fff" font-size="13" font-weight="600">圆查找</text>
+          <text x="585" y="131" fill="#9fb3c8" font-size="10">在结果图上找圆</text>
+
+          <rect x="670" y="86" width="130" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="735" y="112" fill="#fff" font-size="13" font-weight="600">数据记录</text>
+          <text x="735" y="131" fill="#9fb3c8" font-size="10">存结果</text>
+
+          <line x1="150" y1="116" x2="170" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-icb-flow)"/>
+          <line x1="500" y1="116" x2="520" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-icb-flow)"/>
+          <line x1="650" y1="116" x2="670" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-icb-flow)"/>
+
+          <rect x="810" y="80" width="170" height="72" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="895" y="104" fill="#e8a06a" font-size="10">节点内（非独立节点）</text>
+          <text x="895" y="122" fill="#e8a06a" font-size="10">每步产出中间图像</text>
+          <text x="895" y="138" fill="#e8a06a" font-size="10">最终图为末步输出</text>
+          <line x1="810" y1="116" x2="500" y2="116" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-icb-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 容器内部项（非独立节点）。容器内五步按需启用、按序执行；本图为设计口径示例，当前 HALCON 侧尚未实现。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>当前HALCON侧未实现，生产流程请先用五个独立节点串接替代：全局相机 → 阴影校正 → 图像滤波 → 图像增强 → 形态学处理 → 图像二值化 → 圆查找。步骤顺序按业务调整——一般先校正光照、再滤波去噪、再增强对比、最后二值化；需要几何定位时在各步之前接"轮廓匹配 → 位置修正"给 ROI 稳定位姿。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>订阅 → 按序执行各步 → 产出中间图像 → 输出最终图</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>订阅输入图像。</b>从前序模块订阅一幅图像作为流水线起点；图像须有效，否则直接失败。</li>
+        <li><b>读取组合配置。</b>确定启用了哪几类处理、各自顺序与各步参数；未启用的步骤跳过。</li>
+        <li><b>按顺序逐步执行。</b>每一步把上一步的输出当作输入：阴影校正去光照、图像滤波去噪、图像增强提特征、形态学处理修形状、图像二值化分前景背景。</li>
+        <li><b>保留中间图像。</b>每执行一步就产出一幅中间图像，供结果面板查看与回溯，便于定位是哪一步把效果做坏。</li>
+        <li><b>输出最终结果。</b>把最后一步的输出作为最终图像，连同检测区域、屏蔽区、掩膜等一并发布；成功返回 OK。</li>
+        <li><b>异常兜底。</b>任一步输入无效、参数越界或视觉算子失败，统一返回错误并把模块状态置 NG；具体兜底行为待实现时确定。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图像组合收敛示意图：输入图像进入组合容器后按启用顺序依次执行阴影校正、图像滤波、图像增强、形态学处理、图像二值化，每步产出中间图像，最后一步输出为最终图像，附带检测区域与掩膜">
+        <defs>
+          <marker id="ar-icb2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="320" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="230" y="12" width="220" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="340" y="34" fill="#fff">订阅输入图像 + 组合配置</text>
+          <line x1="340" y1="46" x2="340" y2="62" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-icb2)"/>
+
+          <rect x="150" y="64" width="380" height="150" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="86" fill="#bff0e6" font-weight="600">组合容器：按启用顺序逐步执行</text>
+          <rect x="172" y="98" width="150" height="30" rx="7" fill="#1b2b40" stroke="#456"/>
+          <text x="247" y="118" fill="#fff" font-size="11">① 阴影校正</text>
+          <rect x="358" y="98" width="150" height="30" rx="7" fill="#1b2b40" stroke="#456"/>
+          <text x="433" y="118" fill="#fff" font-size="11">② 图像滤波</text>
+          <rect x="172" y="136" width="150" height="30" rx="7" fill="#1b2b40" stroke="#456"/>
+          <text x="247" y="156" fill="#fff" font-size="11">③ 图像增强</text>
+          <rect x="358" y="136" width="150" height="30" rx="7" fill="#1b2b40" stroke="#456"/>
+          <text x="433" y="156" fill="#fff" font-size="11">④ 形态学处理</text>
+          <rect x="265" y="174" width="150" height="30" rx="7" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="340" y="194" fill="#e8a06a" font-size="11">⑤ 图像二值化</text>
+          <line x1="340" y1="214" x2="340" y2="230" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-icb2)"/>
+
+          <rect x="190" y="232" width="300" height="38" rx="9" fill="#1b2b40" stroke="#456"/>
+          <text x="340" y="249" fill="#bff0e6" font-weight="600">末步输出 = 最终图像</text>
+          <text x="340" y="264" fill="#8fc7bb" font-size="10">每步中间图像一并保留</text>
+          <text x="340" y="292" fill="#9fb3c8" font-size="10">输出：最终图像 + 中间图像 + 区域 / 掩膜　|　任一步失败 → NG</text>
+        </g>
+      </svg>
+      <div class="caption">每步的输出即下一步的输入；中间图像用于回溯定位问题步骤。当前 HALCON 侧尚未实现，本图为设计口径。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>步骤启用</td><td>五类预处理各自是否参与组合</td><td>只启用真正需要的步骤，能一步解决就不堆多步</td><td>启用过多 → 过度处理、图像失真、耗时增加</td></tr>
+          <tr><td>步骤顺序</td><td>各处理的先后执行次序</td><td>先校正光照 → 滤波去噪 → 增强 → 形态学 → 二值化</td><td>顺序颠倒 → 噪声被放大、目标被形态学破坏</td></tr>
+          <tr><td>阴影校正参数</td><td>去光照阴影与纹理背景</td><td>光照不均时启用，方向按纹理走向选</td><td>方向选反 → 纹理去不掉、目标被削弱</td></tr>
+          <tr><td>图像滤波参数</td><td>去噪 / 平滑 / 边缘提取</td><td>按噪声类型选高斯 / 中值 / 均值</td><td>核过大 → 边缘模糊、细节丢失</td></tr>
+          <tr><td>图像增强参数</td><td>锐化 / 对比度 / Gamma / 亮度校正</td><td>按退化类型四选一，数值小幅调</td><td>增强过猛 → 噪声与光晕被放大</td></tr>
+          <tr><td>形态学处理参数</td><td>去毛刺 / 填洞 / 平滑轮廓</td><td>去前景细节用开、填背景小孔用闭</td><td>类型选反 → 目标越处理越差</td></tr>
+          <tr><td>图像二值化参数</td><td>前景 / 背景分离方式与阈值</td><td>光照稳定用固定阈值，不均用局部 / 自动</td><td>阈值不当 → 前景断裂或背景误判</td></tr>
+          <tr><td>中间图像</td><td>是否保留每步输出供回溯</td><td>调试阶段保留，定型后可关闭节省资源</td><td>不保留 → 出问题难定位是哪步做坏</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>图像组合本身不发明新算法，调参的本质是调各子步骤的参数。排查时借助中间图像逐帧看效果：先确认第一步输入正确，再按顺序找到第一个把效果做坏的步骤，只调那一步。当前 HALCON 侧尚未实现，以上为设计口径。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>最终图像 / 中间图像 / 状态，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">最终与中间</div>
+        <ul>
+          <li>输出图像：流水线最后一步的处理结果</li>
+          <li>中间图像：每一步的输出，按序保留</li>
+          <li>8 位灰度图或 RGB 图（与输入类型一致）</li>
+          <li>类型 / 尺寸以最终步骤为准</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">区域与掩膜</h3>
+        <div class="sub">辅助项</div>
+        <ul>
+          <li>输出掩膜图像：ROI 内为 255、其余为 0</li>
+          <li>检测区域外接矩形与中心 / 尺寸 / 角度</li>
+          <li>屏蔽区多边形 / 点集 / 点数</li>
+          <li>几何仍由各步 ROI 与屏蔽区决定</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>耗时(ms)、模块状态（1 OK / 0 NG）</li>
+          <li>任一步失败 → 整体 NG</li>
+          <li>文本结果（只读）</li>
+          <li>中间图像用于回溯定位问题步骤</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先确认模块状态 OK；再看最终输出图像是否达到业务要求；效果不对时逐幅查看中间图像，找到效果突变的那一步。当前 HALCON 类尚未实现，以上结果为设计口径，实际可引用项需等补齐后核对。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>先确认 HALCON 节点实现状态：当前为设计占位、尚未实现，补齐前不要接入生产流程。</li>
+      <li>别把「图像组合」当成「图像拼接」（GUID-D96178C8）——后者是多图拼接，功能完全不同。</li>
+      <li>输入图像有效、非空白；当前设计面向 8 位灰度或 RGB 图像。</li>
+      <li>只启用必要的步骤，顺序按"校正 → 滤波 → 增强 → 形态学 → 二值化"安排。</li>
+      <li>效果不对时逐幅看中间图像，定位第一个把效果做坏的步骤，只调那一步。</li>
+      <li>增强 / 滤波过头通常表现为噪声放大或边缘模糊，回调对应数值或核尺寸。</li>
+      <li>二值化前景断裂或背景误判，先回看前一步的图像是否已经改善光照与噪声。</li>
+      <li>下游要掩膜 / 区域结果却读到空，检查各步 ROI / 屏蔽区配置与输出设置。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按模块设计口径整理：组合配置 + 五组嵌入式预处理参数 + 结果。参数名引用对应独立节点的真实 Display 名；当前 HALCON 类尚未实现。</p>
+  </div>
+  <div class="note warn"><b>关于本文档：</b>「图像组合」在当前 HALCON 6.0 源码中只有被注释的 <code>TodoNodeData</code> 占位，没有节点类与运行参数。下表的组合配置项按设计口径给出，五组嵌入式处理的参数名引用各自独立节点（形态学处理 / 图像二值化 / 图像滤波 / 图像增强 / 阴影校正）的真实 Display 名，供补齐实现时对照；补齐前以运行时界面为准。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>设计口径 · 组合配置 + 五组嵌入式处理</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>当前实现状态</td><td><span class="cond">HALCON 类尚未实现</span></td><td>图像处理节点组里为注释占位，无节点类、无 Invoke、无运行参数。</td><td>补齐前不要接入生产流程；先用五个独立节点替代。</td></tr>
+          <tr><td>处理序列</td><td>设计口径 · 组合配置</td><td>启用哪几类预处理及其先后顺序，未启用的步骤跳过。</td><td>按"校正 → 滤波 → 增强 → 形态学 → 二值化"编排。</td></tr>
+          <tr><td>阴影校正</td><td>嵌入式处理组</td><td>去光照阴影与纹理背景；参数见「阴影校正」节点。</td><td>滤波尺寸 / 增益 / 亮度校正补偿 / 噪声 / 方向。</td></tr>
+          <tr><td>图像滤波</td><td>嵌入式处理组</td><td>去噪、平滑或边缘提取；参数见「图像滤波」节点。</td><td>图像滤波类型 / 高斯滤波核 / 滤波核宽度 / 高度 / 边缘阈值上下限。</td></tr>
+          <tr><td>图像增强</td><td>嵌入式处理组</td><td>锐化 / 对比度 / Gamma / 亮度校正；参数见「图像增强」节点。</td><td>图像增强类型 / 锐化强度 / 核大小 / 对比度系数 / Gamma / 增益 / 补偿。</td></tr>
+          <tr><td>形态学处理</td><td>嵌入式处理组</td><td>去毛刺、填洞、平滑轮廓；参数见「形态学处理」节点。</td><td>形态学类型 / 形状 / 迭代次数 / 核宽度 / 核高度。</td></tr>
+          <tr><td>图像二值化</td><td>嵌入式处理组</td><td>前景 / 背景分离；参数见「图像二值化」节点。</td><td>二值化类型 / ROI外处理 / 低阈值 / 高阈值 / 滤波核宽高 / 比较类型 等。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>说明：</b>五组嵌入式参数名逐字引用对应独立节点源码中的 Display 名，仅为设计对照，不代表本节点已暴露这些配置项。当前 HALCON 类为空占位，没有自身独占的可配置运行参数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + ROI 区域 + 屏蔽区 + 位置修正（设计口径）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>订阅上游图像作为流水线起点，须为有效图像。</td><td>始终显示；具体类型限制待实现时确定。</td></tr>
+          <tr><td class="grp" rowspan="4">ROI区域</td><td>ROI 区域类型</td><td>预处理作用区域形状，按所选形状显示对应几何项。</td><td>选形状后显示。</td></tr>
+          <tr><td>继承方式</td><td>从参数创建 ROI，或从前序区域继承。</td><td><span class="cond">使用继承 ROI 时显示</span>。</td></tr>
+          <tr><td>选择 ROI</td><td>从前序结果订阅 ROI 形状。</td><td><span class="cond">当前节点未启用，不显示</span>；保留行，实现后按设计确定。</td></tr>
+          <tr><td>ROI 几何参数</td><td>中心 / 尺寸 / 角度 / 顶点等，决定处理范围。</td><td><span class="cond">按所选 ROI 形状显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序屏蔽区，从 ROI 中扣除。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>从前序多边形 ROI 或屏蔽区字符串订阅。</td><td><span class="cond">创建方式 = 继承时显示</span>。</td></tr>
+          <tr><td>屏蔽区形状 / 参数</td><td>屏蔽多边形几何与顶点数据。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区多边形 / 点集 / 点数</td><td>屏蔽区几何及其顶点集合，作为结果供下游继承。</td><td><span class="cond">存在屏蔽区 presenter 时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正 ROI 位置，不改原图。</td><td><span class="cond">启用位置修正时显示</span>；须以轮廓匹配等提供位姿。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于继承项：</b>本节点尚未实现，基本参数按预处理类节点通用设计口径列出，继承项的条件显隐需等补齐后核对。各步骤的 ROI / 屏蔽区通常沿用同类图像处理节点的机制；位置修正若启用，须以轮廓匹配为前序提供位姿。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>最终 / 中间图像显示样式</td><td>基类提供的图像与几何显示样式；组合结果以图像输出。</td><td>在结果面板逐幅查看最终图与中间图。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；当前节点尚未实现，无专属判断逻辑。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由各步执行决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入模块状态等文本结果。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡图像。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>当前节点尚未实现，没有实际的结果判断行为。设计上由各预处理步骤的执行状态共同决定整体成败，任一步失败即置 NG。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 图像 / 中间图像 / 区域 / 掩膜 / 通用项（设计口径）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像数据 / 宽度 / 高度 / 像素格式</td><td>流水线最后一步的处理结果；像素格式 17301505=Mono8、35127316=RGB24。</td></tr>
+          <tr><td>中间图像数据 / 宽度 / 高度 / 像素格式</td><td>本模块特有：每执行一步产出的一幅中间图像，供逐帧回溯定位问题步骤。</td></tr>
+          <tr><td>检测区域外接矩形 / 中心点 / 宽 / 高 / 角度</td><td>预处理作用的 ROI 几何；角度顺时针为正、逆时针为负。</td></tr>
+          <tr><td>ROI 圆弧 / 检测圆弧参数</td><td>ROI 为圆弧形状时的几何结果；面状 ROI 无此项。</td></tr>
+          <tr><td>屏蔽区多边形 / 点集 / 点数</td><td>绘制的屏蔽区几何，供后续模块继承。</td></tr>
+          <tr><td>屏蔽区字符串</td><td>屏蔽区位置的字符串信息，供后序模块继承屏蔽区。</td></tr>
+          <tr><td>输出掩膜图像 / 宽 / 高 / 像素格式</td><td>按检测区域与屏蔽区计算出的二值掩膜；Mono8 一般为 17301505。</td></tr>
+          <tr><td>耗时(ms)</td><td>本次运行耗时。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>实现状态：</b>上表是模块设计口径的完整结果清单，其中"中间图像"是图像组合区别于单一预处理节点的特有结果。当前 HALCON 类尚未实现，实际可引用的结果项需等补齐后核对，不要把其他模块的结果列表直接当作本节点的产出。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td>一般保持串行；无依赖且需同时执行时选并行。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td>调试时按需设置，正式运行保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td>需要错峰或配合相机触发时设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名"图像组合"。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td>需要追溯每次处理结果时保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与图像组合业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>先确认 HALCON 类实现状态：当前为设计占位、尚未实现，补齐前用五个独立节点串接替代。</li>
+      <li>接好输入图像（全局相机），确认图像有效。</li>
+      <li>设计组合序列：按"阴影校正 → 图像滤波 → 图像增强 → 形态学处理 → 图像二值化"启用必要步骤并排序。</li>
+      <li>在基本参数里画好 ROI，把不处理的部分放进屏蔽区；需要时接"轮廓匹配 → 位置修正"给 ROI 稳定位姿。</li>
+      <li>逐组设置各步参数：校正方向、滤波类型、增强类型、形态学类型、二值化阈值。</li>
+      <li>调试阶段保留中间图像，便于逐幅回溯定位问题步骤。</li>
+      <li>执行看结果：先看模块状态 OK，再看最终图是否符合业务要求，效果不对就查中间图像定位问题步骤。</li>
+      <li>把最终图交给圆查找 / 识别 / 测量等下游；补齐实现后再按实际界面核对参数与结果项。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

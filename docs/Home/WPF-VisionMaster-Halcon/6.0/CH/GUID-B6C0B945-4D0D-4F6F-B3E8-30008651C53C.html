@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图像运算 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像预处理</div>
+    <h1>图像运算 <span>完整指南</span></h1>
+    <p class="lead">对两张同尺寸图像逐像素做逻辑或数据运算，提供加、减、绝对差、最大/最小/均值、与/或/异或、加权、常数运算、乘除与比较等 31 种运算。上篇从现场视角讲清什么时候用、怎么接流程、31 种怎么选、结果怎么看；下篇按源码 Tab 逐项说明运行参数、运算类型与结果属性。</p>
+    <div class="hero-tags">
+      <span>分类：图像预处理</span>
+      <span>输入：两张同尺寸 8 位图（Mono8 / 特例 RGB24）</span>
+      <span>输出：运算结果图像 + 全图检测区域</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>像素级运算类，31 种运算一次选一种，全图处理、不指定 ROI</span></div>
+    <div class="meta"><b>输入底线</b><span>输入源1/2 须同为 8 位单通道图且分辨率一致；"两者最小值"可一灰一彩</span></div>
+    <div class="meta"><b>核心产出</b><span>运算结果图像（全图）+ 输出图像数据/宽/高/像素格式 + 检测区域</span></div>
+    <div class="meta"><b>典型场景</b><span>图像减比对差异、图像加抑制随机噪声、逻辑运算做掩膜、加权和调亮度</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、31 种运算怎么选、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用图像运算</h3>
+        <ul class="clean">
+          <li>图像减 / 绝对差：比对同一场景两幅图的差异，做缺陷、变化、错位检测。</li>
+          <li>图像加：把两幅图相加平均，抑制随机噪声、让外圆与内圆等特征更清晰。</li>
+          <li>两者最大 / 最小：融合明暗互补的两幅图，或用最小图把灰度图裁进掩膜保留区域。</li>
+          <li>与 / 或 / 异或 / 与非 / 或非：把灰度图二值化后做集合逻辑，配合掩膜筛区域。</li>
+          <li>加权和、I1+C、C/I1 等：整体调亮、调对比、反相或做常数映射。</li>
+          <li>比较运算 (I1−(I2+C))≥0：按两图灰度差做二值判定，输出 0/255 掩膜图。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>两图分辨率不一致——会直接报错，本节点逐像素对齐运算，要求尺寸完全相同。</li>
+          <li>输入不是 8 位图（浮点 / 16 位）——只支持 byte 类型；除"两者最小值"外都要两张单通道灰度图。</li>
+          <li>只想对 ROI 局部运算——本节点仅支持全图运算，不能指定 ROI。</li>
+          <li>做几何测量或找圆找线——那是定位/测量节点的职责，本节点只输出图像与整图检测区域。</li>
+          <li>除法场景除数为 0——图像除、I1/C 的 C 为 0 时结果为 0；I1/C 还要求 C 不可为 0 否则参数报错。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>图像运算 = "订阅两张同尺寸 8 位图 → 按选定运算逐像素计算 → 输出运算结果图像"。全图处理、不设 ROI；成败由"两图尺寸一致 + 类型合规 + 权重/补偿合法"决定。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 + 全局相机 → 图像运算 → 圆查找 → 数据记录</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1000 260" role="img" aria-label="源码节点流程图：两个全局相机分别采图，图像运算对两张同尺寸图逐像素做加减绝对差最大最小或逻辑运算，圆查找在运算图上检测圆，数据记录保存结果；虚线框标注节点内的输入源1输入源2与权重补偿，并说明两个图像源需分辨率一致" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-ar-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-ar-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="260" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="24" y="58" width="130" height="52" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="89" y="82" fill="#fff" font-size="13" font-weight="600">全局相机1</text>
+          <text x="89" y="99" fill="#9fb3c8" font-size="10">输入源1</text>
+
+          <rect x="24" y="150" width="130" height="52" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="89" y="174" fill="#fff" font-size="13" font-weight="600">全局相机2</text>
+          <text x="89" y="191" fill="#9fb3c8" font-size="10">输入源2</text>
+
+          <rect x="248" y="98" width="220" height="72" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="358" y="126" fill="#bff0e6" font-size="15" font-weight="600">图像运算</text>
+          <text x="358" y="145" fill="#8fc7bb" font-size="11">31 种运算逐像素计算</text>
+          <text x="358" y="162" fill="#8fc7bb" font-size="10">全图处理，无 ROI</text>
+
+          <rect x="560" y="106" width="150" height="58" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="635" y="131" fill="#fff" font-size="13" font-weight="600">圆查找</text>
+          <text x="635" y="150" fill="#9fb3c8" font-size="10">在运算图上找圆</text>
+
+          <rect x="790" y="106" width="150" height="58" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="865" y="131" fill="#fff" font-size="13" font-weight="600">数据记录</text>
+          <text x="865" y="150" fill="#9fb3c8" font-size="10">存结果</text>
+
+          <line x1="154" y1="84" x2="248" y2="118" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ar-flow)"/>
+          <line x1="154" y1="176" x2="248" y2="150" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ar-flow)"/>
+          <line x1="468" y1="134" x2="560" y2="134" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ar-flow)"/>
+          <line x1="710" y1="134" x2="790" y2="134" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ar-flow)"/>
+
+          <rect x="230" y="216" width="256" height="36" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="358" y="231" fill="#e8a06a" font-size="10">节点内：输入源1/2 + 权重1/2 + 补偿1/2</text>
+          <text x="358" y="245" fill="#e8a06a" font-size="10">运算类型决定哪些项显示</text>
+          <line x1="358" y1="216" x2="358" y2="170" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-ar-note)"/>
+
+          <rect x="530" y="216" width="430" height="36" rx="8" fill="#14352f" stroke="#2f8f7a" stroke-dasharray="5 4"/>
+          <text x="745" y="231" fill="#8ee6d8" font-size="10">两图必须同尺寸：分辨率不一致即报错</text>
+          <text x="745" y="245" fill="#8ee6d8" font-size="10">输入源1 未订阅时取流程前序图像</text>
+          <line x1="640" y1="216" x2="600" y2="164" stroke="#7dd3c0" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-ar-flow)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 关键约束（非独立节点）。图像运算前序一般为两个图像源，后序无特定要求；输入源1 未订阅时自动取流程前序图像。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试时可用两个"读取图像文件"节点代替相机，只要两图分辨率一致；单图常数运算（如 I1+C、C/I1、I1&&C）只需输入源1，不必接第二图。本节点不涉及 ROI 与位置修正，所以流程里没有"轮廓匹配 → 位置修正"这类前序。原帮助应用示例是把两幅图做加运算，让外圆与内圆环更清晰，再交给圆查找。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>重置结果 → 校验参数与图像 → 逐像素运算 → 发布结果</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>重置结果并读取参数。</b>运行时先 ResetResults 清空上次的输出图像/尺寸/检测区域；读取权重1/2、补偿1/2，按当前运算类型校验是否为有限值、补偿范围等。</li>
+        <li><b>取图并校验。</b>输入源1 未订阅时取流程前序图像；输入源2 在双图运算中必须订阅。两图都要是 8 位 Mono8（"两者最小值"可一灰一彩），分辨率必须一致，否则报错。</li>
+        <li><b>按运算类型分派。</b>31 种运算由 HALCON 算子执行：加减乘除用 AddImage/SubImage/MultImage/DivImage，最大最小用 MaxImage/MinImage，逻辑运算先阈值二值化再 BitAnd/BitOr/BitXor 并按需取反，加权与常数运算转 real 后 ScaleImage/AddImage，比较运算转 real 相减再 Threshold，最后回写 byte 图。</li>
+        <li><b>饱和与真值表口径。</b>图像加超 255 取 255、减小于 0 取 0，其余算术由 byte 图饱和到 0～255；"图像与/或/异或"按文档真值表实现（与=任一非0得255、或=均非0得255、异或=相同得255），对应源码的 BitOr/BitAnd/异或取反。</li>
+        <li><b>发布结果并刷新。</b>写出输出图像数据（Mono8 逐行灰度字节，RGB24 为 R-G-B 交错）、宽/高/像素格式（17301505 或 35127316）、检测区域（整图最小外接矩形）；刷新结果形状与呈现器后返回 OK。异常统一返回输入图像副本并置 NG。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图像运算收敛示意图：两路8位同尺寸图进入图像运算节点，经重置结果、参数与图像校验后按31种运算类型分派HALCON算子，算术饱和到0到255、逻辑按文档真值表二值化，输出运算图像数据与尺寸格式及全图检测区域">
+        <defs>
+          <marker id="ar-ar2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="360" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="150" y="12" width="380" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="340" y="34" fill="#fff">两路 8 位同尺寸图 + 运算类型 + 权重/补偿</text>
+          <line x1="340" y1="46" x2="340" y2="62" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ar2)"/>
+          <rect x="150" y="64" width="380" height="34" rx="8" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="340" y="86" fill="#e8a06a">重置结果 + 校验类型/权重/补偿 + 两图分辨率一致</text>
+          <line x1="340" y1="98" x2="340" y2="114" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ar2)"/>
+
+          <rect x="70" y="116" width="540" height="76" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="136" fill="#bff0e6" font-weight="600">按运算类型分派 HALCON 算子（31 选 1）</text>
+          <text x="340" y="155" fill="#8fc7bb" font-size="10">加减乘除/最大最小/加权 → AddImage 等 · 算术饱和到 0～255</text>
+          <text x="340" y="173" fill="#8fc7bb" font-size="10">逻辑 → 阈值二值化 + BitAnd/BitOr/BitXor · 比较 → real 相减 + Threshold</text>
+          <line x1="340" y1="192" x2="340" y2="208" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ar2)"/>
+
+          <rect x="130" y="210" width="420" height="46" rx="9" fill="#1b2b40" stroke="#456"/>
+          <text x="340" y="228" fill="#bff0e6" font-weight="600">全图逐像素运算 → 写出结果图像 + 整图检测区域</text>
+          <text x="340" y="244" fill="#8fc7bb" font-size="10">Mono8 逐行字节 / RGB24 为 R-G-B 交错，不含行填充</text>
+          <line x1="340" y1="256" x2="340" y2="272" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ar2)"/>
+
+          <rect x="170" y="274" width="340" height="40" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="292" fill="#bff0e6" font-weight="600">输出图像数据/宽/高/格式 + 检测区域</text>
+          <text x="340" y="307" fill="#8fc7bb" font-size="10">成功 OK</text>
+          <text x="340" y="336" fill="#9fb3c8" font-size="10">失败：返回输入图像副本 + NG（模块状态置 0）</text>
+        </g>
+      </svg>
+      <div class="caption">31 种运算一次只生效一种；全图逐像素处理，不设 ROI。逻辑运算按文档真值表做 0/255 二值化，比较运算转 real 判断以避免 byte 减法饱和影响符号。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>图像运算类型</td><td>31 种运算选一，决定用哪种算法、哪些参数显示</td><td>比对差异用减/绝对差，融合用最大/最小/均值，掩膜用逻辑，调亮用加权和/常数运算</td><td>类型选错 → 权重/补偿项不显示或运算方向不对</td></tr>
+          <tr><td>输入源1</td><td>第一幅输入图；未订阅时取流程前序图像</td><td>订阅图像源或留空走前序；须 8 位灰度图</td><td>未订阅且无前序 → 取不到有效图像报错</td></tr>
+          <tr><td>输入源2</td><td>第二幅输入图，双图运算时必填</td><td>订阅第二图像源，分辨率与输入源1 完全一致</td><td>双图运算未订阅 → 报错；尺寸不一致 → 报错</td></tr>
+          <tr><td>图像权重1</td><td>加权公式中的 k1（加权和、k1*I1+C 时显示）</td><td>须有限值；默认 1，按亮度比例调整</td><td>非有限值 → 参数报错</td></tr>
+          <tr><td>图像权重2</td><td>加权公式中的 k2（仅加权和显示）</td><td>须有限值，与 k1 配合</td><td>非有限值 → 参数报错</td></tr>
+          <tr><td>图像补偿1</td><td>常数运算公式里的 C（含常数的运算时显示）</td><td>须有限值；位逻辑运算要求 0～255 的整数</td><td>I1/C 的 C=0 → 参数报错；位逻辑 C 非整数/越界 → 报错</td></tr>
+          <tr><td>图像补偿2</td><td>比较公式 I1−(I2+C) 中的 C（仅两种比较运算显示）</td><td>须有限值，按判定阈值设置</td><td>非有限值 → 参数报错</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>权重/补偿项都支持表达式输入，但只在运算类型用到它们时才显示——权重1 用于加权和与 k1*I1+C，权重2 仅用于加权和，补偿1 用于所有含常数的运算，补偿2 仅用于两种比较运算。两图分辨率一致是硬前提；先确认运算类型，再调权重/补偿。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>图像 / 区域 / 状态，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">运算输出</div>
+        <ul>
+          <li>输出图像：全图逐像素运算结果</li>
+          <li>输出图像数据：Mono8 逐行字节 / RGB24 为 R-G-B 交错</li>
+          <li>宽/高/像素格式（Mono8=17301505，RGB24=35127316）</li>
+          <li>失败时返回输入图像副本</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">区域结果</h3>
+        <div class="sub">整图范围</div>
+        <ul>
+          <li>检测区域：整幅图像的最小外接旋转矩形</li>
+          <li>中心在图像中心、尺寸为全图、角度 0</li>
+          <li>本节点仅全图运算，无局部 ROI 结果</li>
+          <li>不输出 ROI 圆弧（无等价面状扇环输入）</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>耗时(ms)、模块状态（1 OK / 0 NG）</li>
+          <li>文本结果（只读）</li>
+          <li>参数/图像校验失败统一置 NG 并返回原图</li>
+          <li>Clear / Dispose 时重置全部结果</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先确认模块状态 OK；再看输出图像是否为预期的运算结果（差异、融合、二值掩膜等）；需要区域信息时读"检测区域"——它是整图外接矩形，不是局部 ROI。本节点的结果属性由节点自身定义并发布，不走掩膜工具那套几何结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认两幅输入图都是 8 位图；浮点 / 16 位等非 byte 类型会直接报错。</li>
+      <li>两图分辨率必须完全一致——尺寸不同会报"输入源1和输入源2的图像分辨率必须一致"。</li>
+      <li>双图运算（加减绝对差、最大最小均值、逻辑、加权和、乘除、与非或非、比较）必须订阅输入源2；单图常数运算只需输入源1。</li>
+      <li>除"两者最小值"外都要求两张单通道灰度图；一灰一彩只能用于"两者最小值"。</li>
+      <li>权重/补偿必须是有限值；I1/C 的 C 不能为 0；位逻辑运算的 C 须 0～255 整数——越界即判 NG。</li>
+      <li>逻辑运算输出的是 0/255 二值图，按文档真值表解释；若拿到全黑/全白先核对两图是否真的有非 0 灰度。</li>
+      <li>比较运算按 I1 ≥ I2+C 判定，转 real 比较；调阈值用补偿2，注意输出是 0/255 掩膜。</li>
+      <li>输出图像像素格式按输入定：灰度图 Mono8（17301505），两者最小值的彩色输出 RGB24（35127316）。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 ImageArithmeticNodeData 的 Tab 与 Display 名逐项列出；参数名、枚举显示名、默认值均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于 Tab 与继承项：</b>本节点继承 HalconNodeDataBase → ExclusionNodeDataBase&lt;IHImageImage&gt;，只启用"运行参数"与"结果参数"两个 Tab（GetUseTabNames 仅返回这两项），且文档明确仅支持全图运算、不提供 ROI。因此基本信息 / ROI 区域 / 屏蔽区 / 位置修正等继承项在属性面板不显示，逐行标注"当前节点未启用，不显示"。运行参数有 7 项：运算类型 1 项 + 输入源 2 项 + 权重 2 项 + 补偿 2 项，权重/补偿按运算类型动态显隐。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 本节点自有主参数（7 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>图像运算类型</td><td>枚举 ImageArithmeticOperation，默认 <span class="pill">图像加</span></td><td>选择 31 种运算之一，一次只生效一种；改动会触发重新运行。</td><td>始终显示；下拉选择，切换后输入源2/权重/补偿按类型显隐。</td></tr>
+          <tr><td>输入源1</td><td>图像表达式（订阅 IHImageImage）</td><td>第一幅输入图；未订阅时使用流程前序图像；"两者最小值"时可订阅灰度图或 RGB 图。</td><td>始终显示；订阅图像源或留空走前序。</td></tr>
+          <tr><td>输入源2</td><td>图像表达式（订阅 IHImageImage）</td><td>第二幅输入图，须与输入源1 同尺寸；"两者最小值"时可订阅灰度图或 RGB 图。</td><td><span class="cond">双图运算时显示</span>（加减绝对差/最大最小均值/逻辑/加权和/乘除/与非或非/比较）；单图常数运算不显示。</td></tr>
+          <tr><td>图像权重1</td><td>double 表达式，默认 1.0，须有限值</td><td>加权公式中的 k1，对应 k1*I1+k2*I2+C 与 k1*I1+C。</td><td><span class="cond">归一化类型 = 加权和 / k1*I1+C 时显示</span>；可填值或订阅前序浮点结果。</td></tr>
+          <tr><td>图像权重2</td><td>double 表达式，默认 1.0，须有限值</td><td>加权公式中的 k2，对应 k1*I1+k2*I2+C。</td><td><span class="cond">图像运算类型 = k1*I1+k2*I2+C 时显示</span>。</td></tr>
+          <tr><td>图像补偿1</td><td>double 表达式，默认 0.0，须有限值</td><td>公式中的常数 C，用于所有含常数的运算；位逻辑运算要求为 0～255 的整数。</td><td><span class="cond">图像运算类型为含常数的运算时显示</span>；I1/C 时 C 不可为 0。</td></tr>
+          <tr><td>图像补偿2</td><td>double 表达式，默认 0.0，须有限值</td><td>比较公式 I1−(I2+C) 中的 C，作为判定阈值。</td><td><span class="cond">图像运算类型 = 两种比较运算时显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码，共 31 种）：</b>见下方"31 种运算速查表"。枚举定义在 ImageArithmeticNodeData.cs 的 ImageArithmeticOperation，由 UseSecondInput / UseWeight1 / UseWeight2 / UseCompensation1 / UseCompensation2 控制输入源与权重补偿的显隐。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>31 种运算速查表</h2><p>Display 名 / 公式 / 类别 / 关键口径 / HALCON 算子</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Display 名</th><th>公式 / 语义</th><th>类别</th><th>关键口径</th><th>HALCON 算子</th></tr></thead>
+        <tbody>
+          <tr><td>图像加</td><td>I1 + I2</td><td>双图</td><td>超 255 取 255</td><td>AddImage</td></tr>
+          <tr><td>图像减</td><td>I1 − I2</td><td>双图</td><td>小于 0 取 0</td><td>SubImage</td></tr>
+          <tr><td>图像绝对差</td><td>|I1 − I2|</td><td>双图</td><td>差值取绝对值</td><td>AbsDiffImage</td></tr>
+          <tr><td>两者最大值</td><td>max(I1, I2)</td><td>双图</td><td>逐像素取大</td><td>MaxImage</td></tr>
+          <tr><td>两者最小值</td><td>min(I1, I2)</td><td>双图</td><td>可一灰一彩，取小保留 ROI</td><td>MinImage</td></tr>
+          <tr><td>两者均值</td><td>(I1 + I2) / 2</td><td>双图</td><td>转 real 求均值再回 byte</td><td>AddImage + ScaleImage</td></tr>
+          <tr><td>图像与</td><td>文档真值表：任一非 0 → 255</td><td>双图</td><td>先二值化再按位或</td><td>BitOr</td></tr>
+          <tr><td>图像或</td><td>文档真值表：均非 0 → 255</td><td>双图</td><td>先二值化再按位与</td><td>BitAnd</td></tr>
+          <tr><td>图像异或</td><td>灰度相同 → 255</td><td>双图</td><td>按位异或后取反</td><td>BitXor + 反相</td></tr>
+          <tr><td>k1*I1+k2*I2+C</td><td>k1·I1 + k2·I2 + C</td><td>双图</td><td>显示权重1/2、补偿1</td><td>ScaleImage + AddImage</td></tr>
+          <tr><td>两幅图像乘</td><td>I1 × I2</td><td>双图</td><td>byte 饱和到 0～255</td><td>MultImage</td></tr>
+          <tr><td>两幅图像除</td><td>I1 ÷ I2</td><td>双图</td><td>除数为 0 取 0</td><td>DivImage</td></tr>
+          <tr><td>两幅图像与非</td><td>按位与结果 >0 → 0，否则 255</td><td>双图</td><td>按位与后二值取反</td><td>BitAnd + 反相</td></tr>
+          <tr><td>两幅图像或非</td><td>按位或结果 >0 → 0，否则 255</td><td>双图</td><td>按位或后二值取反</td><td>BitOr + 反相</td></tr>
+          <tr><td>(I1-(I2+C))>=0?255:0</td><td>I1 ≥ I2 + C → 255</td><td>双图</td><td>比较，显示补偿2；转 real 判符号</td><td>SubImage + Threshold</td></tr>
+          <tr><td>(I1-(I2+C))>=0?0:255</td><td>I1 ≥ I2 + C → 0</td><td>双图</td><td>上一比较取反</td><td>SubImage + Threshold + 反相</td></tr>
+          <tr><td>k1*I1+C</td><td>k1·I1 + C</td><td>常数</td><td>显示权重1、补偿1</td><td>ScaleImage</td></tr>
+          <tr><td>I1+C</td><td>I1 + C</td><td>常数</td><td>显示补偿1</td><td>ScaleImage(1, C)</td></tr>
+          <tr><td>I1-C</td><td>I1 − C</td><td>常数</td><td>显示补偿1</td><td>ScaleImage(1, −C)</td></tr>
+          <tr><td>C-I1</td><td>C − I1</td><td>常数</td><td>显示补偿1</td><td>ScaleImage(−1, C)</td></tr>
+          <tr><td>I1/C</td><td>I1 ÷ C</td><td>常数</td><td>C 不能为 0；显示补偿1</td><td>ScaleImage(1/C)</td></tr>
+          <tr><td>C/I1</td><td>C ÷ I1</td><td>常数</td><td>I1 为 0 取 0；显示补偿1</td><td>DivImage</td></tr>
+          <tr><td>I1&&C</td><td>按位与，>0 → 255</td><td>常数</td><td>C 须 0～255 整数；显示补偿1</td><td>BitAnd + 二值化</td></tr>
+          <tr><td>I1||C</td><td>按位或，>0 → 255</td><td>常数</td><td>C 须 0～255 整数；显示补偿1</td><td>BitOr + 二值化</td></tr>
+          <tr><td>I1^C</td><td>按位异或，>0 → 255</td><td>常数</td><td>C 须 0～255 整数；显示补偿1</td><td>BitXor + 二值化</td></tr>
+          <tr><td>图像和常数最大值</td><td>max(I1, C)</td><td>常数</td><td>显示补偿1</td><td>MaxImage</td></tr>
+          <tr><td>图像和常数最小值</td><td>min(I1, C)</td><td>常数</td><td>显示补偿1</td><td>MinImage</td></tr>
+          <tr><td>图像和常数均值</td><td>(I1 + C) / 2</td><td>常数</td><td>显示补偿1</td><td>ScaleImage(0.5, C/2)</td></tr>
+          <tr><td>|I1-C|</td><td>|I1 − C|</td><td>常数</td><td>显示补偿1</td><td>两次 SubImage + MaxImage</td></tr>
+          <tr><td>!(I1&&C)</td><td>按位与结果 >0 → 0，否则 255</td><td>常数</td><td>C 须 0～255 整数；显示补偿1</td><td>BitAnd + 二值取反</td></tr>
+          <tr><td>!(I1||C)</td><td>按位或结果 >0 → 0，否则 255</td><td>常数</td><td>C 须 0～255 整数；显示补偿1</td><td>BitOr + 二值取反</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>运算口径：</b>"双图"16 种需要输入源2；"常数"15 种只用输入源1。所有算术结果由 byte 图饱和到 0～255；图像加超 255 取 255、减小于 0 取 0。"图像与/或/异或"及"与非/或非"按文档真值表实现，先阈值二值化（非 0 → 255、0 → 0）再按位运算；比较运算先转 real 相减再阈值，避免 byte 减法饱和影响符号判断。位逻辑类（I1&&C、I1||C、I1^C、!(I1&&C)、!(I1||C)）要求补偿1 为 0～255 的整数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>基本参数</h2><p>Tab：基本参数 · 本节点未启用（全图运算）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>前序图像 / 输入源1</td><td>输入源1 未订阅时取流程前序图像，须为 8 位图。</td><td>本节点仅启用运行参数与结果参数两个 Tab；输入源在运行参数里配置。</td></tr>
+          <tr><td class="grp" rowspan="4">ROI区域</td><td>ROI 区域类型</td><td>形状 / 图像掩膜的切换项（本节点全图运算，不使用）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅同尺寸掩膜作为有效区域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI 形状与几何参数</td><td>ROI 绘制形状及中心/尺寸/角度等。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>输出有效区域二值掩膜。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点不输出掩膜图像。</td></tr>
+          <tr><td class="grp" rowspan="3">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区形状 / 参数</td><td>屏蔽多边形几何与顶点数据。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区多边形 / 点集 / 点数</td><td>屏蔽区多边形及其顶点集合。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正 ROI。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点全图运算、无 ROI。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于继承项：</b>源码明确"仅支持全图运算，无法指定 ROI"，且 GetUseTabNames 只返回运行参数与结果参数。本节点未重写 ROI / 屏蔽区 presenter 的启用逻辑，也没有位置修正配置，属性面板不显示这些项，逐行标注"当前节点未启用，不显示"。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类显示样式项；本节点全图运算、无 ROI，输出以图像结果呈现。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由校验与 HALCON 执行决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td><span class="cond">本节点未启用结果显示 Tab，界面不显示</span>；框架项保持默认。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td><span class="cond">界面不显示</span>。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有结果判断项。图像类型不符、两图尺寸不一致、权重/补偿越界或 HALCON 失败时返回输入图像副本并置 NG；成功则输出全图运算结果。是否合格由下游节点把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果参数</h2><p>Tab：结果参数 · 本节点自定义结果 + 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果</th><th>类型</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像数据</td><td>byte[]</td><td>运算结果图像数据：Mono8 为逐行灰度字节；RGB24 为逐像素 R-G-B 交错字节，不含行填充。</td></tr>
+          <tr><td>输出图像宽度</td><td>int</td><td>输出图像宽度，与输入图像一致。</td></tr>
+          <tr><td>输出图像高度</td><td>int</td><td>输出图像高度，与输入图像一致。</td></tr>
+          <tr><td>输出图像像素格式</td><td>int</td><td>17301505 = Mono8，35127316 = RGB24，0 = 未运行。</td></tr>
+          <tr><td>检测区域</td><td>box</td><td>整幅图像的最小外接旋转矩形：中心为图像中心、尺寸为全图、角度 0；本节点仅全图运算。</td></tr>
+          <tr><td>耗时（ms）</td><td>float</td><td>本节点单次运行耗时，由框架提供。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>int</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span></td><td>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>与帮助资料的差异：</b>帮助资料列出"检测区域中心点/宽/高/角度、ROI 圆弧、检测圆弧中心/内径/外径/角度"等几何结果。当前源码只发布"检测区域"一个整图外接矩形属性，不发布中心点/宽/高/角度拆分项；项目面状 ROI 也没有可等价展示的扇环输入，故不输出 annull 型"ROI 圆弧"、不以卡尺或外接框冒充。文档以实际源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用（基类通用项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span> / <span class="pill">并行</span>，默认串行。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>显示参数 / 其他参数</h2><p>Tab：显示参数、其他参数 · 本节点未启用（基类通用项）</p></div>
+    <div class="note">本节点 GetUseTabNames 只返回"运行参数"与"结果参数"两个 Tab，显示参数（模块标题、输出历史记录）与其他参数 Tab 在属性面板不显示，保持框架默认即可。其他参数本就是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好两幅输入图（两个图像源或相机 + 图像文件），确认都是 8 位图且分辨率一致。</li>
+      <li>选"图像运算类型"：比对差异用减/绝对差，融合用最大/最小/均值，掩膜用逻辑，调亮用加权和/常数运算。</li>
+      <li>单图常数运算只需输入源1；双图运算再订阅输入源2（分辨率必须与源1 一致）。</li>
+      <li>按所选类型设置权重1/2 与补偿1/2：加权和设 k1/k2，含常数运算设 C，比较运算设 C 作为阈值；位逻辑的 C 须 0～255 整数。</li>
+      <li>执行看结果：模块状态 OK 后看输出图像是否为预期运算结果，像素格式按灰度/彩色区分。</li>
+      <li>把结果图交给圆查找/定位/测量等下游；差异检测看绝对差图，掩膜运算输出 0/255 二值图。</li>
+      <li>报错先查两图尺寸与类型、权重/补偿范围；逻辑运算全黑/全白先核对两图是否真有非 0 灰度。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

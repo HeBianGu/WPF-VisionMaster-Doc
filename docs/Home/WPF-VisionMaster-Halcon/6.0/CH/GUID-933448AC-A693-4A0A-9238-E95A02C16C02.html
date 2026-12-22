@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>文本保存 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>文本保存 <span>完整指南</span></h1>
+    <p class="lead">把前序的字符串按 TXT 或 CSV 格式写到本地文件，支持条件触发、时间戳、日期目录、容量滚动、数量上限、缓存转存与异步保存，并输出本次实际存储的文件夹和文件名。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>格式：TXT / CSV</span>
+      <span>输出：保存路径 + 文件名称 + 已存储 + 存储信息</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>把字符串落盘为 TXT / CSV</span></div>
+    <div class="meta"><b>输入底线</b><span>输入须为有效字符串；单条 ≤ 4095 字节</span></div>
+    <div class="meta"><b>核心产出</b><span>实际文件夹、文件名、已存储标志、存储信息</span></div>
+    <div class="meta"><b>典型场景</b><span>检测结果留痕 / 通信数据落盘 / 生产报表</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>把字符串结果稳定地写成本地文件</p></div>
+  <div class="two-col">
+  <div class="card use-card">
+    <h3>适合用它</h3>
+    <ul class="clean">
+      <li>要把字符识别、通信数据、格式化后的文本留痕到本地，供追溯或上报。</li>
+      <li>多路不同字符串要按列写进一张 CSV 表（列名 + 字符串绑定），首列还能自动加时间戳。</li>
+      <li>数据量大且要长期跑——按容量滚动分文件、限制文件数量、按日期分目录并清理过期文件。</li>
+      <li>想只在满足条件时才写（如触发变量等于某值），或先写缓存、到量再转存最终文件。</li>
+    </ul>
+  </div>
+  <div class="card avoid-card">
+    <h3>不适合用它</h3>
+    <ul class="clean">
+      <li>要保存图像或二进制——本节点只写字符串文本，不改、不释放流程图像。</li>
+      <li>单条字符串超过 4095 字节（UTF-8）——会报错，需先拆分或截取。</li>
+      <li>要跨文件事务性 / 断电不丢——磁盘竞争、权限、异常中断仍可能失败，不承诺事务。</li>
+      <li>想删除别人的文件——只管理本节点命名空间（节点 ID 派生）内的文件，不碰其他节点或用户文件。</li>
+    </ul>
+  </div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+  <div class="card flow-card">
+<div class="caption">图 1 · 典型链路：识别/收到字符串，文本保存按格式与策略落盘，结果供下游订阅</div>
+<svg viewBox="0 0 1000 320" role="img" aria-label="全局相机采集，字符识别或格式化输出字符串，文本保存按TXT或CSV写入本地文件，输出保存路径、文件名称、已存储和存储信息供下游订阅">
+  <defs>
+    <marker id="arrow-ts-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-ts-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect x="16" y="130" width="126" height="56" rx="12" fill="#0f766e"/>
+  <text x="79" y="164" text-anchor="middle" fill="#fff" font-size="15">全局相机</text>
+  <line x1="142" y1="158" x2="182" y2="158" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ts-main)"/>
+  <rect x="184" y="130" width="126" height="56" rx="12" fill="#0f766e"/>
+  <text x="247" y="164" text-anchor="middle" fill="#fff" font-size="15">字符识别</text>
+  <line x1="310" y1="158" x2="350" y2="158" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ts-main)"/>
+  <rect x="352" y="118" width="176" height="80" rx="12" fill="#7c3aed"/>
+  <text x="440" y="150" text-anchor="middle" fill="#fff" font-size="16">文本保存</text>
+  <text x="440" y="174" text-anchor="middle" fill="#efe7ff" font-size="11">TXT / CSV 落盘</text>
+  <line x1="528" y1="158" x2="588" y2="158" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ts-main)"/>
+  <rect x="590" y="120" width="168" height="76" rx="12" fill="#0f766e"/>
+  <text x="674" y="150" text-anchor="middle" fill="#fff" font-size="14">本地 TXT / CSV</text>
+  <text x="674" y="172" text-anchor="middle" fill="#b8f0e6" font-size="11">容量滚动 / 日期目录</text>
+  <line x1="440" y1="118" x2="440" y2="72" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ts-main)"/>
+  <rect x="352" y="20" width="176" height="52" rx="12" fill="#0f766e"/>
+  <text x="440" y="52" text-anchor="middle" fill="#fff" font-size="13">保存路径 / 文件名 / 已存储</text>
+  <rect x="340" y="238" width="200" height="52" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="440" y="260" text-anchor="middle" fill="#9a3412" font-size="12">节点内：输入文本 / CSV列绑定</text>
+  <text x="440" y="278" text-anchor="middle" fill="#9a3412" font-size="12">触发变量 / 时间戳（非独立节点）</text>
+  <line x1="440" y1="238" x2="440" y2="200" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-ts-note)"/>
+  <text x="500" y="308" text-anchor="middle" fill="#5b6b7c" font-size="11">实线 = 源码节点；橙色虚线框 = 节点内部项（非独立节点）；结果可被下游订阅</text>
+</svg>
+</div>
+<div class="note"><b>两种落盘方式：</b>默认「实时存储」开启，直接写最终 TXT/CSV；关闭则写入 <code>.cache</code> 缓存，到容量或点「存储临时文件」命令时转存为最终文件。触发条件不满足时只跳过、不写盘。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步把一次输入变成一次安全的写盘</p></div>
+  <div class="card flow-card">
+<div class="caption">图 2 · 一次调用的收敛路径</div>
+<svg viewBox="0 0 1000 260" role="img" aria-label="文本保存五步收敛：判断触发条件是否满足，读取字符串快照并检查长度，按TXT或CSV组装记录与表头，串行校验路径容量数量并滚动或覆盖，写入或转存缓存并输出结果">
+  <rect x="20" y="20" width="960" height="220" rx="16" fill="#0d1624"/>
+  <g fill="#8ee6d8" font-size="13">
+    <text x="40" y="52">STEP 01</text><text x="40" y="102">STEP 02</text>
+    <text x="40" y="152">STEP 03</text><text x="40" y="202">STEP 04 → 05</text>
+  </g>
+  <g fill="#d7e3ef" font-size="13">
+    <text x="140" y="52">判断触发条件：未开触发直接保存；开了按变量与比较条件决定是否跳过</text>
+    <text x="140" y="102">读取输入字符串快照：有效 string、单条 UTF-8 ≤ 4095 字节</text>
+    <text x="140" y="152">TXT 保留内容按需补 CRLF；CSV 按列转义输出表头与记录，可加时间戳列</text>
+    <text x="140" y="202">串行校验路径/容量/数量：滚动或删除最旧文件后追加，缓存到量转存并发布结果</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>一句话收敛：</b>先判触发、再取快照、按格式拼记录，然后在进程内串行锁里检查数量与空间（不够就滚动/覆盖最旧的本节点文件），最后追加写盘并发布路径与文件名。所有存储操作只碰本节点命名空间，不递归、不跟随符号链接。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按「选格式 → 定输入 → 配路径与滚动 → 设触发」的顺序</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>数据源</td><td>TXT / CSV</td><td>单条文本用 TXT；多列结构化数据用 CSV 并逐列绑定字符串</td><td>CSV 未绑定列会报"至少绑定一列"</td></tr><tr><td>输入文本 / CSV列绑定</td><td>写入的字符串内容</td><td>订阅前序 string 结果；每列需唯一非空列名</td><td>非字符串 / 超 4095 字节 / 列名重复会失败</td></tr><tr><td>保存路径</td><td>落盘根目录</td><td>默认本地应用数据目录，改为受控磁盘目录便于管理</td><td>路径为空 / 非法会报配置无效</td></tr><tr><td>文件容量(K) / 文本保存数量</td><td>单文件上限、文件总数</td><td>按磁盘和留痕周期设，K=1024 字节；数量含缓存</td><td>单条连表头超容量会报"不能拆分保存"</td></tr><tr><td>存储方式</td><td>覆盖 / 停止</td><td>长期跑用覆盖滚动；要保留全部历史用停止（满了即停）</td><td>停止模式满了报"已停止存储"</td></tr><tr><td>触发保存 / 条件</td><td>是否写盘的开关</td><td>需按值控制时开启，选等于/大于等条件并填条件值</td><td>触发变量非 int 标量会报订阅无效</td></tr><tr><td>时间戳 / 日期目录</td><td>是否加时间列、是否按天分目录</td><td>留痕推荐都开；配合保存天数清理过期文件</td><td>保存天数、文件名仅在日期目录开启时生效</td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>路径与文件名看落到了哪，已存储看这次是否真写了</p></div>
+  <div class="result-grid">
+  <div class="result-card"><h3>保存路径 / 文件名称</h3><sub>string · 只读可订阅</sub><ul><li>本次实际写入文件所在的文件夹与文件名</li><li>缓存模式文件名带 .cache，转存后为最终名</li></ul></div>
+  <div class="result-card"><h3>已存储</h3><sub>bool · 只读可订阅</sub><ul><li>包含已写入 cache 的情况</li><li>条件跳过 / 失败 / 未执行为 false</li></ul></div>
+  <div class="result-card"><h3>存储信息</h3><sub>string · 只读</sub><ul><li>完成 / 已写缓存 / 跳过 / 失败的原因说明</li><li>失败或清空时不保留上次结果</li></ul></div>
+</div>
+<div class="note"><b>读结果要点：</b>只有真正执行了写盘才置「已存储」为 true（写缓存也算）；条件不满足时是"跳过"，路径为空、已存储为 false、存储信息说明原因。失败会清空路径与文件名，只留失败信息。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist"><li>报「输入文本订阅无效或不是string数据」→ 确认输入绑定的是字符串结果，未缺失。</li><li>报「UTF-8长度不能超过4095字节」→ 缩短该条字符串或拆分后再保存。</li><li>报「CSV至少需要绑定一列string数据」→ 在 CSV列绑定里至少加一列并绑定字符串。</li><li>报「CSV列名必须非空且唯一」→ 给每列填非空、互不重复的列名。</li><li>报「保存路径不能为空 / 配置无效」→ 检查保存路径、数量、容量、格式是否为合法值。</li><li>报「单条记录及文件头超出文件容量」→ 调大文件容量(K)，或减小单条内容；单条不拆分保存。</li><li>报「达到最大数量，已停止存储」→ 属于「停止存储」模式的正常上限，改「覆盖存储」或调大数量。</li><li>报「没有可安全覆盖的本节点历史文件」→ 覆盖模式下无可删历史，检查命名/命名空间或放宽数量。</li><li>报「不能是符号链接或重解析点」→ 保存路径不要用链接目录，改用真实目录。</li><li>「已存储」为 false 且信息是"条件不满足"→ 触发变量或比较条件没命中，属正常跳过。</li><li>想立即生成最终文件 → 关闭实时存储后，点工具栏「存储临时文件」命令转存 cache。</li></ol>
+</section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>文本保存继承 InhertImageNodeDataBase，只重写了基本参数/结果参数两个 Tab，且未重写 ROI、屏蔽区、位置修正的 presenter 配置——这些继承项在本节点<strong>不显示</strong>，表中保留行并标注「当前节点未启用，不显示」。本节点不改、不释放共享输入图像；预览、属性变更与 Clear 只清空结果，不写盘、不转存、不删除缓存。
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 按 GroupName 分：文本输入 / 保存设置 / 时间戳设置</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+  <tr><td class="grp" rowspan="3">文本输入</td><td>数据源</td><td>枚举 <span class="pill">TXT</span><span class="pill">CSV</span>，默认<span class="pill">TXT</span></td><td>单选按钮组；单条文本用 TXT，多列结构用 CSV</td></tr>
+  <tr><td>输入文本</td><td>字符串订阅 / 常量，默认空</td><td>作为 TXT 的记录内容；每条 UTF-8 最多 4095 字节，UTF-8 无 BOM 编码。</td><td><span class="cond">数据源 = TXT 时显示</span>，订阅前序 string 或填常量</td></tr>
+  <tr><td>CSV列绑定</td><td>列列表（列名 + 字符串订阅）</td><td>按列顺序输出表头与记录；列名须非空且唯一，逗号/引号/换行自动转义。</td><td><span class="cond">数据源 = CSV 时显示</span>，加列并逐列绑定字符串</td></tr>
+  <tr><td class="grp" rowspan="13">保存设置</td><td>异步保存</td><td>开关，默认关</td><td>异步流程入口下在工作线程执行磁盘 IO 并等待完成。</td><td>依赖异步流程；同步入口按同步语义等待</td></tr>
+  <tr><td>触发保存</td><td>开关，默认关</td><td>开启后按「触发变量 + 保存条件 + 条件值」决定是否写盘；关闭则每次都写。</td><td>需按值控制写入时开启</td></tr>
+  <tr><td>触发变量</td><td>int 订阅，默认未配置</td><td>作为触发判断的 int 标量值。</td><td><span class="cond">触发保存开启时显示</span>，订阅前序 int</td></tr>
+  <tr><td>保存条件</td><td>枚举 <span class="pill">等于</span><span class="pill">不等于</span><span class="pill">大于</span><span class="pill">大于等于</span><span class="pill">小于</span><span class="pill">小于等于</span>，默认<span class="pill">等于</span></td><td>触发变量与条件值的比较方式。</td><td><span class="cond">触发保存开启时显示</span></td></tr>
+  <tr><td>条件值</td><td>int，默认 1</td><td>与触发变量比较的目标值。</td><td><span class="cond">触发保存开启时显示</span></td></tr>
+  <tr><td>保存路径</td><td>路径文本，默认 本地应用数据/VisionMaster/Text</td><td>落盘根目录；自动规范化为绝对路径，禁止为空。</td><td>可改为受控磁盘目录</td></tr>
+  <tr><td>文本保存数量</td><td>int，默认 100（1~int.Max）</td><td>本节点最多文件数，含 cache；超出按存储方式滚动或停止。</td><td>滑块或精确输入</td></tr>
+  <tr><td>文件容量(K)</td><td>int，默认 1024（1~int.Max）</td><td>单文件容量上限，1 K = 1024 字节，表头与换行计入；到量滚动新文件。</td><td>滑块或精确输入</td></tr>
+  <tr><td>存储方式</td><td>枚举 <span class="pill">覆盖存储</span><span class="pill">停止存储</span>，默认<span class="pill">覆盖存储</span></td><td>覆盖：数量/空间不足时删最旧本节点文件；停止：不足时报错停写。</td><td>长期跑用覆盖，需完整历史用停止</td></tr>
+  <tr><td>生成日期目录</td><td>开关，默认关</td><td>开启后按 yyyyMMdd 建日期子目录；文件命名与保存天数仅此时生效。</td><td>留痕按天分组时开启</td></tr>
+  <tr><td>文件保存天数</td><td>int，默认 7（1~int.Max）</td><td>保留天数含当天；仅清理本节点日期目录中的过期文件。</td><td><span class="cond">生成日期目录开启时显示</span></td></tr>
+  <tr><td>文件命名</td><td>字符串订阅 / 常量，默认 "text"</td><td>文件名主体，自动追加命名空间、GUID 与扩展名，禁止路径穿越与保留设备名。</td><td><span class="cond">生成日期目录开启时显示</span></td></tr>
+  <tr><td>实时存储</td><td>开关，默认开</td><td>开启直接写最终 TXT/CSV；关闭写入 .cache，转存时生成最终文件。</td><td>需要攒批转存时关闭</td></tr>
+  <tr><td class="grp" rowspan="2">时间戳设置</td><td>时间戳设置</td><td>开关，默认关</td><td>每条记录添加本地时间；TXT 加前缀，CSV 增加首列 timestamp。</td><td>留痕需要时间时开启</td></tr>
+  <tr><td>时间戳格式</td><td>.NET 格式文本，默认 "yyyy-MM-dd HH:mm:ss.fff"</td><td>DateTime 格式化模板，使用本地时间、Invariant 文化。</td><td><span class="cond">时间戳设置开启时显示</span></td></tr>
+  </tbody></table></div>
+  <div class="note"><b>动态显隐：</b>输入文本/TXT、CSV列绑定/CSV、触发相关三项/触发保存、时间戳格式/时间戳设置、文件命名与保存天数/生成日期目录——均按条件显示。文本采用严格 UTF-8 无 BOM；所有容量、数量、保留天数须为正整数。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承的图像输入；本节点不改、不释放共享图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>继承的 ROI 类型设置。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>继承方式</td><td>ROI 的继承来源方式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI创建</td><td>是否创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择ROI</td><td>选择已有 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>形状</td><td>ROI 的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI参数</td><td>ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>是否创建屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择屏蔽区</td><td>选择已有屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区形状</td><td>屏蔽区的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区参数</td><td>屏蔽区的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>继承的位置修正开关；本节点只写文本、不改图像，未启用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 本节点 GetUseTabNames 不含此 Tab</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像显示</td><td>无专属几何显示</td><td>本节点只把字符串写盘、不改图像，无专属图像显示样式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无个数/字符判断开关；执行结论见结果参数「存储信息」。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td>默认可注入保存路径 / 文件名称；按需编辑</td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡</td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td>按现场可读性选</td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td>与 OK 色区分</td></tr><tr><td>字号</td><td>结果文本的字号大小。</td><td>按屏幕分辨率调整</td></tr><tr><td>透明度</td><td>结果文本的透明度。</td><td>背景复杂时降低</td></tr><tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td>一般保持默认</td></tr><tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">只读</span>，供下游订阅</td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody><tr><td>保存路径</td><td>本次实际存储文件所在的文件夹；缓存模式为缓存文件所在目录。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>文件名称</td><td>本次实际文件名；缓存模式带 .cache，转存后为最终名。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>已存储</td><td>本次是否写入（含 cache）；条件跳过、失败、未执行为 false。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>存储信息</td><td>完成 / 已写缓存 / 跳过 / 失败的原因说明。</td><td><span class="cond">只读</span></td></tr></tbody></table></div>
+  <div class="note"><b>快捷命令：</b>工具栏「存储临时文件」命令可把本节点现有 cache 立即转存为最终 TXT/CSV，不读取新文本、不触发变量；命令仅在非转存中且节点处于就绪/成功/失败/取消/停止/继续状态时可用。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps"><li>选数据源：单条文本用 TXT，多列结构用 CSV；把前序字符串模块连到本节点并绑定「输入文本」或「CSV列绑定」。</li><li>设保存路径（建议受控磁盘目录），按需开「生成日期目录」并设文件命名、保存天数。</li><li>定容量与数量：设「文件容量(K)」「文本保存数量」，并按历史策略选「覆盖存储」或「停止存储」。</li><li>决定是否实时落盘：实时写最终文件；攒批则关「实时存储」，需要时用「存储临时文件」命令转存。</li><li>需要留痕时间时开「时间戳设置」并确认格式（TXT 前缀 / CSV 首列 timestamp）。</li><li>需按值控制写入时开「触发保存」，订阅 int「触发变量」，选「保存条件」并填「条件值」。</li><li>运行后看结果参数：确认「已存储」为 true、路径与文件名符合预期，再按排查清单处理滚动/容量/触发等问题。</li></ol>
+</section>
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>脚本 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Code */
+  pre.code {
+    background: #0d1624; color: #d7e3ef; border-radius: 12px;
+    padding: 16px 18px; font-size: 12.5px; line-height: 1.6;
+    overflow-x: auto; margin: 12px 0; font-family: Consolas, "Courier New", monospace;
+  }
+  pre.code .k { color: #c792ea; }
+  pre.code .t { color: #82aaff; }
+  pre.code .c { color: #637777; }
+  pre.code .s { color: #c3e88d; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>脚本 <span>完整指南</span></h1>
+    <p class="lead">在流程里写一段标准 C#，把前序结果绑定成具名变量，编译运行后再把脚本写出的变量发布给下游。遇到内置模块表达不了的复合逻辑，用它可以把处理过程完全掌握在自己手里。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>输入：具名变量（订阅前序 / 初始值）</span>
+      <span>输出：具名变量 + 脚本结果</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>用 C# 自定义处理流程数据</span></div>
+    <div class="meta"><b>脚本形式</b><span>UserScript : ScriptMethods, IProcessMethods</span></div>
+    <div class="meta"><b>核心产出</b><span>具名输出变量（可订阅）+ 脚本结果</span></div>
+    <div class="meta"><b>执行边界</b><span>仅可信脚本 · 超时固定 10 秒</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>内置模块拼不出的逻辑，交给代码</p></div>
+  <div class="two-col">
+  <div class="card use-card">
+    <h3>适合用它</h3>
+    <ul class="clean">
+      <li>内置模块无法表达的复合运算、状态机、累积计数或跨变量的算法逻辑。</li>
+      <li>要把多路前序结果按自定义规则换算成一路或多路输出。</li>
+      <li>需要在加载方案时先初始化一次（Init），之后每次流程执行再算一次（Process）。</li>
+      <li>输出变量类型多（int/float/string/byte/image/几何/pointset、以及对应数组），需要灵活读写。</li>
+    </ul>
+  </div>
+  <div class="card avoid-card">
+    <h3>不适合用它</h3>
+    <ul class="clean">
+      <li>只是简单比较、逻辑判断或格式转换——用「字符比较 / 逻辑 / 分支」等内置模块更省心。</li>
+      <li>想控制整方案下所有流程的批量执行——那属于「全局脚本」，本模块只能处理本流程内的数据。</li>
+      <li>脚本来源不可信、或依赖第三方程序集 / 非托管库 / 加密权限——本实现不支持这些能力。</li>
+      <li>单次运算可能超过 10 秒——脚本执行有固定超时，超时即判失败。</li>
+    </ul>
+  </div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+  <div class="card flow-card">
+<div class="caption">图 1 · 典型链路：前序结果绑定为具名输入，UserScript 编译运行，输出变量供下游订阅</div>
+<svg viewBox="0 0 1000 340" role="img" aria-label="前序检测模块和图像输入绑定为脚本的具名输入变量，脚本节点内 UserScript 的 Init 在预编译时执行一次、Process 在流程每次执行时运行，脚本通过 GetInput和SetOutput 读写变量，输出具名变量与脚本结果供下游订阅；橙色虚线框表示节点内部的输入设置、C#脚本、输出设置">
+  <defs>
+    <marker id="arrow-js-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-js-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect x="20" y="34" width="150" height="50" rx="12" fill="#0f766e"/>
+  <text x="95" y="65" text-anchor="middle" fill="#fff" font-size="14">前序模块结果</text>
+  <rect x="20" y="145" width="150" height="50" rx="12" fill="#0f766e"/>
+  <text x="95" y="176" text-anchor="middle" fill="#fff" font-size="14">流程图像</text>
+  <line x1="170" y1="59" x2="380" y2="150" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-js-main)"/>
+  <line x1="170" y1="170" x2="380" y2="180" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-js-main)"/>
+  <rect x="382" y="128" width="176" height="84" rx="12" fill="#7c3aed"/>
+  <text x="470" y="160" text-anchor="middle" fill="#fff" font-size="16">脚本</text>
+  <text x="470" y="184" text-anchor="middle" fill="#efe7ff" font-size="11">UserScript 编译运行</text>
+  <line x1="558" y1="170" x2="626" y2="96" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-js-main)"/>
+  <line x1="558" y1="170" x2="626" y2="244" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-js-main)"/>
+  <rect x="628" y="62" width="168" height="68" rx="12" fill="#0f766e"/>
+  <text x="712" y="90" text-anchor="middle" fill="#fff" font-size="14">具名输出变量</text>
+  <text x="712" y="112" text-anchor="middle" fill="#c7f0e8" font-size="12">下游订阅 / 显示</text>
+  <rect x="628" y="210" width="168" height="68" rx="12" fill="#0f766e"/>
+  <text x="712" y="238" text-anchor="middle" fill="#fff" font-size="14">脚本结果</text>
+  <text x="712" y="260" text-anchor="middle" fill="#c7f0e8" font-size="12">成功 / 错误信息</text>
+  <rect x="300" y="14" width="340" height="48" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="470" y="34" text-anchor="middle" fill="#9a3412" font-size="12">节点内：输入设置 → C#脚本(Init/Process) → 输出设置</text>
+  <text x="470" y="52" text-anchor="middle" fill="#9a3412" font-size="11">GetInput&lt;T&gt; 读取 / SetOutput 写出，具名变量按名称对应</text>
+  <line x1="470" y1="62" x2="470" y2="126" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-js-note)"/>
+  <text x="500" y="318" text-anchor="middle" fill="#5b6b7c" font-size="11">实线 = 源码节点；橙色虚线框 = 节点内部设置（非独立节点）；图像原样传递、脚本可读不改</text>
+</svg>
+</div>
+<div class="note"><b>变量对接：</b>先在「输入设置」定义变量名（如 int 型 in0）并绑定前序结果，在「输出设置」定义输出变量（如 out0），再在 C# 编程区用 <code>in0</code> / <code>out0</code> 或 <code>GetInput&lt;T&gt;("in0")</code> / <code>SetOutput("out0", 值)</code> 读写。变量名须是合法 C# 标识符，输入与输出不得重名。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步从脚本源码到结果变量</p></div>
+  <div class="card flow-card">
+<div class="caption">图 2 · 一次调用的收敛路径</div>
+<svg viewBox="0 0 1000 260" role="img" aria-label="脚本节点五步收敛：校验脚本非空并读取具名输入，校验输入输出变量名合法且不重复，按脚本与变量名构建缓存键编译或复用UserScript并执行Init，在十秒超时内执行Process且须返回true，写入具名输出变量与脚本结果并刷新显示">
+  <rect x="20" y="20" width="960" height="220" rx="16" fill="#0d1624"/>
+  <g fill="#8ee6d8" font-size="13">
+    <text x="40" y="52">STEP 01</text><text x="40" y="102">STEP 02</text>
+    <text x="40" y="152">STEP 03</text><text x="40" y="202">STEP 04 → 05</text>
+  </g>
+  <g fill="#d7e3ef" font-size="13">
+    <text x="140" y="52">校验脚本非空，读取具名输入变量字典</text>
+    <text x="140" y="102">校验输入/输出名是合法 C# 标识符且互不重复</text>
+    <text x="140" y="152">按脚本+变量名构建键，编译或复用 UserScript 并执行 Init</text>
+    <text x="140" y="202">10 秒超时内运行 Process（须返回 true），发布输出与脚本结果</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>一句话收敛：</b>先确认脚本非空、读到输入变量，再校验变量名合法且不重名；随后用"脚本 + 输入名 + 输出名"作缓存键——没变就复用已编译的处理器，变了才重新编译并跑一次 Init；最后在 10 秒超时内执行 Process，返回 true 才算成功，脚本写出的变量发布给下游。编译或运行异常都会清空结果并报错。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>双击模块打开脚本编辑窗口配置</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>设置区 / 命令</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>输入设置</td><td>具名输入变量（名称 + 初始值 / 订阅）</td><td>先定义好变量（如 int in0）再写代码；初始值可绑定前序结果或全局/局部变量</td><td>变量名非法、重名，或读不到值会失败</td></tr><tr><td>输出设置</td><td>具名输出变量（名称 + 类型）</td><td>定义脚本要写出的变量；类型决定下游订阅的类型</td><td>与输入重名会报"输入变量名和输出变量名不能重复"</td></tr><tr><td>显示设置</td><td>显示哪些输出变量及显示样式</td><td>勾选需要在模块信息/图像上显示的输出变量</td><td>只影响显示，不影响变量发布</td></tr><tr><td>C#脚本</td><td>UserScript 源码</td><td>用默认模板改；必须 public partial class UserScript : ScriptMethods, IProcessMethods</td><td>脚本为空、类名/继承不符、缺 Process 会编译失败</td></tr><tr><td>预编译 / 执行</td><td>手动触发 Init / Process</td><td>改完代码先"预编译"验证；再"执行"看 Process 结果</td><td>预编译报错看"编译结果显示"的行号定位</td></tr><tr><td>导入 / 导出(.cs) / 导出工程(.sln)</td><td>脚本文件的读写</td><td>先在外部 .cs 写好再导入；导出工程可用 Visual Studio 调试</td><td>导入失败多为文件读取问题</td></tr></tbody></table></div>
+<div class="note warn"><b>实现边界（与帮助页有出入）：</b>帮助页提到"编辑程序集、加密权限、第三方库/非托管库"，但当前实现<strong>未提供</strong>这些能力——仅运行可信脚本，脚本固定用 Roslyn 编译为动态库并加载，超时固定 <strong>10000 毫秒</strong>。不要依赖未实现的接口。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>脚本结果看执行状态，变量看业务输出</p></div>
+  <div class="result-grid">
+  <div class="result-card"><h3>脚本结果</h3><sub>string · 只读可订阅</sub><ul><li>最近一次预编译/运行的返回值或错误信息</li><li>成功显示"执行成功"，失败给友好错误</li></ul></div>
+  <div class="result-card"><h3>具名输出变量</h3><sub>按类型 · 只读可订阅</sub><ul><li>脚本 SetOutput 写入的值</li><li>数组变量发布为集合表达式</li></ul></div>
+  <div class="result-card"><h3>失败即清空</h3><sub>错误语义</sub><ul><li>编译/运行异常都清空输出与脚本结果</li><li>不改/不释放共享图像</li></ul></div>
+</div>
+<div class="note"><b>读结果要点：</b>「脚本结果」是状态与诊断（成功/编译错误行号/运行时错误），「具名输出变量」才是业务数据——输出设置里声明的变量会自动绑定到脚本同名结果并发布给下游。执行前、失败及 Clear 都会清空输出与脚本结果；图像原样传递，脚本可读取但节点本身不改变它。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist"><li>报「脚本内容不能为空」→ 在 C# 编程区粘贴脚本，或用默认模板。</li><li>报「必须定义 public partial class UserScript : ScriptMethods, IProcessMethods」→ 检查类名拼写、public partial 修饰与继承/接口是否齐全。</li><li>报「UserScript 必须提供 public bool Process() 方法」→ Process 必须是 public、无参、返回 bool。</li><li>报「UserScript.Init() 必须返回 void」→ Init 若要写，必须无参且返回 void（也可不写）。</li><li>报「XX变量名不是有效的 C# 标识符」→ 变量名不能用关键字、数字开头或含非法字符，改成合法标识符。</li><li>报「输入变量名和输出变量名不能重复」→ 输入与输出用不同的名字。</li><li>报「未配置输入变量：X」→ 脚本读了一个输入设置里没定义的变量，先定义再读。</li><li>报「脚本变量类型转换失败 / 运行时绑定失败」→ 输入变量实际类型与脚本里用的类型不符，核对类型或用 GetInput&lt;T&gt; 显式转换。</li><li>报「Process 执行超时（超过 10000 毫秒）」→ 脚本太慢或有死循环；超时固定 10 秒，需优化逻辑。</li><li>报「脚本 Process 返回 false」→ Process 末尾 return true 才表示成功；return false 会被判失败。</li><li>编译结果显示有行号 → 看"第 N 行第 M 列"定位到 UserScript.cs 的对应行改语法/类型错误。</li><li>输出变量取不到值 → 确认 Process 里调用了 SetOutput（或给输出变量赋值），且变量名与输出设置一致。</li></ol>
+</section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于参数入口：</b>脚本节点的参数集中在双击打开的<strong>脚本编辑窗口</strong>（ScriptSettingsPresenter 对话框）里配置：输入设置 / 输出设置 / 显示设置 / C#脚本四区，加导入导出与预编译/执行命令。属性面板上这些项标为 Browsable(false)，因此下面的「运行参数」按<strong>编辑窗口分区</strong>整理，而非普通属性表格。脚本节点 <code>ScriptNodeData</code> 继承 ScriptNodeDataBase → InhertImageNodeDataBase，<strong>显式 GetUseTabNames() 只返回基本参数 / 结果参数两个 Tab</strong>，ROI、屏蔽区、位置修正等继承项在本节点<strong>不显示</strong>。
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>脚本编辑窗口四区 + 命令（源码 Presenter）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>设置区</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>输入设置</td><td>InputExpressionInputsPresenter 列表，默认空</td><td>定义具名输入变量（名称 + 值）；ReadInputs 逐项读取为字典，名称须非空且唯一，值不能为 null。</td><td>在窗口中添加变量并绑定前序结果 / 常量</td></tr><tr><td>输出设置</td><td>OutputExpressionInputsPresenter 列表，默认空</td><td>声明脚本输出变量名与类型；执行后自动绑定到脚本同名结果。GetOutputNames 取非空名称参与编译。</td><td>在窗口中添加变量并选类型</td></tr><tr><td>显示设置</td><td>DisplayExpressionInputsPresenter 列表，默认空</td><td>选择要显示的变量及显示样式；CreateResultShapes 用其生成结果图形。</td><td>在窗口中勾选输出变量并设样式</td></tr><tr><td>C#脚本</td><td>多行字符串，默认给出 UserScript 模板</td><td>标准 C# 源码；编译为动态库并加载，UserScript 须继承 ScriptMethods 并实现 IProcessMethods。</td><td>在 C# 编程区编辑，或导入 .cs</td></tr></tbody></table></div>
+  <div class="card table-wrap"><table><thead><tr><th>命令</th><th>触发</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>预编译</td><td>MSBuildCommand / PrecompileCommand</td><td>编译脚本并执行一次 Init；结果显示在"脚本结果"。</td><td>工具栏 / 窗口内"预编译"按钮</td></tr><tr><td>执行</td><td>InvokeCommand</td><td>运行一次流程（调用 Process）；窗口内命令带"流程可启动"条件。</td><td>工具栏 / 窗口内"执行"按钮</td></tr><tr><td>导入(.cs) / 导出(.cs)</td><td>ImportScriptCommand / ExportScriptCommand</td><td>从 .cs 文件读入脚本 / 把脚本存为 .cs。</td><td>窗口控制栏</td></tr><tr><td>导出工程(.sln)</td><td>ExportProjectCommand</td><td>生成 .sln + .csproj + UserScript.cs，可用 Visual Studio 调试。</td><td>窗口控制栏</td></tr></tbody></table></div>
+<pre class="code"><span class="c">// 默认 UserScript 模板（精简示意，源自 ScriptSettingsPresenter）</span>
+<span class="k">using</span> System; <span class="k">using</span> Script.Methods;
+
+<span class="k">public partial class</span> <span class="t">UserScript</span> : ScriptMethods, IProcessMethods
+{
+    <span class="k">private int</span> processCount;
+    <span class="k">public void</span> <span class="t">Init</span>() { processCount = 0; }        <span class="c">// 预编译 / 首次编译后执行一次</span>
+    <span class="k">public bool</span> <span class="t">Process</span>()                      <span class="c">// 流程每执行一次</span>
+    {
+        processCount++;
+        <span class="k">int</span> v = <span class="t">GetInput</span>&lt;<span class="k">int</span>&gt;(<span class="s">"in0"</span>);          <span class="c">// 读具名输入；也可用 in0</span>
+        <span class="t">SetOutput</span>(<span class="s">"out0"</span>, v + processCount);     <span class="c">// 写具名输出；也可用 out0 = ...</span>
+        <span class="k">return true</span>;                                <span class="c">// true = 成功</span>
+    }
+}</pre>
+  <div class="note"><b>类型支持：</b>变量支持 int、float、string、byte、image、BOX、POINT、LINE、RECT、ELLIPSE、CIRCLE、pointset 等本地表达类型及对应数组；数组通过订阅集合传入。编译由 Roslyn 完成，allowUnsafe=false，Release 优化；生成的局部变量属性为 dynamic，输出按输出设置的类型发布。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承的图像输入；脚本可通过 Image 读取流程图像，但节点原样传递、不修改、不释放它。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>继承的 ROI 类型设置。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>继承方式</td><td>ROI 的继承来源方式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI创建</td><td>是否创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择ROI</td><td>选择已有 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>形状</td><td>ROI 的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI参数</td><td>ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>是否创建屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择屏蔽区</td><td>选择已有屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区形状</td><td>屏蔽区的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区参数</td><td>屏蔽区的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>继承的位置修正开关；本节点未启用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 本节点 GetUseTabNames 不含此 Tab</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像显示</td><td>显示设置生成的图形</td><td>显示设置里勾选的变量经 CreateResultShapes 生成结果图形；脚本本身不改图像。</td><td>在脚本窗口"显示设置"配置</td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无个数/字符判断开关；执行状态见「脚本结果」，业务值见具名输出变量。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td>默认可注入脚本结果 / 输出变量；按需编辑</td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡</td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td>按现场可读性选</td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td>与 OK 色区分</td></tr><tr><td>字号</td><td>结果文本的字号大小。</td><td>按屏幕分辨率调整</td></tr><tr><td>透明度</td><td>结果文本的透明度。</td><td>背景复杂时降低</td></tr><tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td>一般保持默认</td></tr><tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">只读</span>，供下游订阅</td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody><tr><td>脚本结果</td><td>string 型，最近一次预编译或运行的返回值 / 错误信息（成功为"执行成功"，失败为诊断文本，含行号）。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>具名输出变量</td><td>脚本 SetOutput 写入的值，按输出设置声明的类型发布；数组发布为集合表达式。</td><td><span class="cond">只读</span>，可订阅；仅命中/成功后发布</td></tr><tr><td>输出变量取值绑定</td><td>输出设置项自动绑定到脚本同名结果，让输出类型由输出设置决定。</td><td><span class="cond">内部机制</span>，一般无需关心</td></tr></tbody></table></div>
+  <div class="note"><b>刷新与失败语义：</b>成功后 RefreshResults 刷新结果图形与结果呈现；失败（编译/运行/超时/Process 返回 false）或 Clear 时 ResetResults 清空输出字典与脚本结果并刷新，不保留上次值。ProcessCount 随每次执行用 Interlocked 递增，脚本可用它做计数。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps"><li>把前序模块连到脚本节点，双击打开脚本编辑窗口。</li><li>在「输入设置」定义具名输入变量（如 int in0），绑定前序结果或填初始值；变量名用合法 C# 标识符。</li><li>在「输出设置」定义具名输出变量（如 out0）与类型，注意不要与输入重名。</li><li>在「C#脚本」用默认模板编写 UserScript：Init 做初始化，Process 里 GetInput 读取、SetOutput 写出，末尾 return true。</li><li>点「预编译」验证语法与 Init；看"编译结果显示"的行号修错，再点「执行」确认 Process 成功。</li><li>需要显示的输出变量在「显示设置」勾选；下游模块订阅脚本的具名输出变量继续处理。</li><li>按报错清单核对变量名合法性、类型匹配与 Process 返回值；控制脚本在 10 秒超时内完成。</li></ol>
+</section>
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

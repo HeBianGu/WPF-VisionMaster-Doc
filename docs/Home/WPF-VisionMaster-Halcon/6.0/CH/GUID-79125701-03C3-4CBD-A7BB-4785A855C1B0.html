@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据集合 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>数据集合 <span>完整指南</span></h1>
+    <p class="lead">把流程里前序模块产生的 int / float / string 数据与集合，按执行顺序收进一个个"有名有型"的集合，供 Group 的输出配置一次订阅、整组导出。清空信号决定保留全部循环结果还是只留最后一次。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>输入：int / float / string 标量或集合</span>
+      <span>输出：命名集合（数据集合结果）</span>
+      <span>典型位置：Group 循环体内部</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>多轮数据 → 命名集合，供 Group 输出</span></div>
+    <div class="meta"><b>支持类型</b><span>int / float（double 精度）/ string</span></div>
+    <div class="meta"><b>清空策略</b><span>空=每轮清 / 0=跨轮累积 / 非0=仅本次</span></div>
+    <div class="meta"><b>图像影响</b><span>原样传递，不改不释放共享图像</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>把多轮数据攒成一组再输出</p></div>
+  <div class="two-col">
+  <div class="card use-card">
+    <h3>适合用它</h3>
+    <ul class="clean">
+      <li>在 Group 模块内部循环执行，每轮都产生点 X、数值、字符串等结果，需要把这些结果整组导出。</li>
+      <li>想在循环外部用格式化模块绑定 Group 输出，一次拿到完整数组（如全部匹配点的 X 坐标）。</li>
+      <li>需要按名字、按类型把多路数据分开收集：int 一路、float 一路、string 一路，互不混淆。</li>
+      <li>想通过清空信号灵活控制：输出全部循环结果、跨轮持续累积、或只保留最后一次的数据。</li>
+    </ul>
+  </div>
+  <div class="card avoid-card">
+    <h3>不适合用它</h3>
+    <ul class="clean">
+      <li>只想对数据求和、排序、去重——本节点按订阅顺序原样累积、发布独立快照，不做任何聚合运算。</li>
+      <li>需要在本节点直接对这些数据做判断或显示几何图形——它只整理数据，不改图像、不画图形。</li>
+      <li>已经开启 Group 模块的"累积输出"开关又同时用它——两处一起累积会导致结果重复、数量翻倍（官方明确提示）。</li>
+      <li>同名字的数据项配了多个：名称必须非空且唯一，重复会在执行时直接失败。</li>
+    </ul>
+  </div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+  <div class="card flow-card">
+<div class="caption">图 1 · Group 循环内：每轮匹配的 X 坐标被数据集合收进同名 float 集合，循环外一次导出完整数组</div>
+<svg viewBox="0 0 1000 380" role="img" aria-label="全局相机到快速特征匹配，快速特征匹配位于Group循环体内每轮执行并输出匹配点X，数据集合在同一个Group循环体内订阅匹配点X并按清空信号累积成命名float集合，Group输出配置把该集合绑到格式化模块，最终导出完整数组；橙色虚线框表示Group循环体范围与数据集合节点内部的清空信号和数据项配置">
+  <defs>
+    <marker id="arrow-dc-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-dc-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-dc-group" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+  <rect x="300" y="120" width="410" height="150" rx="16" fill="none" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="8 5"/>
+  <text x="505" y="142" text-anchor="middle" fill="#7c3aed" font-size="12" font-weight="700">Group 循环体（每轮执行一次）</text>
+  <rect x="24" y="160" width="120" height="46" rx="12" fill="#0f766e"/>
+  <text x="84" y="189" text-anchor="middle" fill="#fff" font-size="14">全局相机</text>
+  <line x1="144" y1="183" x2="196" y2="183" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-dc-main)"/>
+  <rect x="198" y="160" width="150" height="46" rx="12" fill="#0f766e"/>
+  <text x="273" y="183" text-anchor="middle" fill="#fff" font-size="14">快速特征匹配</text>
+  <text x="273" y="252" text-anchor="middle" fill="#5b6b7c" font-size="11">输出：匹配点 X</text>
+  <line x1="348" y1="183" x2="392" y2="183" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-dc-group)"/>
+  <rect x="394" y="152" width="176" height="62" rx="12" fill="#7c3aed"/>
+  <text x="482" y="178" text-anchor="middle" fill="#fff" font-size="15">数据集合</text>
+  <text x="482" y="198" text-anchor="middle" fill="#efe7ff" font-size="11">收集匹配点 X → 集合</text>
+  <line x1="570" y1="183" x2="620" y2="183" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-dc-group)"/>
+  <rect x="622" y="160" width="140" height="46" rx="12" fill="#7c3aed"/>
+  <text x="692" y="183" text-anchor="middle" fill="#fff" font-size="13">Group 输出配置</text>
+  <line x1="762" y1="183" x2="812" y2="183" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-dc-main)"/>
+  <rect x="814" y="160" width="150" height="46" rx="12" fill="#0f766e"/>
+  <text x="889" y="180" text-anchor="middle" fill="#fff" font-size="13">格式化模块</text>
+  <text x="889" y="198" text-anchor="middle" fill="#c7f0e8" font-size="11">导出完整数组</text>
+  <rect x="300" y="292" width="410" height="70" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="505" y="313" text-anchor="middle" fill="#9a3412" font-size="12">节点内：清空信号 + 数据项列表</text>
+  <text x="505" y="333" text-anchor="middle" fill="#9a3412" font-size="11">清空信号=空（每轮前清空）｜数据项：名称"点X" · 类型 float · 数据源=匹配点 X</text>
+  <text x="505" y="351" text-anchor="middle" fill="#9a3412" font-size="11">float 同时接受 Single / Double，按 Double 保存，不擅自降精度</text>
+  <line x1="482" y1="292" x2="482" y2="217" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-dc-note)"/>
+  <text x="500" y="60" text-anchor="middle" fill="#5b6b7c" font-size="11">实线 = 源码节点；紫色虚线框 = Group 循环体；橙色虚线框 = 节点内部配置；数据项在 Group 输出配置里按名称订阅</text>
+</svg>
+</div>
+<div class="note"><b>放置位置：</b>数据集合一般放在 <strong>Group 模块内部</strong>、"产生数据的模块之后"。每循环一轮，它就读取一次配置的数据源、把值追加进对应名称的集合；在 Group 的输出配置里把数据项名称配成输出数据，循环结束即可拿到完整数组。<strong>注意：不要同时打开 Group 的"累积输出"开关</strong>，否则同一批数据会被累积两次。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步把多轮读数折成命名集合</p></div>
+  <div class="card flow-card">
+<div class="caption">图 2 · 一次执行的收敛路径</div>
+<svg viewBox="0 0 1000 270" role="img" aria-label="数据集合五步收敛：读取清空信号判定空、0、非空非0三种策略，校验数据项非空且名称唯一且类型有效，按类型逐项读取标量或集合并校验有限值，按策略清空或累积历史并按节点ID去重追加本轮值，全部数据项读取成功后一次性生成各命名集合快照发布否则整次失败并清空缓存">
+  <rect x="20" y="20" width="960" height="230" rx="16" fill="#0d1624"/>
+  <g fill="#8ee6d8" font-size="13">
+    <text x="40" y="52">STEP 01</text><text x="40" y="102">STEP 02</text>
+    <text x="40" y="152">STEP 03</text><text x="40" y="202">STEP 04 → 05</text>
+  </g>
+  <g fill="#d7e3ef" font-size="13">
+    <text x="140" y="52">读清空信号：空=每轮清、0=跨轮累积、非空非0=仅本次</text>
+    <text x="140" y="102">校验数据项非空、名称非空且唯一（Ordinal）、类型有效</text>
+    <text x="140" y="152">按类型读数据源：标量或集合原序展开，float 不降精度</text>
+    <text x="140" y="202">按策略清/留历史并追加本轮；全成功才一次性发布快照</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>一句话收敛：</b>先读清空信号决定本轮要不要清空历史，再确认数据项已配置、名称唯一、类型有效；随后按每项的类型把数据源读成一组值（集合按原顺序展开、字符串当作单个值、float 接受 Single/Double 且以 Double 保存），全部读成功后按清空策略清空或保留历史、把本轮值追加到同名集合，最后为每个数据项生成一份独立快照一次性发布。任一项读取失败则整次失败、清空缓存。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按「配数据项、定类型、选数据源、设清空信号」的顺序</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>数据项</td><td>每项一个命名集合：名称 + 类型 + 数据源</td><td>点"+"逐个添加；名称起得一眼能看懂（如"点X""判定码"），并在 Group 输出配置里用同一名称订阅。</td><td>留空、名称重复或名称含空白都会失败</td></tr><tr><td>类型</td><td>int / float / string 三选一，决定数据源候选与集合保存精度</td><td>坐标、距离用 float（按 double 保存不降精度）；计数、状态用 int；文本标识用 string。改类型会刷新数据源下拉。</td><td>数据源值与类型不符（如给 int 项订阅了字符串集合）→ 失败</td></tr><tr><td>数据源</td><td>按当前类型订阅前序模块的标量或集合</td><td>集合会按原顺序整组展开、逐轮追加；字符串只当一个值，不按字符拆。手填字面量会按类型解析。</td><td>订阅失败、取到 null、集合里混入非有限 float → 失败</td></tr><tr><td>清空信号</td><td>控制历史集合是本轮清空、跨轮累积还是仅留本次</td><tdGroup 循环整组导出用"空"；跨轮持续累积用"0"；只取最后一轮用任意非空非 0 值。</td><td>订阅到非 int/float/string 标量、或 nan/inf → 失败</td><td></td></tr></tbody></table></div>
+<div class="note warn"><b>两个易混点：</b>① 数据项是"收数据"，不是"算数据"——不做求和、排序、去重，集合里保留重复值和原始顺序；② 清空信号作用于<strong>整个历史</strong>：设"0"跨轮累积时集合无容量上限，长期运行会一直增长，需要彻底清空时要显式调用节点的 Clear（框架执行前自动 Clear 只重置公开快照、保留历史）。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>每个数据项是一个可订阅的命名集合</p></div>
+  <div class="result-grid">
+  <div class="result-card"><h3>数据集合结果</h3><sub>集合 · 只读可订阅</sub><ul><li>ValuesResult：本次执行的命名集合快照</li><li>每项含 名称 / 类型 / 数据集合 三段</li></ul></div>
+  <div class="result-card"><h3>命名集合表达式</h3><sub>供 Group 输出配置订阅</sub><ul><li>每个数据项按名称发布一个集合表达式</li><li>Target/Source 类型即集合实际类型</li></ul></div>
+  <div class="result-card"><h3>耗时（ms）/ 模块状态</h3><sub>float / int · 框架通用</sub><ul><li>耗时：本节点自身运行耗时</li><li>模块状态：0=NG（红）、1=OK（绿）</li></ul></div>
+</div>
+<div class="note"><b>读结果要点：</b>在 Group 的输出配置里按数据项的<strong>名称</strong>订阅，即可拿到该集合的完整快照（例如 float 项是一个 double 集合、string 项是一个字符串集合）。结果是本次执行的独立快照，配置变更、失败或 Clear 都会清空旧值，全部数据项成功后才刷新发布。订阅方要按配置的类型接收，别把 int 项当字符串读。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist"><li>报「清空信号订阅无效或不是有效标量」→ 清空信号取不到值、或类型不是 int/float/double/string、或是 nan/inf；改订阅一个有效标量。</li><li>报「未配置数据项」→ 数据项列表为空，点"+"至少添加一项。</li><li>报「数据项名称必须非空且唯一」→ 有项名称为空/全空白，或两项同名（Ordinal 区分大小写）；改成互不相同的非空名称。</li><li>报「XX 的数据类型无效」→ 该项类型字段不是 int/float/string 三者之一；重新选择类型。</li><li>报「XX 订阅无效、类型不匹配或包含非有限值」→ 数据源未订阅、取到 null、集合里混入了与类型不符的值，或 float 里有 nan/inf；检查上游输出。</li><li>Group 输出里同一集合出现两遍、数量翻倍 → 同时开启了 Group 的"累积输出"开关；关掉其中一个，官方建议二选一。</li><li>想保留全部循环结果却被清空 → 清空信号设成了空或非空非 0；改为"0"即可跨轮累积。</li><li>只想取最后一轮却拿到全部 → 清空信号设成了"空"或"0"；改成一个非空非 0 的数字（如 1）。</li><li>手填的数字数据源读不出来 → int 项填整数、float 项填可解析为 double 的数字，解析失败按订阅无效处理。</li><li>想彻底清空历史但值还在 → 框架执行前 Clear 只重置公开快照、保留历史；需显式调用节点的 Clear 才连历史一起清空。</li></ol>
+</section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于 Tab 与继承项：</b>数据集合节点 <code>DataCollectionNodeData</code> 继承 InhertImageNodeDataBase，<strong>显式 GetUseTabNames() 只返回基本参数 / 结果参数两个 Tab</strong>。没有"结果显示"Tab，故本页结果显示一节标注为本节点未启用；ROI、屏蔽区、位置修正等图像预处理继承项未在本节点配置，表中保留行并标注「当前节点未启用，不显示」。本节点原样传递共享图像，不修改、不释放它。
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自有主参数（列表项在表后）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>清空信号</td><td>IInputExpressionKey（int/float/string 标量），默认空</td><td>控制历史集合的清空策略：空=新一轮 Group 与每次执行前清空；0=跨轮保留、持续累积；非空非 0=每次执行前清空、仅保留本轮结果。订阅 int/float/double/string 标量均可，字符串按 InvariantCulture 解析为数字，非数字串视为"仅本次"。</td><td>下拉从 GetFromKeys&lt;int/float/double/string&gt;() 订阅，或手填标量；变更即 Clear</td></tr><tr><td>数据项</td><td>DataCollectionParametersPresenter 列表，默认空</td><td>配置每个命名集合的名称、类型与数据源；列表为空则失败。在 Group 输出配置里按名称订阅对应集合。</td><td>"+"添加、删除移除；新增时自动分配未占用的 data 序号名</td></tr></tbody></table></div>
+  <div class="card table-wrap"><table><thead><tr><th>列表项字段</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>名称</td><td>string，默认自动"data / data1 / data2…"</td><td>集合名，同时在 Group 输出配置里作为订阅名；必须非空、非空白且彼此唯一（Ordinal）。</td><td>新增时自动分配未占用序号；可编辑为易读名称</td></tr><tr><td>类型</td><td>DataCollectionType：int / float / string，默认 int</td><td>决定用哪个数据源、集合以什么类型保存：int→int 集合；float→double 集合（接受 Single 与 Double）；string→字符串集合。</td><td>下拉单选；改类型会刷新数据源下拉并触发输入刷新</td></tr><tr><td>数据源（int）</td><td>IInputExpressionKey&lt;int&gt;，类型=int 时显示</td><td>订阅 int 标量或 int 集合；手填字面量按 int 解析。</td><td><span class="cond">类型 = int 时显示</span>，从 GetIntFromKeys() 订阅或手填</td></tr><tr><td>数据源（float）</td><td>IInputExpressionKey&lt;double&gt;，类型=float 时显示</td><td>订阅 float/double 标量或集合；Single 会提升为 double 保存，非有限值（nan/inf）整项失败。</td><td><span class="cond">类型 = float 时显示</span>，从 GetDoubleFromKeys() 订阅或手填</td></tr><tr><td>数据源（string）</td><td>IInputExpressionKey&lt;string&gt;，类型=string 时显示</td><td>订阅 string 标量或集合；字符串作为单个值保留，不按字符拆分；集合按原顺序展开。</td><td><span class="cond">类型 = string 时显示</span>，从 GetStringFromKeys() 订阅或手填</td></tr></tbody></table></div>
+  <div class="note"><b>读取与展开规则：</b>每项按类型选数据源，取不到值或为 null 即失败；手填字面量（IInputStringExpressionKey）且为非集合或字符串时，int/float 按类型解析。取到的值若是 IEnumerable 且不是 string，则按原顺序逐项展开；否则当作单个值。逐项校验：int 项须为 int、float 项须为有限 double 或有限 float（转 double）、string 项须为 string，任一不符整次失败。所有数据项全部读取成功后，才把本轮值追加进历史并生成快照。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承的图像输入，作为流程图像来源；本节点原样传递、不修改、不释放共享图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>继承的 ROI 类型设置。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>继承方式</td><td>ROI 的继承来源方式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI创建</td><td>是否创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择ROI</td><td>选择已有 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>形状</td><td>ROI 的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI参数</td><td>ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>是否创建屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择屏蔽区</td><td>选择已有屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区形状</td><td>屏蔽区的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区参数</td><td>屏蔽区的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>继承的位置修正开关；本节点只整理数据、不改图像，未启用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>本节点未启用该 Tab（GetUseTabNames 不含）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像显示</td><td>无专属几何显示</td><td>本节点只整理数据集合、不改图像，无专属图像几何显示样式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无个数/字符判断开关；是否成功见模块状态（OK/NG）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>字号</td><td>结果文本的字号大小。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>透明度</td><td>结果文本的透明度。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr><tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">当前节点未启用该 Tab</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody><tr><td>数据集合结果</td><td>ValuesResult：ObservableCollection&lt;DataCollectionResult&gt;，每项含 名称（Name）/ 类型（DataType）/ 数据集合（Values）。Values 依类型为 int 集合、double 集合或字符串集合。</td><td><span class="cond">只读</span>，本次执行快照</td></tr><tr><td>命名集合表达式</td><td>GetInputExpressions() 为每个配了名称的数据项发布一个 CollectionInputExpression：Name=数据项名称、Target/SourceDataType=集合实际类型、Value=集合快照。</td><td><span class="cond">只读</span>，供 Group 输出配置订阅</td></tr></tbody></table></div>
+  <div class="note"><b>发布与清空时机：</b>全部数据项读取成功后写入 ValuesResult，并调用 RefreshResults() 刷新结果图形/呈现。执行前（TryInvokeAsync 成功的基准流程）Clear 只重置公开快照、保留历史；失败或显式 Clear 则连历史一起清空。TryInvokeAsync 包裹整次调用：若结果非 OK 调 ResetResults(true) 清空历史；配置变更会 Clear。由于 ClearSignal 设"0"时历史跨轮累积，长期使用需显式 Clear 才能彻底清空。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps"><li>先搭好 Group 循环体，确认每轮产生数据的模块（如快速特征匹配）能正常输出匹配点 X 等值。</li><li>把数据集合节点放到 Group 内部、产生数据的模块之后；确认 Group 的"累积输出"开关未开启，避免重复累积。</li><li>点"+"逐个添加数据项，起易读名称（如"点X""判定码"），名称须非空唯一。</li><li>为每项选类型：坐标/距离用 float（按 double 保存）、计数/状态用 int、文本用 string。</li><li>按类型在对应数据源里订阅前序模块输出（标量或集合均可）；集合会按原顺序展开、逐轮追加。</li><li>设置清空信号：整组导出用"空"、跨轮持续累积用"0"、只取最后一轮用任意非空非 0 值。</li><li>在 Group 的输出配置里把各数据项名称配成输出数据，循环外用格式化模块绑定该名称拿到完整数组。</li><li>运行后按排查清单核对名称唯一性、类型匹配与清空策略；任一项读取失败则整次无结果、历史清空。</li></ol>
+</section>
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

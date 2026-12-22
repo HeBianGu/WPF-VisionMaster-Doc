@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多标签筛选 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 拆分合并 · Halcon 节点</div>
+    <h1>多标签筛选 <span>完整指南</span></h1>
+    <p class="lead">对实例分割掩膜图做二值化：把指定类别编号（像素灰度值）置为 255、其余置为 0，从多标签掩膜里筛出想要的类别区域。上篇从现场视角讲什么时候用、流程怎么接、参数怎么调、结果怎么读；下篇按源码里的 Tab 与分组逐项拆解参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：拆分合并（源码 Display GroupName=拆分合并，Order=30；官方帮助归"拆分组合"）</span>
+      <span>输入：8 位单通道灰度掩膜图（前序图像）+ 类别编号像素列表表达式订阅</span>
+      <span>输出：二值化输出图像（Mono8）+ 输出图像数据 / 宽 / 高 / 像素格式</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>用 256 项查找表把掩膜图按类别灰度二值化：在列表中的灰度→255（白），其余→0（黑），供后续按类别取区域</span></div>
+    <div class="meta"><b>输入底线</b><span>必须是 8 位单通道灰度掩膜图（byte / 1 通道）；类别编号订阅到有效像素列表，灰度限 0~255</span></div>
+    <div class="meta"><b>核心产出</b><span>二值化输出图像，以及输出图像数据（行优先 Mono8 字节）、宽、高、像素格式（17301505=Mono8）</span></div>
+    <div class="meta"><b>典型场景</b><span>配合实例分割：按目标类别灰度筛出某一类/某几类区域；也用于任意多值掩膜按灰度挑类别</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景，再决定要不要上这个模块</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>前序输出的是实例分割多类别掩膜图，每个类别占一个灰度值，只想留下其中一类或几类。</li>
+          <li>需要把"按灰度挑类别"转成标准黑白掩膜，供 Blob 分析、区域统计等下游按白色区域处理。</li>
+          <li>掩膜是 8 位单通道灰度图、类别值落在 0~255，且类别值就是像素灰度。</li>
+          <li>想筛掉某几类（如把背景类设为白、目标类设为黑），只要订阅相反的那组类别编号即可。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>输入是彩色图或多通道图——本节点只收 byte 单通道，多通道/非 byte 直接失败，不自动灰度化。</li>
+          <li>类别值超出 0~255——超出会报参数错误；本实现按像素灰度语义限定范围。</li>
+          <li>类别编号订阅不到有效列表（空/失败）——无法得到筛选集，返回 NG。</li>
+          <li>要按目标类别输出框、面积、个数等结构化结果——本节点只输出二值图像，不做区域分析。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 多标签筛选 → Blob分析 → 输出图像</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1160 250" role="img" aria-label="源码节点流程图：全局相机提供掩膜图，多标签筛选按类别二值化，Blob分析找出白区域，输出图像保存结果；虚线框标注节点内部查表与实例分割前序说明" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-ml-flow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#7c8da0"/>
+          </marker>
+          <marker id="arrow-ml-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1160" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="24" y="44" width="152" height="58" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="100" y="68" fill="#e6eef7" font-size="14" font-weight="600">全局相机</text>
+          <text x="100" y="88" fill="#8fa6bf" font-size="11">提供掩膜图</text>
+
+          <rect x="216" y="44" width="180" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="306" y="68" fill="#8ee6d8" font-size="14" font-weight="600">多标签筛选</text>
+          <text x="306" y="88" fill="#99f6e4" font-size="11">按类别灰度二值化</text>
+
+          <rect x="436" y="44" width="180" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="526" y="68" fill="#8ee6d8" font-size="14" font-weight="600">Blob分析</text>
+          <text x="526" y="88" fill="#99f6e4" font-size="11">找白色目标区域</text>
+
+          <rect x="656" y="44" width="180" height="58" rx="9" fill="#4c1d95" stroke="#a78bfa"/>
+          <text x="746" y="68" fill="#ede9fe" font-size="14" font-weight="600">数据集合</text>
+          <text x="746" y="88" fill="#ddd6fe" font-size="11">汇总区域结果</text>
+
+          <rect x="876" y="44" width="160" height="58" rx="9" fill="#4c1d95" stroke="#a78bfa"/>
+          <text x="956" y="68" fill="#ede9fe" font-size="14" font-weight="600">输出图像</text>
+          <text x="956" y="88" fill="#ddd6fe" font-size="11">保存二值图</text>
+
+          <line x1="176" y1="73" x2="216" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+          <line x1="396" y1="73" x2="436" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+          <line x1="616" y1="73" x2="656" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+          <line x1="836" y1="73" x2="876" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+
+          <rect x="24" y="150" width="152" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="100" y="172" fill="#e8c08f" font-size="11">典型前序：</text>
+          <text x="100" y="190" fill="#e8c08f" font-size="11">DL 实例分割掩膜</text>
+          <line x1="100" y1="102" x2="100" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ml-note)"/>
+
+          <rect x="216" y="150" width="180" height="70" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="306" y="170" fill="#8ee6d8" font-size="11">节点内（非独立节点）：</text>
+          <text x="306" y="188" fill="#b8c9d8" font-size="11">读类别编号 · 建 256 项 LUT</text>
+          <text x="306" y="206" fill="#b8c9d8" font-size="11">FullDomain · lut_trans 查表</text>
+          <line x1="306" y1="102" x2="306" y2="150" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="436" y="150" width="180" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="526" y="172" fill="#e8c08f" font-size="11">类别编号订阅</text>
+          <text x="526" y="190" fill="#e8c08f" font-size="11">目标类别灰度列表</text>
+          <line x1="526" y1="102" x2="526" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ml-note)"/>
+
+          <rect x="656" y="150" width="180" height="56" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="746" y="172" fill="#8ee6d8" font-size="11">二值输出图</text>
+          <text x="746" y="190" fill="#8ee6d8" font-size="11">选中=255 / 其余=0</text>
+          <line x1="746" y1="102" x2="746" y2="150" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="876" y="150" width="160" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="956" y="172" fill="#e8c08f" font-size="11">仅支持</text>
+          <text x="956" y="190" fill="#e8c08f" font-size="11">8 位单通道灰度图</text>
+          <line x1="956" y1="102" x2="956" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ml-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线框为源码中的节点（Display 名）：全局相机 → 多标签筛选 → Blob分析 → 数据集合 → 输出图像；虚线框是节点内部项、订阅关系或典型前序说明，不单独占一个流程节点。</div>
+    </div>
+    <div class="note"><b>关键点：</b>多标签筛选只按"像素灰度值"筛选类别，不认识类别名称。类别编号订阅的是一组灰度值；在列表中的灰度变成 255（白），其余变成 0（黑）。它配合实例分割使用时，实例分割掩膜里每个类别占一个灰度值，订阅哪组灰度就留下哪几类。输入必须是 8 位单通道灰度图，本节点不做灰度化，以免改变类别值。</div>
+    <div class="alt-flow"><b>为什么要订阅"目标类别"或"背景类"：</b>筛选结果取决于订阅哪组灰度。若订阅目标类别灰度（如 1/2/3），则目标区域变白、背景变黑，可直接在白区域上做 Blob 分析；若订阅背景灰度 0，则背景变白、目标变黑（官方示例即此情形）。两种都符合"在列表中→255、其余→0"的同一规则，按下游需要选一组即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从掩膜图到二值输出，六步走完</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>校验图像</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>读类别编号</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>建查找表</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>扩展域</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>查表二值化</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 6</b><span>写结果</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>校验图像：</b>输入图像须已初始化；通道数须为 1、图像类型须为 byte（8 位灰度掩膜），宽高须 &gt; 0；否则报"仅支持8位单通道灰度掩膜图"或"宽高无效"。</li>
+        <li><b>读类别编号：</b>依次尝试 Int32Collection / List&lt;int&gt; / int[] / 单个 int 订阅；每个编号须在 0~255，超出报参数错误；空列表表示没有像素被选中（输出全黑）。</li>
+        <li><b>建 256 项查找表：</b>构造长度 256 的整型表，被选中类别下标置 255、其余保持 0，作为 lut_trans 的查找表。</li>
+        <li><b>扩展完整域：</b>对输入图调用 FullDomain()，把掩膜域外像素也纳入查表（域外通常为灰度 0，映射为 0），避免有效域外的类别像素漏处理。</li>
+        <li><b>查表二值化：</b>用 HALCON lut_trans 逐像素查表，得到 byte 单通道输出图——选中类别=255、其余=0；像素格式对应 Mono8（17301505）。</li>
+        <li><b>写结果：</b>把输出图按行优先导出为 Mono8 字节数据（无行填充），写入宽/高/像素格式与输出图，刷新图形缓存；成功返回 OK，异常则清空结果并返回输入图副本 + NG。</li>
+      </ol>
+      <svg viewBox="0 0 940 320" role="img" aria-label="多标签筛选原理示意：左侧多类别灰度掩膜图，中间256项查找表把选中类别映射为255其余为0，右侧二值输出图" style="width:100%;height:auto;">
+        <defs>
+          <pattern id="ml-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0 L0 0 0 24" fill="none" stroke="#1b2b40" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="940" height="320" rx="12" fill="#0d1624"/>
+        <rect x="0" y="0" width="940" height="320" rx="12" fill="url(#ml-grid)"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <text x="160" y="28" fill="#8ee6d8" font-size="13">① 输入掩膜图（多类别灰度）</text>
+          <g stroke="#1f6f68" stroke-width="1">
+            <rect x="48" y="46" width="56" height="46" fill="#4b5563"/><rect x="106" y="46" width="56" height="46" fill="#0f766e"/><rect x="164" y="46" width="56" height="46" fill="#b45309"/><rect x="222" y="46" width="56" height="46" fill="#000000"/>
+            <rect x="48" y="94" width="56" height="46" fill="#0f766e"/><rect x="106" y="94" width="56" height="46" fill="#0f766e"/><rect x="164" y="94" width="56" height="46" fill="#b45309"/><rect x="222" y="94" width="56" height="46" fill="#000000"/>
+            <rect x="48" y="142" width="56" height="46" fill="#b45309"/><rect x="106" y="142" width="56" height="46" fill="#4b5563"/><rect x="164" y="142" width="56" height="46" fill="#0f766e"/><rect x="222" y="142" width="56" height="46" fill="#000000"/>
+          </g>
+          <g fill="#e6eef7" font-size="11">
+            <text x="76" y="74">0</text><text x="134" y="74">1</text><text x="192" y="74">2</text><text x="250" y="74">0</text>
+            <text x="76" y="122">1</text><text x="134" y="122">1</text><text x="192" y="122">2</text><text x="250" y="122">0</text>
+            <text x="76" y="170">2</text><text x="134" y="170">0</text><text x="192" y="170">1</text><text x="250" y="170">0</text>
+          </g>
+          <text x="160" y="212" fill="#e8c08f">灰度值即类别编号</text>
+
+          <text x="470" y="28" fill="#a78bfa" font-size="13">② 256 项查找表（LUT）</text>
+          <rect x="360" y="46" width="220" height="170" rx="8" fill="#15263c" stroke="#2f4d6e"/>
+          <g text-anchor="start" font-size="12">
+            <text x="376" y="76" fill="#c4b5fd">下标 = 类别灰度</text>
+            <text x="376" y="104" fill="#5fd1c2">LUT[1] = 255</text>
+            <text x="376" y="132" fill="#5fd1c2">LUT[2] = 255</text>
+            <text x="376" y="160" fill="#fbbf24">其余下标 = 0</text>
+            <text x="376" y="192" fill="#b8c9d8">订阅类别 {1,2} → 白</text>
+          </g>
+
+          <text x="782" y="28" fill="#fbbf24" font-size="13">③ 二值输出图</text>
+          <g stroke="#1f6f68" stroke-width="1">
+            <rect x="670" y="46" width="56" height="46" fill="#000000"/><rect x="728" y="46" width="56" height="46" fill="#ffffff"/><rect x="786" y="46" width="56" height="46" fill="#ffffff"/><rect x="844" y="46" width="56" height="46" fill="#000000"/>
+            <rect x="670" y="94" width="56" height="46" fill="#ffffff"/><rect x="728" y="94" width="56" height="46" fill="#ffffff"/><rect x="786" y="94" width="56" height="46" fill="#ffffff"/><rect x="844" y="94" width="56" height="46" fill="#000000"/>
+            <rect x="670" y="142" width="56" height="46" fill="#ffffff"/><rect x="728" y="142" width="56" height="46" fill="#000000"/><rect x="786" y="142" width="56" height="46" fill="#ffffff"/><rect x="844" y="142" width="56" height="46" fill="#000000"/>
+          </g>
+          <text x="782" y="212" fill="#e8c08f">选中类别=255（白），其余=0（黑）</text>
+
+          <rect x="34" y="246" width="872" height="58" rx="8" fill="#15263c" stroke="#2f4d6e"/>
+          <g text-anchor="start" font-size="12" fill="#b8c9d8">
+            <text x="50" y="270" fill="#5fd1c2">规则：灰度值在订阅列表中 → 255；不在 → 0（lut_trans 查表，先 FullDomain 扩展域）</text>
+            <text x="50" y="292" fill="#fbbf24">输入须 8 位单通道 byte 图；类别编号限 0~255；输出 Mono8，字节数据按行优先无填充</text>
+          </g>
+        </g>
+      </svg>
+      <div class="caption">图：左侧多类别灰度掩膜（数字为类别灰度），中间 256 项查找表把订阅类别（示例 {1,2}）映射为 255，右侧输出二值图（白=选中类别、黑=其余）。</div>
+    </div>
+    <div class="note warn"><b>口径差异（以源码为准）：</b>官方示例"类别编号订阅=0，背景（灰度0）变白、三个类别（1/2/3）变黑"看起来像反向筛选，实为订阅了背景灰度；源码规则始终统一——"灰度值在订阅列表中则置 255、否则置 0"，订阅目标类或背景类只是选了不同灰度组。官方"输入源"参数在源码中是框架的图像输入（本节点从流程继承图像），本节点自有参数只有"类别编号"。官方未提类别编号范围，源码限定 0~255（像素灰度语义）且支持 Int32Collection / List&lt;int&gt; / int[] / 单个 int 四种订阅类型。以上均以源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先把掩膜图接对，再定订阅哪组类别灰度</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead>
+        <tbody>
+          <tr><td>输入图像（输入源）</td><td>8 位单通道灰度掩膜图，来自前序图像</td><td>接实例分割输出的类别掩膜图，确认是 byte 单通道。</td><td>彩色/多通道/非 byte 图报"仅支持8位单通道灰度掩膜图"。</td></tr>
+          <tr><td>类别编号</td><td>订阅的类别灰度列表；在列表中→255，其余→0</td><td>订阅想保留的类别灰度；想反过来筛背景就订阅背景灰度。</td><td>订阅失败或空列表无法得到筛选集；空列表输出全黑。</td></tr>
+          <tr><td>类别编号类型</td><td>Int32Collection / List&lt;int&gt; / int[] / 单个 int</td><td>按前序输出类型接；单个类别可直接接一个 int。</td><td>类型不匹配会订阅失败，报"订阅失败或未返回有效像素列表"。</td></tr>
+          <tr><td>类别灰度范围</td><td>每个编号须在 0~255</td><td>确认实例分割掩膜里类别灰度值落在 0~255。</td><td>超出报"类别编号 X 超出像素灰度范围0～255"。</td></tr>
+          <tr><td>图像宽高</td><td>输入图宽高须 &gt; 0</td><td>确认前序图像正常输出、非空图。</td><td>宽高无效报"输入图像宽高无效"。</td></tr>
+          <tr><td>输出图像</td><td>二值化结果图（Mono8）+ 字节数据/宽/高/格式</td><td>下游 Blob 分析直接吃这张白=目标的二值图。</td><td>误以为输出保留类别灰度——实际只有 0 和 255 两种值。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>调参顺序：</b>先确认输入是 8 位单通道掩膜图（不是彩色图）；再看实例分割掩膜里各类别的灰度值是多少；把要保留的类别灰度填进"类别编号"（可订阅前序目标类别），核对输出图中对应区域是否变白；若下游要做 Blob 分析，确认白区正是目标区，否则改为订阅背景灰度把目标留黑；最后接 Blob 分析 / 数据集合 / 输出图像完成流程。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>输出图像与二值数据，各司其职</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">输出图像</h3>
+        <div class="sub">主产出</div>
+        <ul>
+          <li>输出图像：二值图，选中类别=255（白）、其余=0（黑），供下游按白区处理。</li>
+          <li>输出图像宽度 / 高度：与输入图一致。</li>
+          <li>输出图像像素格式：17301505 对应 Mono8（8 位单通道）。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">图像数据</h3>
+        <div class="sub">字节级读取</div>
+        <ul>
+          <li>输出图像数据：按行优先排列的 Mono8 字节数组，无行填充。</li>
+          <li>数据长度 = 宽 × 高；每字节即一个像素的 0 或 255。</li>
+          <li>失败时结果清空、数据为空，返回输入图副本。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">节拍与状态</h3>
+        <div class="sub">验收与诊断</div>
+        <ul>
+          <li>耗时(ms)：单次运行时间。</li>
+          <li>模块状态：异常返回 NG，正常返回 OK。</li>
+          <li>文本结果：本节点默认仅模块状态，无额外业务文本项。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>关注项</th><th>怎么读</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像</td><td>流程输出图（IHImageImage），二值化结果：选中类别白、其余黑，供 Blob 分析等下游订阅。</td></tr>
+          <tr><td>输出图像数据</td><td>byte[]，行优先、无行填充的 Mono8 数据，长度 = 宽 × 高，值为 0 或 255。</td></tr>
+          <tr><td>输出图像宽度 / 高度</td><td>输出图的像素尺寸，与输入图一致。</td></tr>
+          <tr><td>输出图像像素格式</td><td>int，17301505 = Mono8；无输出时为 0。</td></tr>
+          <tr><td>耗时 / 模块状态 / 文本结果</td><td>节拍 / OK-NG（异常返回 NG）/ 文本显示解析后的字符串（默认仅模块状态）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象定位，逐条排除</p></div>
+    <ol class="checklist">
+      <li><b>报"仅支持8位单通道灰度掩膜图"：</b>检查前序是否输出彩色/多通道/非 byte 图；本节点不自动灰度化，需前序给单通道掩膜图。</li>
+      <li><b>报"输入图像未初始化或无效"/"宽高无效"：</b>确认前序图像正常输出、非空图、宽高 &gt; 0。</li>
+      <li><b>报"未设置类别编号订阅"/"订阅失败"：</b>检查"类别编号"是否接到前序类别输出，类型是否为 Int32Collection/List&lt;int&gt;/int[]/int 之一。</li>
+      <li><b>报"类别编号 X 超出像素灰度范围0～255"：</b>类别灰度值超界；确认实例分割掩膜里类别值落在 0~255。</li>
+      <li><b>输出全黑：</b>类别编号为空列表（无像素被选中）、或订阅的灰度在图里不存在；核对订阅灰度与实际类别灰度是否一致。</li>
+      <li><b>黑白反了（目标变黑）：</b>订阅的是背景灰度 0；若要目标为白，改订阅目标类别灰度（如 1/2/3）。</li>
+      <li><b>部分目标没筛出来：</b>确认所有目标类别灰度都加进了列表；多个类别要一起订阅时用列表而非单个 int。</li>
+      <li><b>下游 Blob 找不到区域：</b>本节点只输出二值图，确认白区正是要分析的区域，再接 Blob 分析；必要时调整订阅类别。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>下表按属性面板的显示条件整理。多标签筛选 <code>GetUseTabNames()</code> 只启用 2 个 Tab（基本参数 / 结果参数）；运行参数、结果显示、流程控制、显示参数、其他参数五个 Tab <b>当前节点未启用，不显示</b>，为保持结构完整仍列出并注明。本节点直接继承 <code>HalconNodeDataBase</code>（→ <code>ExclusionNodeDataBase&lt;IHImageImage&gt;</code> → <code>ROINodeDataBase</code>），未重写 <code>GetROIGotoStatePresenters()</code> / <code>GetExclusionGotoStatePresenters()</code>，基类默认均返回空，因此 ROI 区域、屏蔽区、位置修正、输出掩膜<b>当前节点未启用，不显示</b>；图像由流程前序提供（<code>Invoke(HImage)</code>）。<code>GetDefaultTextResultNames()</code> 未重写，文本结果仅基类注入的模块状态，无额外业务项。节点自有参数只有"类别编号"一项。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td>（无自有运行参数）</td><td>—</td><td>本节点的"类别编号"归在基本参数 · 类别输入组，不在运行参数 Tab。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点 GetUseTabNames() 不含运行参数。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>口径说明：</b>官方"参数配置"列了"输入源"和"类别编号"，但未区分 Tab；源码里"类别编号"是基本参数（类别输入组），输入源是框架图像输入，运行参数 Tab 实际未启用。完整参数见下一节"基本参数"。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 按显示条件对照</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">类别输入</td><td>类别编号</td>
+            <td>订阅类别灰度列表（像素值）：在列表中的灰度→255、其余→0；支持 Int32Collection / List&lt;int&gt; / int[] / 单个 int；空列表输出全黑。</td>
+            <td>Tab：基本参数 · 组名=类别输入。来源 GetCategoryIdKeys；每个编号须在 0~255。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">图像输入</td><td>输入源（输入图像）</td>
+            <td>前序图像，须为 8 位单通道灰度掩膜图（byte / 1 通道）；本节点从流程继承该图像做查表。</td>
+            <td>接图像源或实例分割等前序节点；本节点为 HalconNodeDataBase 派生，图像由流程前序提供。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">ROI区域</td><td>检测区（图形 ROI）</td>
+            <td>框架通用项：图形 ROI 的形状/绘制与掩膜图像。</td>
+            <td><span class="cond">当前节点未启用，不显示</span>（未重写 GetROIGotoStatePresenters()，基类默认返回空）。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">屏蔽区</td><td>屏蔽区</td>
+            <td>框架通用项：独立于检测 ROI 的多边形屏蔽区。</td>
+            <td><span class="cond">当前节点未启用，不显示</span>（未重写 GetExclusionGotoStatePresenters()，基类默认返回空）。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>框架通用项：按前序位姿修正 ROI 矩形。</td>
+            <td><span class="cond">当前节点未启用，不显示</span>（UseROI()=false → UsePositionCorrection()=false）。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">输出掩膜</td><td>输出掩膜</td>
+            <td>框架通用项：输出 ROI 区域掩膜。</td>
+            <td><span class="cond">当前节点未启用，不显示</span>（UseROI()=false → UseUseOutputMask()=false）。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>输入图须为 8 位单通道 byte 掩膜图、宽高 &gt; 0；类别编号须订阅成功且每个值在 0~255。类别编号按像素灰度语义处理，空列表表示无像素被选中（输出全黑）。本节点不绘制 ROI、不做灰度化，输入是什么灰度就按什么灰度查表。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>图像显示项</td><td>框架通用项：在输出图像上叠加显示结果图形。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点 GetUseTabNames() 不含结果显示。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>框架通用项：按结果值判定 OK/NG。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点未重写 CheckResultJudgment，异常即 NG。</td></tr>
+          <tr><td class="grp" rowspan="1">文本显示</td><td>文本显示项</td><td>框架通用项：在图像上叠加结果文本。</td><td><span class="cond">当前节点未启用，不显示</span>；默认文本结果仅基类注入的模块状态。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点未重写 <code>CheckResultJudgment()</code>，Invoke 内成功即 OK，捕获 HalconException / ArgumentException / InvalidOperationException / NotSupportedException / FormatException / ArithmeticException / OverflowException 时清空结果、返回输入图副本并报 NG（"多标签筛选失败：…"）。<code>GetDefaultTextResultNames()</code> 未重写，文本结果仅含基类 <code>VisionNodeDataBase</code> 注入的模块状态（StringStatusResult），无额外业务项。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像数据</td><td>byte[]，按行优先排列的 Mono8 字节数据、无行填充，长度 = 宽 × 高，值为 0 或 255。</td></tr>
+          <tr><td>输出图像宽度</td><td>int，输出图像宽，与输入图一致。</td></tr>
+          <tr><td>输出图像高度</td><td>int，输出图像高，与输入图一致。</td></tr>
+          <tr><td>输出图像像素格式</td><td>int，17301505 = Mono8（8 位单通道）；无输出时为 0。</td></tr>
+          <tr><td>耗时(ms) / 模块状态 / 文本结果</td><td>单次运行时间 / OK-NG（异常返回 NG）/ 文本显示解析后的字符串（默认仅模块状态）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>官方 vs 实现：</b>官方结果列了耗时、模块状态、输出图像（数据/宽/高/像素格式），与源码属性一一对应；官方称输出图像数据为 binary 型，源码是 byte[]（行优先 Mono8、无行填充）；官方像素格式举例 17301505=Mono8、35127316=RGB24，本实现固定输出 Mono8（17301505），因为输入本就是单通道掩膜。以上均以源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；框架通用项，默认串行。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点 GetUseTabNames() 不含流程控制。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间（毫秒）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间（毫秒）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字（框架通用项）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div>
+    <div class="note"><b>说明：</b>"其他参数"Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与多标签筛选业务无关，保持默认即可。本节点 GetUseTabNames() 未包含该 Tab，当前不显示。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>接图像源 / 实例分割前序，确认输出的是 8 位单通道灰度掩膜图。</li>
+      <li>查看掩膜里各目标类别对应的灰度值（通常为 0/1/2/3…）。</li>
+      <li>把要保留的类别灰度填入"类别编号"（可订阅前序目标类别），多个类别用列表。</li>
+      <li>核对输出二值图：目标区域是否为白（255）、其余为黑（0）；若黑白反了改为订阅背景灰度。</li>
+      <li>接 Blob 分析在白区上找目标区域，核对区域数量与位置是否符合预期。</li>
+      <li>接数据集合汇总区域结果，必要时接输出图像保存二值图。</li>
+      <li>核对输出图像数据/宽/高/像素格式（Mono8=17301505）与耗时、模块状态。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-4F9BD8A4-B67E-4D3D-9B16-0BA29E2C177D.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>拆分组合 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

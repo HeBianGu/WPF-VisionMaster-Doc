@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>软件通用设置 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 平台功能 · 源码对照</div>
+    <h1>软件通用设置 <span>说明</span></h1>
+    <p class="lead">按系统设置模块源码整理全局设置的入口、分组机制、可配置项目与保存方式。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>页面标题</b><span>系统设置（SettingViewPresenter）</span></div>
+    <div class="meta"><b>入口命令</b><span>ShowSettingCommand · 显示名“设置”</span></div>
+    <div class="meta"><b>模块</b><span>H.Modules.Setting / IocSetting</span></div>
+    <div class="meta"><b>配置存储</b><span>ISettingDataService（序列化保存）</span></div>
+  </div>
+
+  <div class="note warn"><b>定位：</b>本平台的全局设置由 <span class="soft">系统设置</span> 对话框统一承载，所有标记为可见的设置项按分组名聚合展示。原商用帮助中的“权限导入导出、加密狗、方案密码、开机自启延时、静默执行”等条目不属于本平台实现，以源码实际注册项为准。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>入口与打开方式</h2><p>菜单栏 · 设置</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>入口</td><td>菜单栏“设置”，对应 ShowSettingCommand（Display Name = 设置，描述“显示系统设置页面”）。</td></tr>
+          <tr><td>对话框</td><td>SettingViewPresenter.Show 打开系统设置窗口，尺寸取 SettingViewOptions（宽/高/边距/最小尺寸）。</td></tr>
+          <tr><td>密码保护</td><td>SettingSecurityViewOption 启用密码后，进入设置页需输入管理员密码；默认关闭、默认密码 123456、校验 3 次、可记住密码。</td></tr>
+          <tr><td>保存</td><td>关闭对话框后由 IocSetting.Save 统一持久化；保存失败会弹出错误提示。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>分组机制</h2><p>GroupName 聚合</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>机制</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>数据来源</td><td>SettingViewPresenter 读取 IocSetting 中 IsVisibleInSetting 的设置项（ISettable）。</td></tr>
+          <tr><td>分组依据</td><td>按设置项的 GroupName 分组，每组形成 SettableGroup，左侧为分组、右侧为组内条目。</td></tr>
+          <tr><td>定位切换</td><td>支持 SwitchTo(Type) 直接定位到某一设置项，供其他命令跳转指定配置。</td></tr>
+          <tr><td>恢复默认</td><td>页面支持“恢复默认”（SettingViewOptions.UseSetDefault，默认启用）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>分组名：</b>源码预定义基本设置、应用设置、显示设置、安全设置、权限设置、系统设置、控件设置、消息设置、数据设置、其他设置等分组常量。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>应用与系统设置</h2><p>本平台注册项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>设置项</th><th>分组</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>应用配置（AppSetting）</td><td>应用设置</td><td>默认使用视觉模块（默认 Halcon）、默认视觉流程名称（默认“流程”）、显示隐藏结果菜单页面（默认 false）。</td></tr>
+          <tr><td>视觉配置（VisionSetting）</td><td>系统设置</td><td>模块帮助格式 HelpFormat，默认指向本地帮助索引模板，用于按 GUID 打开模块帮助。</td></tr>
+          <tr><td>自定义模块配置（CustomNodeDatasSetting）</td><td>系统设置</td><td>自定义模块集合，使用 NewtonsoftJson 序列化服务保存。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>显示与基本设置</h2><p>通用配置项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>设置项</th><th>分组</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>设置页面（SettingViewOptions）</td><td>显示设置</td><td>页面边距（默认 20）、标题宽度/导航最小宽度（默认 120）、宽高与最小尺寸、启用恢复默认（默认 true）。</td></tr>
+          <tr><td>主题模块设置</td><td>主题/显示相关</td><td>启动时默认采用工业深色主题（WorkshopDarkColorResource）、Segoe Fluent 图标字体、字号与布局为 Large。</td></tr>
+          <tr><td>视觉参数设置（VisionSettings）</td><td>基本设置</td><td>输出样式：绘制颜色（默认黄绿）、标签颜色（默认黑）、标签线条参数（默认 1.0）；该类已标记 Obsolete，实际以新视觉配置为准。</td></tr>
+          <tr><td>主面板 / 显示 / 状态 / 登录 / 热键</td><td>基本设置</td><td>通用框架设置项，含任务栏图标、主题设计显示、闲置动作、开机自启/自动登录/自动保存密码、热键等，按各设置类默认值显示。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>安全设置</h2><p>设置页访问控制</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>默认值</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>启用密码</td><td>false</td><td>启用后进入设置页面需要输入预设管理员密码。</td></tr>
+          <tr><td>记住密码</td><td>true</td><td>记住后下次打开设置页面自动进入。</td></tr>
+          <tr><td>设置管理员密码</td><td>123456</td><td>设置页面的访问密码，以密码框输入。</td></tr>
+          <tr><td>密码校验次数</td><td>3</td><td>错误次数超过该值后不允许继续输入。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>提示：</b>该密码仅保护“系统设置”页面访问，与登录身份、角色权限体系相互独立。商用帮助中的管理员/技术员/操作员密码与权限分配不在本模块实现。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>设置项来源与扩展</h2><p>注册链路</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>环节</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>应用启动注册</td><td>AppUIBase.Configure 调用 UseSettingDataOptions、UseThemeModuleOptions、UseShapeStyleOptions/UseShapeBoxSetting、UseWindowSetting、UseFlowableDiagramSetting、UseVisionSetting、UseAppSetting 等，将设置项加入 IocSetting。</td></tr>
+          <tr><td>界面呈现</td><td>SettingViewPresenter 过滤可见项并按 GroupName 分组；各设置项由表单控件呈现，可修改后统一保存。</td></tr>
+          <tr><td>持久化</td><td>设置项由 ISettingDataService 序列化保存；VisionSetting 走默认机制，CustomNodeDatas 走 NewtonsoftJson。</td></tr>
+          <tr><td>扩展方式</td><td>继承 Settable&lt;T&gt; 并用 Display(Name, GroupName) 标注，注册进 IocSetting 后即可出现在系统设置对应分组。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>与商用 VM 的差异</h2><p>避免误用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>本平台</th><th>商用 VM 帮助</th></tr></thead>
+        <tbody>
+          <tr><td>设置入口</td><td>菜单栏“设置”打开系统设置对话框</td><td>菜单栏“设置”中的权限/软件设置</td></tr>
+          <tr><td>权限</td><td>登录身份与角色权限独立；设置页另有访问密码</td><td>管理员/技术员/操作员权限与密码、权限导入导出</td></tr>
+          <tr><td>方案保护</td><td>项目以 JSON 序列化保存，无方案加密狗密码</td><td>启用加密、方案密码、加密狗</td></tr>
+          <tr><td>启动策略</td><td>框架通用项（开机自启/自动登录等），无静默执行</td><td>延时启动、默认启动运行界面、静默执行等</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

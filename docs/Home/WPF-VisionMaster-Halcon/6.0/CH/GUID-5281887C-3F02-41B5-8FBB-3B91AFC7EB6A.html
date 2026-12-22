@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>条件分支 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>条件分支 <span>完整指南</span></h1>
+    <p class="lead">逐条判断订阅的数值是否落在有效区间，按各条的 OK/NG 判断选择后面直接相连的模块去执行——把「检测结果」变成「走哪条路」。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>输入：int / float 数值 + 有效区间</span>
+      <span>输出：分支路线（可执行的模块 ID 列表）</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>按数值判断决定执行哪条分支</span></div>
+    <div class="meta"><b>输入底线</b><span>至少一条条件，且执行模块要直接相连</span></div>
+    <div class="meta"><b>核心产出</b><span>分支路线（模块 ID 列表）</span></div>
+    <div class="meta"><b>典型场景</b><span>合格/不合格分流、产品分类后分别处理</span></div>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先确认要「按结果选路」，而不只是「判个真假」</p></div>
+  <div class="two-col"><div class="card use-card"><h3>适合用它</h3><ul class="clean"><li>检测结果要分流处理：合格走一条路、不合格走另一条，分别发送或记录。</li><li>按数值区间分类：测量值落在不同区间就执行不同的后续模块（如分选等级）。</li><li>想让「OK 信号」和「NG 信号」各自触发不同动作，且这些动作模块就接在条件分支后面。</li><li>和逻辑工具全系配合：先由前序模块算出数值，再据此决定是否继续往下走。</li></ul></div><div class="card avoid-card"><h3>不适合 / 先别用</h3><ul class="clean"><li>只是想判断单个条件真假、不需要选路——用「条件检测」即可。</li><li>后续模块没有直接连在条件分支后面——执行模块 ID 只能选直接相连的节点，间接相连会报错。</li><li>订阅的不是数值（int/float）——条件只接受 int 或 float，字符串/布尔不合法。</li><li>想让配置错误也当成 NG 走分支——本节点遇配置/订阅/范围错误直接失败，不当作 NG 执行。</li></ul></div></div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项 / 分支</p></div>
+  <div class="card">
+<svg viewBox="0 0 980 320" role="img" aria-label="全局相机采集，检测模块产出数值，条件分支按OK/NG判断分流到发送数据或数据记录">
+  <defs>
+    <marker id="arrow-br" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/></marker>
+    <marker id="arrow-br-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/></marker>
+  </defs>
+  <rect x="0" y="0" width="980" height="320" fill="#0d1624" rx="10"/>
+  <!-- main chain top -->
+  <rect x="30" y="30" width="150" height="52" rx="8" fill="#1c3048" stroke="#0f766e" stroke-width="2"/>
+  <text x="105" y="61" fill="#e6f4f1" font-size="15" text-anchor="middle">全局相机</text>
+  <rect x="230" y="30" width="150" height="52" rx="8" fill="#1c3048" stroke="#0f766e" stroke-width="2"/>
+  <text x="305" y="61" fill="#e6f4f1" font-size="15" text-anchor="middle">圆查找</text>
+  <rect x="430" y="30" width="170" height="52" rx="8" fill="#4c1d95" stroke="#a78bfa" stroke-width="2"/>
+  <text x="515" y="61" fill="#fff" font-size="15" text-anchor="middle">条件分支</text>
+  <line x1="180" y1="56" x2="228" y2="56" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-br)"/>
+  <line x1="380" y1="56" x2="428" y2="56" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-br)"/>
+  <!-- branch split -->
+  <path d="M600,56 C650,56 650,130 690,130" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-br)"/>
+  <path d="M600,56 C650,56 650,230 690,230" fill="none" stroke="#ea580c" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-br-note)"/>
+  <text x="628" y="100" fill="#a7f3d0" font-size="12">OK 分支</text>
+  <text x="628" y="215" fill="#fed7aa" font-size="12">NG 分支</text>
+  <!-- branch targets -->
+  <rect x="692" y="104" width="150" height="52" rx="8" fill="#1c3048" stroke="#0f766e" stroke-width="2"/>
+  <text x="767" y="135" fill="#e6f4f1" font-size="14" text-anchor="middle">发送数据</text>
+  <rect x="692" y="204" width="150" height="52" rx="8" fill="#3b2412" stroke="#ea580c" stroke-width="2"/>
+  <text x="767" y="235" fill="#fed7aa" font-size="14" text-anchor="middle">数据记录</text>
+  <!-- note box -->
+  <rect x="230" y="130" width="180" height="70" rx="6" fill="#3b2412" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="320" y="152" fill="#fed7aa" font-size="11" text-anchor="middle">节点内：逐条判断数值</text>
+  <text x="320" y="170" fill="#fed7aa" font-size="11" text-anchor="middle">是否在有效区间</text>
+  <text x="320" y="188" fill="#fed7aa" font-size="11" text-anchor="middle">（非独立节点）</text>
+  <line x1="410" y1="165" x2="428" y2="82" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-br-note)"/>
+  <text x="30" y="285" fill="#94a3b8" font-size="12">执行模块只能是条件分支「后面直接相连」的节点；多条命中同一目标会合并，按首次命中顺序输出。</text>
+</svg>
+<div class="caption">实线 = 源码节点；虚线 = 节点内部项 / 分支。条件分支按 OK/NG 把流程导向不同下游模块。</div>
+</div>
+<div class="note alt-flow"><b>关于分支：</b>圆查找也可用「轮廓匹配 / 条件检测 / 逻辑」等任何能输出数值的节点替代。条件分支本身不改图像、不释放共享输入图像，只负责「选路」。无匹配时正常执行但不流向下游。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步把「多条数值条件」收成一条可执行分支路线</p></div>
+  <div class="flow"><ol class="steps"><li class="flow-step"><b>STEP 01</b><h4>查绑定</h4><p>确认已绑定流程图；未绑定直接返回错误。</p></li><li class="flow-step"><b>STEP 02</b><h4>校验配置</h4><p>逐条检查：非空、判断方式合法、执行模块已配置且直接相连、条件为 int/float；任一条非法就汇总报错退出。</p></li><li class="flow-step"><b>STEP 03</b><h4>求值</h4><p>调用 condition.Evaluate()：数值须为有限值、下限不大于上限；区间合法且值落在闭区间内为 OK，否则 NG。</p></li><li class="flow-step"><b>STEP 04</b><h4>选路</h4><p>当「条件结果」等于该条「判断」(OK/NG) 时，选中该条的执行模块；多条命中同一目标合并，按首次命中顺序记录 ID。</p></li><li class="flow-step"><b>STEP 05</b><h4>发布路线</h4><p>去重写成「分支路线」字符串（模块 ID 或序号，逗号分隔）；无匹配则路线为空、停止下游。配置/求值错误不发布路线。</p></li></ol></div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按「选类型 → 订阅值 → 设区间 → 定判断 → 选出口」配每条条件</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>条件类型</td><td>int 还是 float</td><td>整数测量值选 int，浮点选 float；新增条件按此类型创建</td><td>类型与订阅值不符，求值失败</td></tr><tr><td>条件（订阅）</td><td>订阅前序数值</td><td>订阅上游的 int/float 结果；离线调试可先填固定值</td><td>订阅断链或值非数值，报"条件订阅"错误</td></tr><tr><td>下限 / 上限</td><td>有效值闭区间</td><td>含边界；下限不能大于上限，否则整条条件无效</td><td>下限>上限或非有限值，报"有效范围"错误</td></tr><tr><td>判断</td><td>OK 走还是 NG 走</td><td>合格放行选 OK，不合格剔除选 NG</td><td>判断选反，分支全走反</td></tr><tr><td>执行模块 ID</td><td>命中后执行哪个模块</td><td>只能选条件分支后面直接相连的模块</td><td>选了间接相连/未连的模块，报"未直接连接"</td></tr></tbody></table></div><div class="note"><b>一条条件一个出口：</b>每条条件独立配「订阅值 + 区间 + 判断 + 执行模块」。常用做法：两条条件，一条判 OK 区间走「发送数据」，一条判 NG 区间走「数据记录」。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>重点看「分支路线」——它决定实际走哪条路</p></div>
+  <div class="result-grid"><div class="result-card"><h3>分支路线</h3><sub>string · 只读</sub><ul class="clean"><li>命中模块的 ID / 序号，逗号分隔</li><li>空字符串 = 无匹配分支</li></ul></div><div class="result-card"><h3>模块状态(INT)</h3><sub>int · 只读</sub><ul class="clean"><li>1 = OK（执行成功）</li><li>0 = NG / 失败</li></ul></div><div class="result-card"><h3>耗时(ms)</h3><sub>float · 只读</sub><ul class="clean"><li>本次运行耗时</li><li>无匹配也算正常执行</li></ul></div></div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义与读法</th></tr></thead><tbody><tr><td>分支路线</td><td>满足条件可执行的模块 ID 列表（按首次命中顺序去重、逗号分隔）；空表示无匹配。</td></tr><tr><td>模块状态(INT)</td><td>1 成功、0 失败或未测量；配置/订阅/范围错误时为失败。</td></tr><tr><td>耗时(ms)</td><td>本次运行耗时。</td></tr></tbody></table></div><div class="note"><b>无匹配不是失败：</b>没有任何条件命中时，模块正常执行（状态 OK），但「分支路线」为空、不流向下游。只有配置或求值出错才算失败，且失败时不发布路线、不保留旧路线。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist"><li>报「未绑定流程图」→ 确认节点处在有效流程图中。</li><li>报「至少需要一条条件」→ 添加至少一条条件配置。</li><li>报「第 N 条判断方式无效」→ 检查 Judgment 是否为 OK/NG。</li><li>报「第 N 条执行模块未配置或未直接连接」→ 在为「执行模块 ID」选值时，只能选条件分支后面直接相连的模块。</li><li>报「第 N 条条件必须为 int 或 float 类型」→ 条件类型与订阅值要一致，字符串/布尔不合法。</li><li>报「有效范围必须为有限值且下限不大于上限」→ 修正下限/上限，确保有限且下限 ≤ 上限。</li><li>分支没走 / 走了反路 → 核对「判断」(OK/NG) 是否选反，以及订阅值落在哪个区间。</li><li>多条命中同一目标 → 会合并路线，按首次命中顺序输出，属正常行为。</li></ol>
+</section>
+
+<div class="note"><b>关于继承项：</b>本节点显式重写 GetUseTabNames()，只返回「基本参数 / 结果参数」两个 Tab——没有结果显示、流程控制、显示参数、其他参数 Tab。它继承 InhertImageNodeDataBase → ExclusionNodeDataBase → ROINodeDataBase，未重写 GetROIGotoStatePresenters() / GetExclusionGotoStatePresenters()，故 ROI区域 / 屏蔽区 / 位置修正均不启用——下表保留这些行并注明「当前节点未启用，不显示」。节点自有业务参数（条件配置）放在运行参数节，继承项放基本参数节。</div>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 条件配置列表（每条含类型 / 订阅 / 区间 / 判断 / 出口）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="7">条件配置</td><td>条件类型</td><td>枚举 <span class="pill">int</span><span class="pill">float</span>，默认 <span class="pill">int</span>；决定新增条件的数值类型。</td><td>选择后新增条件按此类型创建</td></tr><tr><td>条件（订阅）</td><td>订阅与类型一致的数值（int 填 Int32 整数，float 填 double 浮点数）。</td><td>用表达式订阅上游，或填固定值调试</td></tr><tr><td>下限</td><td>有效值区间下限，含边界；int 默认 0，float 默认 0.0。</td><td>必须 ≤ 上限且为有限值</td></tr><tr><td>上限</td><td>有效值区间上限，含边界；int 默认 1000，float 默认 1000.0。</td><td>必须 ≥ 下限且为有限值</td></tr><tr><td>注释</td><td>该条条件的备注文字，便于现场识别。</td><td>按需填写</td></tr><tr><td>判断</td><td>枚举 <span class="pill">OK</span><span class="pill">NG</span>，默认 <span class="pill">OK</span>；数值在有效范围内为 OK，否则 NG。</td><td>合格放行选 OK，不合格剔除选 NG</td></tr><tr><td>执行模块 ID</td><td>命中后执行的模块，只能选本节点后面「直接相连」的模块。</td><td>下拉选择；间接相连或未连接会报错</td></tr></tbody></table></div><div class="note"><b>条件配置是一个列表：</b>每条条件独立包含「条件（订阅值）+ 下限 + 上限 + 注释 + 判断 + 执行模块 ID」。通过「条件类型」新增对应类型的条件项；int 用闭区间整数比较，float 用 double 闭区间比较（都要求有限值、下限 ≤ 上限）。多条命中同一目标会合并路线，按首次命中顺序输出。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>图像输入</td><td>选择前序结果图像作为流程图像源。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>选择形状 ROI 或图像掩膜 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>继承方式</td><td>从参数创建 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择ROI</td><td>选择前序 ROI 结果作为检测域。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>形状</td><td>设置 ROI 绘制形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息 / 点 / 坐标输入基准与运行位姿，修正 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr></tbody></table></div><div class="note"><b>为什么不显示继承项：</b>本节点 InvokeInhert 只处理条件求值与分支选择，不读图像、不画 ROI，也不修改或释放共享输入图像。基类 GetROIGotoStatePresenters() / GetExclusionGotoStatePresenters() 默认首行即 yield break，返回空，故 UseROI() / UseExclusion() 均为 false。这些行按源码保留，但属性面板不显示。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 本节点未启用（框架项保持默认）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="2">图像显示</td><td>ROI区域显示样式</td><td>检测区域 ROI 的显示样式（几何由 ROI 区域参数决定）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区域显示样式</td><td>屏蔽区的显示样式（几何由屏蔽区参数决定）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无独立结果判断开关；成败由配置校验与求值决定。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。</td><td><span class="cond">本节点未启用结果显示 Tab，界面不显示</span></td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">界面不显示</span></td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td><span class="cond">界面不显示</span></td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td><span class="cond">界面不显示</span></td></tr><tr><td>字号</td><td>结果文本的字号大小。</td><td><span class="cond">界面不显示</span></td></tr><tr><td>透明度</td><td>结果文本的透明度。</td><td><span class="cond">界面不显示</span></td></tr><tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td><span class="cond">界面不显示</span></td></tr><tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">界面不显示</span></td></tr></tbody></table></div><div class="note"><b>本节点没有结果显示 Tab：</b>GetUseTabNames() 只返回基本参数与结果参数，文本显示等框架项不在属性面板出现，保持默认即可。分支结果请看「结果参数」里的「分支路线」。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 均为只读</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody><tr><td>分支路线</td><td>满足条件可执行的模块 ID / 序号列表，按首次命中顺序去重、逗号分隔；空表示无匹配。</td><td><span class="cond">只读</span></td></tr><tr><td>耗时(ms)</td><td>模块本次运行耗时。</td><td><span class="cond">只读</span></td></tr><tr><td>模块状态(INT)</td><td>1 成功、0 失败或未测量；配置/求值错误时为失败。</td><td><span class="cond">只读</span></td></tr><tr><td>模块状态</td><td>模块状态的布尔 / 文本显示。</td><td><span class="cond">只读</span></td></tr></tbody></table></div><div class="note"><b>结果订阅：</b>「分支路线」标注 BrowsableInInputExpression，下游可直接订阅查看本次走了哪条路。无匹配时路线为空、不流向下游，但模块状态仍为成功；只有配置或求值出错才算失败，且失败不发布、不保留旧路线。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps"><li>把条件分支放到流程里，先在它后面「直接相连」放好要走的模块（如发送数据、数据记录）。</li><li>选「条件类型」int 或 float，新增一条条件。</li><li>为条件「订阅」前序的数值输出（或先填固定值调试）。</li><li>设置有效区间「下限 / 上限」（含边界，下限 ≤ 上限）。</li><li>设「判断」为 OK 或 NG（合格放行选 OK，不合格剔除选 NG）。</li><li>在「执行模块 ID」选命中后要执行的直接相连模块。</li><li>运行后用「分支路线」结果核对走了哪条路；无匹配时路线为空、不下发。</li></ol>
+</section>
+
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

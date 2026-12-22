@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>相机管理 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 方案搭建-硬件设备配置 · 源码对照</div>
+    <h1>相机管理 <span>说明</span></h1>
+    <p class="lead">按源码整理相机管理的全局相机增删、设备选择、连接与采集控制、软触发、参数设置、状态显示与相机响应联动。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>依据</b><span>CameraManagerPresenter / GlobalCameraSetting / CameraDeviceInfoPresenter</span></div>
+    <div class="meta"><b>管理对象</b><span>全局相机集合 GlobalCameraSettings</span></div>
+    <div class="meta"><b>相机来源</b><span>ICameraDiscoveryService 统一枚举（GigE / MVS 等已注册服务）</span></div>
+    <div class="meta"><b>结果</b><span>流程图像输入源 / 曝光增益下发 / 相机状态联动</span></div>
+  </div>
+
+  <div class="note warn">
+    <b>说明：</b>旧帮助“相机管理”对应源码功能页 <span class="soft">CameraManagerPresenter</span>（显示名“相机设置”），管理一组全局相机。相机设备由 <span class="soft">ICameraDiscoveryService</span> 发现服务统一枚举（按依赖注入注册的服务决定），源码未写死具体品牌；各类相机同属全局相机，可作为所有流程的图像输入源。旧帮助提示“硬触发时仅首个绑定全局相机的流程能被触发”，源码在 <span class="soft">StartAcquisitionAsync</span> 中确有对应处理（多流程共用时告警并只取第一个）。另：相机状态变化会联动响应配置的“相机响应配置”，旧帮助未列。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>整体结构</h2><p>功能页 + 全局相机 + 设备详情 + 发现服务</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>对应类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>功能页</td><td>CameraManagerPresenter</td><td>相机设置页，显示名“相机设置”，持有全局相机集合与增删命令；实现 ICameraManagerPresenter。</td></tr>
+          <tr><td>全局相机集合</td><td>GlobalCameraSettings</td><td>ObservableCollection&lt;IGlobalCameraSetting&gt;，随项目持久化保存。</td></tr>
+          <tr><td>全局相机</td><td>GlobalCameraSetting</td><td>实现 IGlobalCameraSetting，负责选择相机、连接/采集控制、相机参数与实时取流，并把图像帧向外转发。</td></tr>
+          <tr><td>设备详情</td><td>CameraDeviceInfoPresenter</td><td>实现 ICameraDeviceInfoPresenter，封装具体工业相机的打开/关闭/采集/软触发、参数读写与状态事件。</td></tr>
+          <tr><td>发现服务</td><td>ICameraDiscoveryService</td><td>由 Ioc 容器枚举所有注册实现，EnumerateDevicesAsync 列出设备，CameraFactory 负责 Create / CanCreate。</td></tr>
+          <tr><td>管理服务</td><td>CameraManagerService</td><td>实现 ICameraManagerService，GetCameraSettings 取当前项目相机集合，ShowManagerPresenter 弹出管理界面。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>全局相机增删管理</h2><p>CameraManagerPresenter · AddCommand / DeleteCommand</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>操作</th><th>命令</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>新增</td><td>AddCommand</td><td>新建 GlobalCameraSetting，名称用“全局相机”.GetIndexSafeName 自动取“全局相机1/2…”不重名；弹窗“设置相机名称”确认后加入集合，首台自动选中。</td></tr>
+          <tr><td>删除</td><td>DeleteCommand</td><td>ShowDeleteDialog 二次确认后从集合移除并 Dispose；若删的是选中项，选中回退到第一条。</td></tr>
+          <tr><td>选中</td><td>SelectedGlobalCameraSetting</td><td>列表当前项；右侧区域全部围绕它操作。</td></tr>
+          <tr><td>释放</td><td>Dispose()</td><td>逐个 Dispose 集合内全局相机，断开相机事件并关闭设备。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>名称字段：</b>相机名称 Name 定义在 GlobalCameraSettingBase，带 [Required]，显示名“相机名称”、分组“相机属性”。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>选择相机与设备信息</h2><p>SelectedDeviceInfoKey · CameraDeviceInfoPresenter</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>显示名 / 来源</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>选择相机</td><td>DisplayName（相机连接组）</td><td>下拉选择设备，DisplayMemberPath=DisplayName，使用可刷新下拉；选中即按 ID 枚举设备并创建 CameraDeviceInfoPresenter。</td></tr>
+          <tr><td>唯一标识</td><td>Id</td><td>设备唯一 ID，用于按 ID 匹配设备与流程相机节点。</td></tr>
+          <tr><td>设备名称</td><td>DisplayName</td><td>设备显示名称。</td></tr>
+          <tr><td>制造商 / 型号</td><td>Vendor / ModelType</td><td>厂商与型号。</td></tr>
+          <tr><td>序列号</td><td>SerialNumber</td><td>设备序列号。</td></tr>
+          <tr><td>传输层 / 接口名称</td><td>TransportLayer / InterfaceName</td><td>相机传输层类型与接口名称。</td></tr>
+          <tr><td>IP 地址</td><td>IpAddress</td><td>可解析时按 IPAddress 规范化输出，否则原样返回。</td></tr>
+          <tr><td>MAC 地址</td><td>MacAddress</td><td>设备 MAC 地址。</td></tr>
+          <tr><td>用户定义名称</td><td>UserDefinedName</td><td>相机内写入的用户自定义名称。</td></tr>
+          <tr><td>更多属性</td><td>Properties</td><td>只读字典，用 DictionaryPropertyViewItem 展示。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>源码提示：</b>选择相机的 setter 会立即枚举相机并创建设备 Presenter；源码留有 ToDo 注释提醒——反序列化时若相机服务尚未注册、设备不在线或枚举抛异常，此处可能失败，即还原 JSON 依赖运行时硬件环境。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>相机连接控制</h2><p>打开 / 关闭 / 实时取流</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>命令</th><th>分组</th><th>可用条件</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>打开设备</td><td>相机连接</td><td>已选相机且 CanOpen</td><td>CanOpen：未打开 + CameraFactory 非空 + CanCreate；打开时先 Create 相机实例并订阅事件，再 OpenAsync、读参数，随后自动开始采集。</td></tr>
+          <tr><td>关闭设备</td><td>相机连接</td><td>已选相机且 CanClose</td><td>CanClose：相机已打开；CloseAsync 成功后 Dispose（退订事件、关相机、清预览）。</td></tr>
+          <tr><td>实时取流</td><td>相机连接</td><td>CanGrab</td><td>需要时先打开并开启采集，UsePreview=true 弹出拉伸预览窗；关闭后恢复 false，若原本未采集会再停止。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>状态量：</b>IsOpen / IsAcquiring / CameraState 反映相机状态；预览时帧只在 UI 线程更新 ImageSource 并停止向外转发，非预览时帧经 FrameReceived 事件继续传给流程。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>采集控制与曝光增益下发</h2><p>开始 / 停止 / 单帧采集</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>命令</th><th>可用条件</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>开始采集</td><td>CanGrab：已打开且未采集中</td><td>先按选中设备 ID 找关联的流程相机节点，下发曝光/增益并刷新参数，再 StartAcquisitionAsync 连续采集。</td></tr>
+          <tr><td>停止采集</td><td>CanStop：已打开且采集中</td><td>调用 StopAcquisitionAsync 停止取流。</td></tr>
+          <tr><td>单帧采集</td><td>CanGrab</td><td>调用 GrabAsync 采集一帧。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>一机多流程：</b>StartAcquisitionAsync 中若发现多个流程相机配置了同一个全局相机，源码用 SnackWarn 提示“存在多个流程相机配置了同一个全局相机，只触发第一个”，并只取第一个节点下发参数——这与旧帮助“硬触发时仅首个绑定全局相机的流程能被触发”一致。若该节点实现 ICameraIOInputNodeData 且 ExposureTime / Gain 有值，会先写入相机再开始采集。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>软触发</h2><p>TriggerSoftwareAsync · 相机侧外部触发</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>条件 / 参数</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>前置条件</td><td>相机已创建且已打开</td><td>未创建返回“相机未创建，请先打开相机”；未打开返回“相机未打开”。</td></tr>
+          <tr><td>主路径</td><td>_camera.TriggerSoftwareAsync()</td><td>直接调用相机软触发，失败返回失败信息，异常写入日志并返回“软触发采集图像异常”。</td></tr>
+          <tr><td>全局相机转发</td><td>GlobalCameraSetting.TriggerSoftwareAsync</td><td>转发到当前 CameraDeviceInfoPresenter 的同名方法。</td></tr>
+          <tr><td>等帧方法（备用）</td><td>CameraFrameTriggerSoftwareAsync</td><td>订阅 FrameReceived + TaskCompletionSource 等待一帧，5 秒超时；当前主路径中该调用被注释，实际走直接软触发。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>相机参数设置</h2><p>CameraDeviceInfoPresenter · 参数设置组</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>命令</th><th>分组</th><th>行为</th></tr></thead>
+        <tbody>
+          <tr><td>刷新参数数据</td><td>参数设置</td><td>ShowWait 中调用 UpdateCameraParameterInfos 重新读取相机参数。</td></tr>
+          <tr><td>设置设备参数</td><td>参数设置</td><td>弹窗编辑 SetParameterBindable，按字符串参数写入相机；失败弹窗提示，成功刷新参数表。</td></tr>
+          <tr><td>添加设备参数</td><td>参数设置</td><td>弹窗编辑 GetParameterBindable，读取指定参数加入自定义列表，再刷新参数表。</td></tr>
+          <tr><td>相机参数</td><td>相机属性</td><td>以编辑窗展示 CameraDeviceInfoPresenter（UseCommand=false），集中查看/设置参数。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>参数表来源：</b>UpdateCameraParameterInfos 把 GetParameterInfosAsync 的结果与自定义参数拼接，用 CameraParametersWapper 构造 ParameterInfosPresenter 展示；以上四个命令均要求相机已打开且未在采集中。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>状态显示与相机响应联动</h2><p>CameraState · RaiseCameraResponse</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>状态 / 事件</th><th>显示或动作</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>Closed / 已断开</td><td>灰色状态图标</td><td>相机未打开。</td></tr>
+          <tr><td>Opening / Opened</td><td>打开中 / 绿色“已打开”图标</td><td>设备列表中以不同图标与透明度区分。</td></tr>
+          <tr><td>Closing / Acquiring / Error</td><td>正在断开 / 采集中 / 错误图标</td><td>随 StateChanged 事件刷新状态图标与提示。</td></tr>
+          <tr><td>Camera_StateChanged</td><td>Snack 提示 + 响应联动</td><td>状态变化弹提示并调用 RaiseCameraResponse。</td></tr>
+          <tr><td>RaiseCameraResponse</td><td>OnCameraStateChanged(cameraId, connected)</td><td>Opened/Acquiring 视为已连接(true)，Closed/Error 视为断开(false)；Id 需为整数，联动响应配置的“相机响应配置”。</td></tr>
+          <tr><td>Camera_ErrorOccurred</td><td>Snack 错误</td><td>相机错误事件只弹错误提示。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">09</span><h2>界面结构</h2><p>CameraManagerPresenter.xaml</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>区域</th><th>内容</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>设备列表（左）</td><td>ListBox + 新增按钮</td><td>ItemsSource=GlobalCameraSettings，SelectedItem=SelectedGlobalCameraSetting；每行含删除按钮与相机状态图标。</td></tr>
+          <tr><td>设备控制（页签）</td><td>选中相机的连接/采集命令</td><td>围绕选中全局相机的打开、关闭、采集控制命令。</td></tr>
+          <tr><td>常用参数（页签）</td><td>Header={Binding Name}</td><td>按相机名称动态显示，展示常用参数。</td></tr>
+          <tr><td>触发设置（页签）</td><td>UseGroupNames="触发设置"</td><td>聚合“触发设置”分组下的命令与参数。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">10</span><h2>推荐配置顺序</h2><p>按依赖自上而下</p></div>
+    <ol class="steps">
+      <li>确认相机驱动与服务已安装，对应 ICameraDiscoveryService 已注册，能被“选择相机”下拉枚举到。</li>
+      <li>在相机管理点“新增”，命名全局相机并确认。</li>
+      <li>在“选择相机”下拉绑定具体设备，确认设备信息（序列号/IP/接口）正确。</li>
+      <li>点“打开设备”，确认相机打开并自动读取参数、开始采集。</li>
+      <li>需要调整图像来源时，在设置/常用参数里配置曝光与增益，或到流程相机节点配置（开始采集时会下发到相机）。</li>
+      <li>按采集方式选择：连续采集用“开始/停止采集”，单次取图用“单帧采集”，外部信号用“软触发”。</li>
+      <li>在流程中用图像源节点引用该全局相机；硬触发时建议一个流程对应一个相机，避免多流程共用只触发第一个。</li>
+      <li>如需相机连接/断开时通知上位机，到响应配置里配置“相机响应配置”。</li>
+    </ol>
+    <div class="note"><b>返回：</b><a href="GUID-A30B1316-C759-46DF-AF3F-BC495EF011A6.html" style="color:var(--teal);font-weight:700">方案搭建-硬件设备配置 · 分类总览</a></div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

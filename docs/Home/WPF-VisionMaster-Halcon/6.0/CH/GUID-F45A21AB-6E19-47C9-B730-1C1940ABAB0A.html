@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>字符比较 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>字符比较 <span>完整指南</span></h1>
+    <p class="lead">拿一个输入文本，去文本列表里按序号逐个做完全匹配，命中第一个就停下，输出它自带的整数索引与目标字符。它是把"识别到了什么字"翻译成"第几路 / 哪个分支"的常用桥梁。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>输入：字符串基准 + 索引文本列表</span>
+      <span>输出：索引(int?) + 分支条件字符 + 是否匹配</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>首个完全匹配项 → 自定义索引</span></div>
+    <div class="meta"><b>匹配规则</b><span>Ordinal 精确、区分大小写、不去空格</span></div>
+    <div class="meta"><b>核心产出</b><span>索引 + 分支条件字符 + 是否匹配（只读可订阅）</span></div>
+    <div class="meta"><b>典型场景</b><span>字符识别结果转分支索引 / 指令码查表</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>把"匹配到哪个字"换成"第几路索引"</p></div>
+  <div class="two-col">
+  <div class="card use-card">
+    <h3>适合用它</h3>
+    <ul class="clean">
+      <li>前序给出一个字符串（字符识别的文字、通信收到的指令码），要按内容查表得到对应索引，再交给分支模块选路。</li>
+      <li>需要完全匹配、区分大小写——如 "OK" 与 "ok" 视为不同，空格也参与比较。</li>
+      <li>想在列表里为每一项自定义索引（不必是 0、1、2 的顺序），输出你指定的 Int32 值。</li>
+      <li>文本含大小写字母、空格、符号甚至中文——通过订阅前序字符串即可，订阅文本不做字符过滤。</li>
+    </ul>
+  </div>
+  <div class="card avoid-card">
+    <h3>不适合用它</h3>
+    <ul class="clean">
+      <li>想做包含 / 模糊 / 正则匹配——本节点只做 Ordinal 完全相等，不做部分匹配。</li>
+      <li>想忽略大小写或去掉前后空格再比——本节点严格按序比较，不裁剪空格。</li>
+      <li>手填多级点号文本如 1.1.1——手动文本仅支持小写字母、数字和至多一个点（如需这类内容请订阅前序字符串）。</li>
+      <li>输入是整数、布尔或数组——本节点只接受 string；非字符串订阅会失败。</li>
+    </ul>
+  </div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+  <div class="card flow-card">
+<div class="caption">图 1 · 典型链路：识别出的文本在列表中完全匹配，首个命中项的索引送分支模块选路</div>
+<svg viewBox="0 0 1000 340" role="img" aria-label="全局相机采集，字符识别输出文本，字符比较节点拿输入文本与文本列表逐项按序号做 Ordinal 精确匹配，首个命中输出索引与分支条件字符，索引送分支模块选路；橙色虚线框表示节点内部的输入文本与索引文本列表">
+  <defs>
+    <marker id="arrow-sc-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-sc-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect x="20" y="34" width="140" height="50" rx="12" fill="#0f766e"/>
+  <text x="90" y="65" text-anchor="middle" fill="#fff" font-size="14">全局相机</text>
+  <rect x="20" y="145" width="140" height="50" rx="12" fill="#0f766e"/>
+  <text x="90" y="176" text-anchor="middle" fill="#fff" font-size="14">字符识别</text>
+  <line x1="160" y1="59" x2="380" y2="140" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-sc-main)"/>
+  <line x1="160" y1="170" x2="380" y2="180" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-sc-main)"/>
+  <rect x="382" y="128" width="176" height="84" rx="12" fill="#7c3aed"/>
+  <text x="470" y="160" text-anchor="middle" fill="#fff" font-size="16">字符比较</text>
+  <text x="470" y="184" text-anchor="middle" fill="#efe7ff" font-size="11">首个完全匹配项</text>
+  <line x1="558" y1="170" x2="626" y2="96" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-sc-main)"/>
+  <line x1="558" y1="170" x2="626" y2="244" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-sc-main)"/>
+  <rect x="628" y="62" width="168" height="68" rx="12" fill="#0f766e"/>
+  <text x="712" y="90" text-anchor="middle" fill="#fff" font-size="14">索引 / 条件字符</text>
+  <text x="712" y="112" text-anchor="middle" fill="#c7f0e8" font-size="12">下游订阅</text>
+  <rect x="628" y="210" width="168" height="68" rx="12" fill="#0f766e"/>
+  <text x="712" y="238" text-anchor="middle" fill="#fff" font-size="14">分支模块</text>
+  <text x="712" y="260" text-anchor="middle" fill="#c7f0e8" font-size="12">按索引选路</text>
+  <rect x="330" y="14" width="280" height="48" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="470" y="34" text-anchor="middle" fill="#9a3412" font-size="12">节点内：输入文本 + 索引文本列表</text>
+  <text x="470" y="52" text-anchor="middle" fill="#9a3412" font-size="11">逐项 Ordinal 比较，首个命中即停</text>
+  <line x1="470" y1="62" x2="470" y2="126" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-sc-note)"/>
+  <text x="500" y="318" text-anchor="middle" fill="#5b6b7c" font-size="11">实线 = 源码节点；橙色虚线框 = 节点内部项；索引是自定义 Int32，不等于列表位置</text>
+</svg>
+</div>
+<div class="note"><b>查表思路：</b>字符比较负责"文字 → 索引"的翻译，真正的选择执行交给下游「分支模块」——把本节点输出的「索引」订阅给分支的条件输入即可。索引是你给每一项自定义的值，可重复、可不连续，不必等于它在列表中的位置。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步把一段文本折成一个索引</p></div>
+  <div class="card flow-card">
+<div class="caption">图 2 · 一次调用的收敛路径</div>
+<svg viewBox="0 0 1000 260" role="img" aria-label="字符比较五步收敛：读取输入文本为有效string，校验索引文本列表非空，逐项读取文本并做Ordinal完全匹配，首个命中即写入索引与分支条件字符并停止读取后续订阅，全部不匹配则为NG且不发布结果">
+  <rect x="20" y="20" width="960" height="220" rx="16" fill="#0d1624"/>
+  <g fill="#8ee6d8" font-size="13">
+    <text x="40" y="52">STEP 01</text><text x="40" y="102">STEP 02</text>
+    <text x="40" y="152">STEP 03</text><text x="40" y="202">STEP 04 → 05</text>
+  </g>
+  <g fill="#d7e3ef" font-size="13">
+    <text x="140" y="52">读取输入文本：须为有效 string，手填文本受格式约束</text>
+    <text x="140" y="102">校验索引文本列表已配置且各项文本有效</text>
+    <text x="140" y="152">按列表顺序逐项 Ordinal 完全相等比较，首项命中即停</text>
+    <text x="140" y="202">写索引 + 分支条件字符并发布；全不匹配则为 NG、不发布</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>一句话收敛：</b>先读输入文本、再确认列表非空，然后按列表顺序把每一项文本与输入做区分大小写的完全相等比较——第一个相等的就输出它的自定义索引和目标字符，并立即停止（后面项的订阅不会被读取）。一项都不中则为 NG，不发布索引与字符。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按「先加列表、再填索引文本、最后接输入」的顺序</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>输入文本</td><td>基准字符串（订阅前序 string / 手填）</td><td>订阅字符识别、接收数据等模块的字符串结果；手填仅限小写字母、数字和至多一个点</td><td>订阅不到 string、手填含大写/符号/多个点会失败</td></tr><tr><td>文本列表</td><td>逐项：索引(int) + 文本(string)</td><td>用"+"添加行，"↑/↓"调顺序，"删除"移除；索引填你要输出的整数，文本填要匹配的字</td><td>列表为空会报"未配置索引文本列表"；某项文本无效会失败</td></tr></tbody></table></div>
+<div class="note warn"><b>手填文本格式：</b>手动文本只允许 <strong>小写字母 a–z、数字 0–9、至多一个点 .</strong>（如 ok、ng、a1、1.0）。这是实现层对"不支持 1.1.1 这类多级点号"的保守约束；带大写、空格、符号或多个点的文本请通过<strong>订阅前序字符串</strong>输入——订阅文本不做字符过滤、原样参与匹配。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>命中才有索引，NG 不发布结果</p></div>
+  <div class="result-grid">
+  <div class="result-card"><h3>索引</h3><sub>int? · 只读可订阅</sub><ul><li>首个匹配项的自定义索引</li><li>null = 无匹配；匹配后为 int</li></ul></div>
+  <div class="result-card"><h3>分支条件字符</h3><sub>string · 只读可订阅</sub><ul><li>首个完全匹配的目标字符串</li><li>便于回看实际命中的文本</li></ul></div>
+  <div class="result-card"><h3>是否匹配</h3><sub>bool · 只读派生</sub><ul><li>等价于"索引是否有值"</li><li>命中输出下才有意义</li></ul></div>
+</div>
+<div class="note"><b>读结果要点：</b>命中时「索引」与「分支条件字符」才被发布给下游订阅，表达式里索引类型仍是 int。未匹配时模块为 NG，索引为 null、不发布索引与字符，「是否匹配」为假。执行前、失败及 Clear 都会清空结果，防止上一次的索引残留。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist"><li>报「输入文本未配置文本或所属节点」→ 输入文本未挂到节点，重新在基本参数里配置。</li><li>报「输入文本文本订阅无效或不是string数据」→ 确认订阅到的是字符串结果，未缺失、非其他类型。</li><li>报「输入文本手动文本仅支持小写字母、数字和至多一个点」→ 手填文本含大写/符号/多个点，改用订阅前序字符串。</li><li>报「未配置索引文本列表」→ 文本列表为空，用底部"+"添加至少一项。</li><li>报「第 N 项为空」→ 列表里某一项为空对象，删除该行重新添加。</li><li>报「第 N 项文本…」→ 该项文本订阅无效或非 string，或手填文本格式不合法，逐项核对。</li><li>报「未找到完全匹配的文本」→ 输入文本与所有列表项都不相等；注意区分大小写、空格也参与比较。</li><li>匹配到的索引不是列表位置 → 属正常：索引是每项的自定义值，可不连续、可重复；要按顺序请用 0/1/2 依次填。</li><li>命中了后面的项而非前面的 → 检查是否有重复文本：按顺序取第一个匹配项，重复项不会改变首次命中规则。</li><li>想用大写或符号文本 → 手填不支持，改为订阅一个能产出该字符串的前序模块。</li></ol>
+</section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>字符比较节点 <code>StringCompareNodeData</code> 直接继承 InhertImageNodeDataBase，<strong>显式 GetUseTabNames() 只返回基本参数 / 结果参数两个 Tab</strong>，未重写 ROI、屏蔽区、位置修正的 presenter 配置——这些继承项在本节点<strong>不显示</strong>，表中保留行并标注「当前节点未启用，不显示」。本节点原样传递共享图像，不修改、不释放它。
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自有主参数（列表项在表后）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>输入文本</td><td>IInputExpressionKey（字符串订阅 / 手填），默认空字符串</td><td>作为比较基准的 string：可订阅前序字符串，也可手填受格式约束的常量；修改即触发一次重新执行。候选键 = 前序 string 键。</td><td>下拉选前序字符串结果，或填合法常量</td></tr><tr><td>文本列表</td><td>StringCompareParametersPresenter 列表（StringCompareParameter 行），默认空</td><td>按列表顺序逐项与输入文本比较，输出第一个匹配项的自定义索引；列表为空会失败。</td><td>"+"添加、"↑/↓"调序、"删除"移除</td></tr></tbody></table></div>
+  <div class="card table-wrap"><table><thead><tr><th>列表项字段</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>索引</td><td>int，默认自动分配未占用的最小非负整数（0、1、2…）</td><td>匹配后输出的整数值，可手动修改、可重复、不必等于列表位置；Create 时自动跳过已用索引。</td><td>直接改数字；任意 Int32 值</td></tr><tr><td>文本</td><td>IInputExpressionKey（字符串订阅 / 手填），默认空字符串</td><td>与输入文本做 Ordinal 完全比较的目标字符串；手填仅支持小写字母、数字、至多一个点，订阅文本不限字符。</td><td>下拉选前序字符串结果，或填合法常量</td></tr></tbody></table></div>
+  <div class="note"><b>匹配实现：</b>使用 string.Equals(input, text, StringComparison.Ordinal)——区分大小写、不裁剪空格、不做包含 / 模糊 / 正则匹配。按集合顺序读取，首次匹配即停止，不读取后续项的订阅；空字符串允许匹配，但 null、无效订阅或非 string 输入失败。手填文本的 IsSupportedLiteral 约束：仅 a–z、0–9 与至多一个点（对"不支持 1.1.1 格式"的保守实现）。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承的图像输入，作为流程图像来源；本节点原样传递、不修改、不释放共享图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>继承的 ROI 类型设置。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>继承方式</td><td>ROI 的继承来源方式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI创建</td><td>是否创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择ROI</td><td>选择已有 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>形状</td><td>ROI 的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI参数</td><td>ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>是否创建屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择屏蔽区</td><td>选择已有屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区形状</td><td>屏蔽区的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区参数</td><td>屏蔽区的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>继承的位置修正开关；本节点只读文本、不改图像，未启用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 本节点 GetUseTabNames 不含此 Tab</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像显示</td><td>无专属几何显示</td><td>本节点不改图像、只输出匹配索引与字符，无专属图像显示样式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无个数/字符判断开关；匹配结果见「索引」「分支条件字符」「是否匹配」，可直接显示或供下游订阅。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td>默认可注入索引 / 分支条件字符；按需编辑</td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡</td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td>按现场可读性选</td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td>与 OK 色区分</td></tr><tr><td>字号</td><td>结果文本的字号大小。</td><td>按屏幕分辨率调整</td></tr><tr><td>透明度</td><td>结果文本的透明度。</td><td>背景复杂时降低</td></tr><tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td>一般保持默认</td></tr><tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">只读</span>，供下游订阅</td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody><tr><td>索引</td><td>int 型，首个完全匹配项的自定义索引；null = 无匹配结果。</td><td><span class="cond">只读</span>，可订阅；匹配后表达式类型仍为 int</td></tr><tr><td>分支条件字符</td><td>string 型，首个完全匹配的目标字符串。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>是否匹配</td><td>bool 型，等价于"索引是否有值"；命中才有意义。</td><td><span class="cond">只读</span>，派生值</td></tr></tbody></table></div>
+  <div class="note"><b>刷新与发布时机：</b>命中后写入结果并调用 RefreshResults() 刷新结果图形与结果呈现（ResultShapes / ResultPresenters）；GetInputExpressions 仅在「是否匹配」为真时才把索引与分支条件字符发布给下游订阅。执行前、失败及 Clear 调 ResetResults() 把索引置 null、字符置空并刷新，防止上次索引残留。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps"><li>把前序能产出字符串的模块（字符识别 / 接收数据 / 格式化等）连到字符比较，确认「输入文本」订阅到该字符串。</li><li>在「文本列表」用"+"逐行添加要匹配的目标文本（可用"↑/↓"调顺序、"删除"移除）。</li><li>为每行填写「索引」——即命中时要输出的整数（任意 Int32、可重复、不必等于位置）；默认会自动分配 0、1、2…</li><li>为每行填写「文本」：手填仅限小写字母 / 数字 / 至多一个点；含大写、空格、符号或多个点的内容请订阅前序字符串。</li><li>运行后查看「索引」「分支条件字符」「是否匹配」；把「索引」订阅给下游分支模块的条件输入即可按索引选路。</li><li>按报错清单核对输入类型与手填文本格式；注意匹配为区分大小写的完全相等，首项命中即停。</li></ol>
+</section>
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

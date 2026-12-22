@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>常见问题 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 34px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 760px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .qa { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .qa h3 { margin: 0 0 8px; font-size: 16px; }
+  .qa .qmark { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 6px; background: var(--teal-soft); color: var(--teal); font-size: 12px; font-weight: 800; margin-right: 8px; }
+  .qa p { margin: 0; font-size: 14px; color: #334155; }
+  .qa p + p { margin-top: 8px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flow { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); overflow-x: auto; }
+  .flow svg { display: block; width: 100%; min-width: 720px; height: auto; }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 常见问题 · 基础说明</div>
+    <h1>常见问题 <span>安装 · 授权 · 设备 · 扩展</span></h1>
+    <p class="lead">依据本平台的源码与产品定义，整理安装与多版本、方案与权限、相机与图像、SDK 与算子扩展等常见问题。原商用帮助中的加密狗、授权码等内容，均按本平台实际机制改写或标注差异。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>产品</b><span>机器视觉通用平台 · HeBianGu</span></div>
+    <div class="meta"><b>授权机制</b><span>本地许可注册（机器码 + 注册码）</span></div>
+    <div class="meta"><b>版本</b><span>全量 6.0.0 / HALCON 6.0.1 / OpenCV 6.0.0</span></div>
+    <div class="meta"><b>技术栈</b><span>.NET 8 / WPF / OpenCV / HALCON</span></div>
+  </div>
+
+  <div class="note warn"><b>口径说明：</b>本页以<b>本平台源码</b>为准。"本机/远程加密狗、授权码、加密狗驱动"等属于商业授权体系，本平台采用 H.Modules.License 本地许可注册（机器码 + 注册码），不涉及加密狗硬件。相关问答已按此差异改写。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>安装与多版本</h2><p>能否并存 / 如何切换</p></div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>单台工控机是否可以安装多套本平台软件？</h3>
+      <p><b>可以。</b>本平台提供三个应用入口——全量混合版、HALCON 版、OpenCV 版，工程版本分别为 6.0.0 / 6.0.1 / 6.0.0，可在同一台机器上并存，各自独立运行。</p>
+      <p>三个版本共用同一套技术方案与文档体系，差异主要在算子后端（OpenCV / HALCON）与附带模块；按需选择对应入口即可，无需依赖版本切换工具。</p>
+    </div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>运行时如何选择使用哪个版本？</h3>
+      <p>直接启动对应版本的应用入口即可。若需定制版本标识、入口名称或工程属性，可在各应用的工程文件中调整（如 <span class="soft">App.xaml.cs</span> 与工程属性）。</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>方案与权限</h2><p>加密方案 / 授权方式</p></div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>是否支持加密方案？</h3>
+      <p><b>本平台无"加密狗加密方案"机制。</b>方案（项目）以文件形式保存与管理，授权通过本地许可注册实现：按提示注册许可后即可新建、打开、编辑或保存方案。</p>
+      <p>如需限制方案访问，请在"用户 / 角色权限"中为不同账号分配相应权限。</p>
+    </div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>获取软件使用授权的方式有哪些？</h3>
+      <p>本平台通过 <b>H.Modules.License</b> 注册本地许可：客户端展示机器码，授权方据此签发注册码，客户端解密校验后写入本地许可文件完成授权，<b>无需加密狗硬件</b>。商用帮助中的"本机加密狗 / 软加密 / 远程加密狗"三种授权方式不适用于本平台。</p>
+    </div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>安装时是否可选择多种授权方式？能否使用多个加密狗 / 多套授权码？</h3>
+      <p>本平台不涉及加密狗授权范畴：安装时无需选择授权方式，也无需接入加密狗；授权通过本地许可注册完成（机器码 + 注册码），一份许可对应一个模块。</p>
+    </div>
+    <div class="note"><b>结论：</b>凡涉及加密狗、授权码、授权方式切换的问题，本平台统一以"本地许可注册（机器码 + 注册码）"回答，不再区分本机 / 远程加密狗或授权码能力集。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>相机与图像</h2><p>分辨率 / 采集设备</p></div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>是否对相机出图有分辨率限制？</h3>
+      <p><b>图像源模块对输入图像尺寸无硬性限制。</b>相机采集图像或加载本地图像均可作为输入；实际可处理的尺寸取决于设备能力、内存与算法参数。超大图像建议在图像源或前序模块中按需缩放，以平衡精度与速度。</p>
+    </div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>没有相机能否使用本平台？</h3>
+      <p><b>可以。</b>相机并非必需设备：可通过图像源订阅本地图片 / 视频，完成流程搭建、算法验证与结果调试；需要实时采集时，再在相机管理中接入设备即可。</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>SDK 与算子扩展</h2><p>二次开发 / 自定义模块</p></div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>如何获取 SDK 和算子开发包？</h3>
+      <p>本平台为源码工程，SDK 与扩展能力随项目源码一并交付：视觉算法、流程框架与控件库均在源码目录（<span class="soft">Source/</span>）下，可直接引用或二次开发。商用帮助中的安装目录路径（<span class="soft">.\Development</span>、<span class="soft">C:\Program Files (x86)\MVDAlgorithmSDK</span>）不适用于本平台。</p>
+    </div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>支持哪些扩展方式？</h3>
+      <p>提供三种层次：GUI 搭建方案并运行、GUI + SDK 做应用层二次开发、基于算子层封装自定义视觉工具并集成到检测流程。支持 OpenCV / HALCON 算子与插件模式扩展，并可接入 ONNX / YOLO 推理模块。具体见「产品概述」的"使用方式"与"能力范围"章节。</p>
+    </div>
+    <div class="flow" style="margin-top:14px">
+      <svg viewBox="0 0 1200 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三种使用与扩展方式">
+        <defs>
+          <linearGradient id="fg" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#101c2c"/><stop offset="1" stop-color="#0f766e"/>
+          </linearGradient>
+        </defs>
+        <g font-family="Microsoft YaHei, PingFang SC, sans-serif" text-anchor="middle">
+          <rect x="20" y="26" width="240" height="76" rx="12" fill="url(#fg)"/>
+          <text x="140" y="52" fill="#8ee6d8" font-size="12" font-weight="700">EXTENSION</text>
+          <text x="140" y="78" fill="#ffffff" font-size="18" font-weight="700">扩展方式</text>
+          <g font-size="15" font-weight="700">
+            <rect x="330" y="26" width="250" height="76" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+            <text x="455" y="54" fill="#0f766e">GUI 搭建</text><text x="455" y="80" fill="#5b6b7c" font-size="12" font-weight="400">验证算法与流程</text>
+            <rect x="620" y="26" width="250" height="76" rx="12" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>
+            <text x="745" y="54" fill="#ea580c">GUI + SDK</text><text x="745" y="80" fill="#5b6b7c" font-size="12" font-weight="400">应用层二次开发</text>
+            <rect x="910" y="26" width="250" height="76" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="1035" y="54" fill="#7c3aed">算子层开发</text><text x="1035" y="80" fill="#5b6b7c" font-size="12" font-weight="400">自定义视觉工具</text>
+          </g>
+          <text x="600" y="126" fill="#5b6b7c" font-size="13">三种方式自易到难，可按集成深度逐步选用。</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>运行环境与驱动</h2><p>依赖 / 安装排查</p></div>
+    <div class="qa">
+      <h3><span class="qmark">Q</span>软件需要哪些运行环境与驱动？</h3>
+      <p>本平台运行于 Windows、基于 .NET 8 + WPF；图像与算法依赖 OpenCvSharp4 与 HALCON 24.11。本平台无需加密狗驱动，运行与驱动主要关注：</p>
+    </div>
+    <div class="card table-wrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>类别</th><th>作用</th><th>异常排查</th></tr></thead>
+        <tbody>
+          <tr><td>.NET 8 运行时</td><td>承载 WPF 桌面应用的运行基础。</td><td>无法启动时优先确认运行时已安装。</td></tr>
+          <tr><td>相机驱动</td><td>相机采集设备的连接与取流。</td><td>相机调用 / 加载异常时重装对应厂商 SDK。</td></tr>
+          <tr><td>算法运行库</td><td>OpenCV / HALCON 算子执行所需库。</td><td>算子加载失败时核对版本匹配。</td></tr>
+          <tr><td>加密狗驱动</td><td>本平台不适用。</td><td>无需安装，无需排查。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>提示：</b>商用帮助中的 <span class="soft">SenseShield / EliteIV</span> 加密狗驱动安装说明属于原厂授权体系，本平台不涉及；相机与算法库问题请按上表对应类别排查。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>问题排查顺序</h2><p>快速定位</p></div>
+    <ol class="steps">
+      <li><b>先看运行层：</b>确认 .NET 8 运行时与目标版本应用入口可正常启动。</li>
+      <li><b>再看图像输入：</b>图像源是否配置、输入源是否订阅、预览窗口是否有图像。</li>
+      <li><b>然后看设备：</b>涉及相机时确认相机驱动与取流正常；无相机可先用本地图像验证。</li>
+      <li><b>接着看算法：</b>算子库版本是否匹配，参数是否在合理范围。</li>
+      <li><b>最后看权限：</b>方案无法打开 / 保存时，检查当前账号角色是否具备对应权限。</li>
+    </ol>
+    <div class="note"><b>仍无法解决：</b>结合项目文档与源码定位问题；本平台的技术支持以项目源码与文档为准，而非原厂服务渠道。</div>
+  </section>
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

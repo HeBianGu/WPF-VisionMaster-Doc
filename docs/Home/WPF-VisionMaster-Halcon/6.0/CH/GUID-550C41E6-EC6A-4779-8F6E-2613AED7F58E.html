@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图像修正 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像预处理</div>
+    <h1>图像修正 <span>完整指南</span></h1>
+    <p class="lead">根据位置修正信息，或基准 / 运行点角，对整幅图做平移与旋转纠偏，把运行图像素映射回基准坐标系。上篇从现场视角讲清三种修正方式怎么选、流程怎么接、宽高与插值怎么调；下篇按源码 Tab 逐项列出位姿参数、运行参数与结果属性。</p>
+    <div class="hero-tags">
+      <span>分类：图像预处理</span>
+      <span>输入：8 位图 + 位姿（信息 / 点 / 坐标）</span>
+      <span>输出：纠偏图像 + 宽 / 高 / 像素格式</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>图像纠偏类，按位姿把运行图映射回基准坐标系</span></div>
+    <div class="meta"><b>输入底线</b><span>8 位单通道或 RGB 图 + 合法有限位姿</span></div>
+    <div class="meta"><b>核心产出</b><span>修正后图像 + 宽 / 高 / 像素格式 + 有效区域掩膜</span></div>
+    <div class="meta"><b>典型场景</b><span>来料旋转 / 平移后统一检测坐标，下游找圆找线更稳定</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、三种修正方式怎么选、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用图像修正</h3>
+        <ul class="clean">
+          <li>来料有平移 / 小幅旋转，想先把图像纠偏到统一坐标，再交给下游定位测量。</li>
+          <li>已经有"位置修正"节点输出位姿信息，直接按信息订阅，一次配置多处复用。</li>
+          <li>只有基准点角与运行点角（如手动示教、外部给点），按点输入即可纠偏。</li>
+          <li>没有上游位姿节点、只想按固定坐标纠偏，按坐标填基准 / 运行 X、Y 与角度。</li>
+          <li>需要对旋转后空白区填黑、并保留有效区域掩膜，供后续只取有效像素。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>输入不是 8 位图（浮点 / 16 位）——只支持 byte 类型的单通道或三通道图。</li>
+          <li>位姿含非有限值（NaN / 无穷）——基准与运行点角必须都是有限数，否则判 NG。</li>
+          <li>想按 ROI 局部纠偏——本节点对整图做仿射变换，不读取 ROI。</li>
+          <li>要处理镜头畸变 / 透视——那是畸变标定与标定的职责，本节点只做刚体平移旋转与尺度纠偏。</li>
+          <li>输出宽高填得过大——宽 × 高 × 通道数超过 int 上限直接报错；0 表示沿用输入尺寸。</li>
+          <li>页面参数里想调尺度——尺度只来自位置修正信息，页面三种方式都不提供独立尺度输入。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>图像修正 = "取 8 位流程图 + 一份合法位姿（信息 / 点 / 坐标三选一）→ 按运行到基准的变换把整图重采样 → 输出纠偏图与有效区域"。变换方向、尺度都来自位置修正信息，页面只补位姿来源与输出尺寸。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 轮廓匹配 → 位置修正 → 图像修正 → 圆查找 → 数据记录</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1000 290" role="img" aria-label="源码节点流程图：全局相机采图后经轮廓匹配得到匹配框中心角度与尺度，位置修正据此生成位置修正信息，图像修正订阅该信息对整图做纠偏，圆查找在纠偏图上检测圆，数据记录保存结果；虚线框标注位置修正信息订阅关系与图像修正节点内的修正方式、输出宽高和插值方式" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-ic-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-ic-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="290" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="18" y="70" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="84" y="95" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="84" y="113" fill="#9fb3c8" font-size="10">采集运行图</text>
+
+          <rect x="180" y="70" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="246" y="95" fill="#fff" font-size="13" font-weight="600">轮廓匹配</text>
+          <text x="246" y="113" fill="#9fb3c8" font-size="10">中心 / 角度 / 尺度</text>
+
+          <rect x="342" y="70" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="408" y="95" fill="#fff" font-size="13" font-weight="600">位置修正</text>
+          <text x="408" y="113" fill="#9fb3c8" font-size="10">输出位姿信息</text>
+
+          <rect x="504" y="62" width="152" height="76" rx="10" fill="#14352f" stroke="#2f8f7a" stroke-width="2"/>
+          <text x="580" y="90" fill="#bff0e6" font-size="15" font-weight="600">图像修正</text>
+          <text x="580" y="110" fill="#8fc7bb" font-size="10">整图仿射纠偏</text>
+          <text x="580" y="127" fill="#8fc7bb" font-size="10">运行图 → 基准坐标</text>
+
+          <rect x="686" y="70" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="752" y="95" fill="#fff" font-size="13" font-weight="600">圆查找</text>
+          <text x="752" y="113" fill="#9fb3c8" font-size="10">在纠偏图上找圆</text>
+
+          <rect x="848" y="70" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="914" y="95" fill="#fff" font-size="13" font-weight="600">数据记录</text>
+          <text x="914" y="113" fill="#9fb3c8" font-size="10">存结果</text>
+
+          <line x1="150" y1="100" x2="180" y2="100" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ic-flow)"/>
+          <line x1="312" y1="100" x2="342" y2="100" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ic-flow)"/>
+          <line x1="474" y1="100" x2="504" y2="100" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ic-flow)"/>
+          <line x1="656" y1="100" x2="686" y2="100" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ic-flow)"/>
+          <line x1="818" y1="100" x2="848" y2="100" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ic-flow)"/>
+
+          <rect x="292" y="202" width="336" height="58" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="460" y="224" fill="#e8a06a" font-size="11">按信息：位置修正 → 修正信息订阅</text>
+          <text x="460" y="244" fill="#e8a06a" font-size="10">输出 PositionCorrectionInfo（含尺度）</text>
+          <line x1="460" y1="202" x2="460" y2="146" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-ic-note)"/>
+
+          <rect x="650" y="202" width="330" height="58" rx="8" fill="#14352f" stroke="#2f8f7a" stroke-dasharray="5 4"/>
+          <text x="815" y="224" fill="#8ee6d8" font-size="11">节点内：修正方式（信息 / 点 / 坐标）</text>
+          <text x="815" y="244" fill="#8ee6d8" font-size="10">输出宽高 + 插值方式（非独立节点）</text>
+          <line x1="640" y1="202" x2="600" y2="140" stroke="#7dd3c0" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-ic-flow)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 位姿订阅关系（非独立节点）。位置修正前必须先用轮廓匹配取得匹配框中心、角度与尺度，图像修正在"按信息"模式下直接订阅位置修正输出的位姿信息。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试时可用"读取图像文件"代替全局相机。没有上游位姿节点时，改用"按点"（手动给基准 / 运行点角）或"按坐标"（页面直接填 X、Y、角度）即可，此时流程里不必接轮廓匹配与位置修正；按点 / 按坐标不提供独立尺度，尺度固定为 1。下游对纠偏图做圆查找、直线查找或定位都可以。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>重置结果 → 校验图像与参数 → 读位姿求矩阵 → 仿射重采样 → 发布结果</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>重置结果。</b>运行时先 ResetResults 清空上次的输出宽 / 高 / 像素格式，ResetMask 清空有效区域掩膜，避免失败时残留旧值。</li>
+        <li><b>校验图像与参数。</b>输入图必须已初始化；类型须为 8 位单通道或 RGB（byte）。修正方式、插值枚举须合法，输出宽 / 高须为非负整数。</li>
+        <li><b>读取位姿并求矩阵。</b>按信息订阅 PositionCorrectionInfo，按点读基准 / 运行点角，按坐标读页面 X、Y、角度；检查全部为有限数、角度取模 360，再调用 ToMatrix 得运行到基准的 WPF 矩阵并校验矩阵元素有限。</li>
+        <li><b>换算 HALCON 矩阵。</b>把 WPF（列、行）矩阵的 M11/M12/M21/M22 交换非对角项，转成 HALCON（行、列）2×3 矩阵，并按 affine_trans_image 的左上角原点约定补半像素，使像素中心坐标与左上角原点一致。</li>
+        <li><b>仿射重采样并合成。</b>输出宽 / 高为 0 时沿用输入尺寸；FullDomain 后按插值方式（最近邻 / 双线性）做 AffineTransImageSize，再叠到同尺寸黑底画布上，越界区域填黑，灰度图与 RGB 图分别合成。</li>
+        <li><b>发布结果。</b>取变换结果的有效区域写入输出掩膜，写出宽 / 高 / 像素格式（Mono8=17301505，RGB24=35127316），返回 OK"图像修正成功"。任何校验或 HALCON 异常都清空结果并返回输入图像副本 + NG。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="图像修正收敛示意图：8位图与位姿输入经重置结果和图像参数校验后，读取位姿求运行到基准矩阵，换算为HALCON行列矩阵并补半像素，按最近邻或双线性做仿射重采样并叠到黑底画布，输出纠偏图宽高格式与有效区域掩膜，异常时返回输入副本并置NG">
+        <defs>
+          <marker id="ar-ic2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="372" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="140" y="12" width="400" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="340" y="34" fill="#fff">8 位图 + 位姿（信息 / 点 / 坐标）+ 输出宽高 + 插值</text>
+          <line x1="340" y1="46" x2="340" y2="62" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ic2)"/>
+          <rect x="140" y="64" width="400" height="34" rx="8" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="340" y="86" fill="#e8a06a">重置结果 + 校验图像类型 / 枚举 / 非负宽高</text>
+          <line x1="340" y1="98" x2="340" y2="114" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ic2)"/>
+
+          <rect x="90" y="116" width="500" height="58" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="137" fill="#bff0e6" font-weight="600">读位姿 → ToMatrix（运行到基准）→ 校验有限</text>
+          <text x="340" y="157" fill="#8fc7bb" font-size="10">角度取模 360；WPF（列、行）→ HALCON（行、列），非对角项交换 + 半像素补偿</text>
+          <line x1="340" y1="174" x2="340" y2="190" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ic2)"/>
+
+          <rect x="100" y="192" width="480" height="58" rx="9" fill="#1b2b40" stroke="#456"/>
+          <text x="340" y="213" fill="#bff0e6" font-weight="600">AffineTransImageSize（最近邻 / 双线性）→ 黑底合成</text>
+          <text x="340" y="233" fill="#8fc7bb" font-size="10">宽高 0 沿用输入；超出画布裁切、空白填黑；灰度 / RGB 分别合成</text>
+          <line x1="340" y1="250" x2="340" y2="266" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-ic2)"/>
+
+          <rect x="130" y="268" width="420" height="46" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="287" fill="#bff0e6" font-weight="600">输出纠偏图 + 宽 / 高 / 格式 + 有效区域掩膜</text>
+          <text x="340" y="304" fill="#8fc7bb" font-size="10">Mono8 = 17301505，RGB24 = 35127316；成功 OK</text>
+          <text x="340" y="340" fill="#9fb3c8" font-size="10">失败：清空结果 + 返回输入图像副本 + NG（模块状态置 0）</text>
+          <text x="340" y="360" fill="#e8a06a" font-size="10">尺度只来自位姿信息，页面三种方式均不提供独立尺度</text>
+        </g>
+      </svg>
+      <div class="caption">平移、旋转与尺度纠偏一次完成；变换方向固定为"运行图像素 → 基准坐标系"，半像素补偿用于对齐像素中心与 HALCON 左上角原点约定。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>修正方式</td><td>位姿从哪来：按信息 / 按点 / 按坐标，决定哪些位姿项显示</td><td>有位置修正节点选按信息；外部给点选按点；固定纠偏选按坐标</td><td>方式选错 → 相应位姿项不显示或订阅不到数据</td></tr>
+          <tr><td>修正信息</td><td>直接订阅位置修正输出的 PositionCorrectionInfo（含尺度）</td><td>接"位置修正"节点的位置修正信息结果，一处配置多处复用</td><td>未订阅 / 订阅失败 → 判 NG 返回原图</td></tr>
+          <tr><td>基准点 / 基准角度</td><td>按点模式的基准位姿，X 为列、Y 为行，角度度、顺时针为正</td><td>示教基准位姿；与运行点同一坐标约定</td><td>点角非有限 → 判 NG；坐标约定不一致 → 纠偏方向反</td></tr>
+          <tr><td>运行点 / 运行角度</td><td>按点模式的当前位姿</td><td>接当前定位结果或外部给点；无旋转角度填 0</td><td>与基准搞反 → 图像被反向纠偏</td></tr>
+          <tr><td>基准点X / 基准点Y / 基准角度值</td><td>按坐标模式的基准列 / 行坐标与角度</td><td>直接填示教值，角度度、顺时针为正</td><td>非有限值或填错 → 纠偏偏移或 NG</td></tr>
+          <tr><td>运行点X / 运行点Y / 运行角度值</td><td>按坐标模式的运行列 / 行坐标与角度；实际旋转角 = 基准 − 运行</td><td>按当前到位坐标填写</td><td>运行角填反 → 图像旋转方向相反</td></tr>
+          <tr><td>输出宽度 / 输出高度</td><td>纠偏图的宽高；0 表示沿用输入尺寸</td><td>默认 0 最省事；90 度旋转可按需交换宽高</td><td>填得过大（宽×高×通道超 int 上限）→ 报错；越界区填黑</td></tr>
+          <tr><td>插值方式</td><td>重采样用最近邻还是双线性</td><td>一般双线性更平滑；要求保边或速度优先选最近邻</td><td>选错 → 边缘锯齿或纹理略模糊</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>三种修正方式互斥，只显示当前方式对应的位姿项；改动修正方式会触发重新运行。尺度只来自位置修正信息——按点 / 按坐标没有独立尺度输入。先确认位姿来源与坐标约定（X 列 Y 行、角度度、顺时针为正），再调输出宽高与插值。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>图像 / 尺寸 / 状态，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">图像结果</h3>
+        <div class="sub">纠偏输出</div>
+        <ul>
+          <li>输出图像：整图仿射纠偏结果</li>
+          <li>越界裁切、空白处填黑</li>
+          <li>类型与输入一致（灰度 / RGB）</li>
+          <li>失败时返回输入图像副本</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">尺寸与区域</h3>
+        <div class="sub">重采样口径</div>
+        <ul>
+          <li>输出图像宽度 / 高度（int）</li>
+          <li>像素格式：Mono8=17301505、RGB24=35127316</li>
+          <li>有效区域掩膜：变换结果域（开启输出掩膜时）</li>
+          <li>宽 / 高 / 格式失败时复位为 0</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>耗时(ms)、模块状态（1 OK / 0 NG）</li>
+          <li>文本结果（只读）</li>
+          <li>位姿 / 矩阵非法均置 NG 并返回原图</li>
+          <li>Clear / Dispose 时重置全部结果</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先看模块状态是否 OK；再看输出图像是否纠偏到位（特征是否回到基准坐标、旋转方向是否正确）；需要只取有效像素时读有效区域掩膜。像素格式按输入定：灰度 17301505、RGB 35127316；失败时宽 / 高 / 格式都为 0。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认输入是 8 位单通道或 RGB 图；浮点 / 16 位等非 byte 类型会直接判 NG。</li>
+      <li>确认修正方式与手头位姿匹配：有位姿节点选按信息，外部给点选按点，固定值选按坐标。</li>
+      <li>按信息模式确认已订阅位置修正输出，且位置修正节点已创建基准、输出有效位姿。</li>
+      <li>按点 / 按坐标确认基准与运行没有填反；旋转角 = 基准角 − 运行角，顺时针为正。</li>
+      <li>点角必须是有限值；出现 NaN / 无穷会判 NG 并返回原图。</li>
+      <li>需要尺度纠偏时必须走按信息（位置修正提供尺度）；按点 / 按坐标尺度固定为 1。</li>
+      <li>输出宽高为 0 表示沿用输入尺寸；旋转 90 度时按需交换宽高，避免特征被裁切。</li>
+      <li>越界空白为黑色属正常；若有效区外还有内容，读有效区域掩膜做后续筛选。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 ImageCorrectionNodeData 的 Display 名与 Tab 逐项列出；参数名、枚举显示名、默认值均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点继承 HalconNodeDataBase → ExclusionNodeDataBase&lt;IHImageImage&gt;，未重写 GetROIGotoStatePresenters / GetExclusionGotoStatePresenters，也未配置继承的位置修正，所以基本参数 Tab 里的 ROI 区域、屏蔽区、位置修正组在属性面板不显示，逐行标注"当前节点未启用，不显示"。节点自身的位姿参数（修正方式与基准 / 运行位姿）虽在源码里归 BaseParameters Tab，但属于本节点核心业务参数，统一列在"运行参数"节；输出宽 / 高与插值在源码里归 RunParameters Tab。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 / 运行参数 · 本节点自有主参数（15 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>修正方式</td><td>枚举 ImageCorrectionMode，默认 <span class="pill">按坐标</span></td><td>选择位姿输入来源：按信息 / 按点 / 按坐标；改动会触发重新运行。</td><td>始终显示；下拉选择，切换后其余位姿项按方式显隐。</td></tr>
+          <tr><td>修正信息</td><td>位置修正信息表达式（订阅 PositionCorrectionInfo）</td><td>按信息：直接订阅位置修正模块输出的 PositionCorrectionInfo，含尺度。</td><td><span class="cond">修正方式 = 按信息时显示</span>；从下拉订阅前序位置修正结果。</td></tr>
+          <tr><td>基准点</td><td>点表达式（订阅 WPF Point）</td><td>按点：基准位姿点，X 为列、Y 为行。</td><td><span class="cond">修正方式 = 按点时显示</span>；填点或订阅前序点结果。</td></tr>
+          <tr><td>基准角度</td><td>double 表达式</td><td>按点：基准角度，单位度，图像坐标正值为顺时针。</td><td><span class="cond">修正方式 = 按点时显示</span>。</td></tr>
+          <tr><td>运行点</td><td>点表达式（订阅 WPF Point）</td><td>按点：运行位姿点，与基准点同一坐标约定。</td><td><span class="cond">修正方式 = 按点时显示</span>。</td></tr>
+          <tr><td>运行角度</td><td>double 表达式</td><td>按点：运行角度，单位度，正值为顺时针。</td><td><span class="cond">修正方式 = 按点时显示</span>。</td></tr>
+          <tr><td>基准点X</td><td>double 表达式，默认 0</td><td>按坐标：基准点列坐标。</td><td><span class="cond">修正方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>基准点Y</td><td>double 表达式，默认 0</td><td>按坐标：基准点行坐标。</td><td><span class="cond">修正方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>基准角度值</td><td>double 表达式，默认 0</td><td>按坐标：基准角度，单位度，正值为顺时针。</td><td><span class="cond">修正方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>运行点X</td><td>double 表达式，默认 0</td><td>按坐标：运行点列坐标。</td><td><span class="cond">修正方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>运行点Y</td><td>double 表达式，默认 0</td><td>按坐标：运行点行坐标。</td><td><span class="cond">修正方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>运行角度值</td><td>double 表达式，默认 0</td><td>按坐标：运行角度，单位度；实际旋转角 = 基准角度 − 运行角度。</td><td><span class="cond">修正方式 = 按坐标时显示</span>。</td></tr>
+          <tr><td>输出宽度</td><td>int 表达式，默认 0</td><td>纠偏图宽度；0 表示保持输入宽度，90 度旋转可按需交换宽高。</td><td>始终显示；须为非负整数。</td></tr>
+          <tr><td>输出高度</td><td>int 表达式，默认 0</td><td>纠偏图高度；0 表示保持输入高度，越界裁切、空白处填黑。</td><td>始终显示；须为非负整数。</td></tr>
+          <tr><td>插值方式</td><td>枚举 ImageCorrectionInterpolation，默认 <span class="pill">双线性</span></td><td>重采样插值：最近邻 / 双线性；双线性更平滑，最近邻保边更快。</td><td>始终显示；下拉选择。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码）：</b>修正方式 ImageCorrectionMode = <span class="pill">按信息</span> / <span class="pill">按点</span> / <span class="pill">按坐标</span>；插值方式 ImageCorrectionInterpolation = <span class="pill">最近邻</span> / <span class="pill">双线性</span>。UseInformation / UsePoints / UseCoordinates 控制位姿项的显隐，三者互斥。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（本节点均未启用）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承上游图像作为流程图像源；本节点对整图做仿射纠偏，不读取 ROI。</td><td>有上游图像时显示；须为 8 位单通道或 RGB 图。</td></tr>
+          <tr><td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td><td>形状 / 图像掩膜的切换项（本节点对整图纠偏，不使用 ROI）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅同尺寸掩膜作为有效区域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI创建</td><td>绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>选择ROI</td><td>选择前序 ROI 结果作为本节点检测域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>形状</td><td>ROI 绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI区域（形状参数）</td><td>当前 ROI 的具体几何参数；源码 Display 名为空。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>基类输出有效区域二值掩膜的开关。</td><td><span class="cond">当前节点未启用，不显示</span>；仅变换结果域经 SetOutputMask 写入。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行；源码 Display 名为空。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>基类按前序位姿修正 ROI 的通用组；本节点用自有位姿参数纠偏整图。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于继承项：</b>本节点没有重写 ROI / 屏蔽区 presenter 的启用逻辑，也没有配置继承的位置修正，属性面板不显示这些项，逐行标注"当前节点未启用，不显示"。位姿纠偏由节点自身的"修正方式 + 基准 / 运行位姿"完成，不走基类的 ROI 位置修正组。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类提供的 ROI 区域与屏蔽区域几何显示样式；纠偏结果以图像输出，无专属几何样式。</td><td>本节点不使用 ROI；结果图在结果面板查看。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由校验与 HALCON 执行决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入模块状态等文本结果，可加入输出宽高等。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡纠偏后的特征。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有启用结果判断项。图像类型不符、位姿 / 矩阵非有限、宽高越界或 HALCON 失败时返回输入图像副本并置 NG；成功则输出纠偏图像。是否合格由下游节点把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 本节点自定义结果 + 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果</th><th>类型</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像</td><td>IHImageImage</td><td>纠偏后图像：运行图按运行到基准的变换重采样，越界填黑，类型与输入一致。</td></tr>
+          <tr><td>输出图像宽度</td><td>int</td><td>输出图像宽度，只读；0 表示未运行或失败。</td></tr>
+          <tr><td>输出图像高度</td><td>int</td><td>输出图像高度，只读；0 表示未运行或失败。</td></tr>
+          <tr><td>输出图像像素格式</td><td>int</td><td>17301505 = Mono8，35127316 = RGB24，0 = 未运行 / 失败。</td></tr>
+          <tr><td>输出掩膜图像</td><td>IHImageImage</td><td>基类结果：变换结果有效区域二值掩膜；由 SetOutputMask 写入，未启用输出掩膜时为空。</td></tr>
+          <tr><td>耗时（ms）</td><td>float</td><td>本节点单次运行耗时，由框架提供。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>int</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span></td><td>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果口径：</b>输出宽 / 高 / 像素格式在 Invoke 结尾写入，Clear / Dispose / 失败时复位为 0；有效区域掩膜来自变换结果的域，用于只取纠偏后仍有效的像素；输出图像本身作为流程图像传给下游。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td>一般保持串行；无依赖且需同时执行时选并行。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td>调试时按需设置，正式运行保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td>需要错峰或配合相机触发时设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名"图像修正"。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td>需要追溯每次纠偏结果时保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的图像纠偏业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好流程图像（相机或图像文件），确认是 8 位单通道或 RGB 图。</li>
+      <li>选"修正方式"：有位姿节点选按信息，外部给点选按点，固定值选按坐标。</li>
+      <li>按信息：订阅位置修正输出；其前序用轮廓匹配取匹配框中心 / 角度 / 尺度。</li>
+      <li>按点 / 按坐标：填基准与运行位姿（X 列 Y 行、角度度、顺时针为正），注意基准与运行不要填反。</li>
+      <li>设输出宽高：默认 0 沿用输入尺寸；90 度旋转按需交换宽高，避免特征被裁切。</li>
+      <li>选插值方式：一般双线性，速度 / 保边优先选最近邻。</li>
+      <li>执行看结果：模块状态 OK 后看纠偏图是否到位，读宽 / 高 / 格式；需要时读有效区域掩膜。</li>
+      <li>把纠偏图交给圆查找 / 直线查找 / 定位等下游；报 NG 先查图像类型与位姿是否有限。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

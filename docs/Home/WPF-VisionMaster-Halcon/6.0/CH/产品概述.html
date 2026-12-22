@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>产品概述 · 说明</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); }
+  .toc-link.active { background: var(--teal-soft); color: var(--teal); font-weight: 700; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 38px 44px 34px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.2; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 16px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; margin: 14px 0; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+  th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .soft { color: var(--muted); font-size: 12px; }
+
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid { grid-template-columns: 1fr 1fr; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · 开篇介绍 · 源码对照</div>
+    <h1>产品概述 <span>说明</span></h1>
+    <p class="lead">依据工程配置、应用启动代码与功能依赖，说明本平台的产品定位、应用形态、能力范围与源码组织。</p>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>产品名称</b><span>机器视觉通用平台 · HeBianGu</span></div>
+    <div class="meta"><b>工程版本</b><span>全量版 6.0.0 / HALCON 6.0.1 / OpenCV 6.0.0</span></div>
+    <div class="meta"><b>技术栈</b><span>.NET 8 / WPF / OpenCvSharp4 / HALCON 24.11</span></div>
+    <div class="meta"><b>架构</b><span>模块化、MVVM、服务与扩展分层</span></div>
+  </div>
+
+  <div class="note warn"><b>定位：</b>本平台是基于 .NET 8、WPF 与 OpenCvSharp4 构建的<span class="soft">机器视觉流程编排解决方案</span>，借鉴通用视觉软件类产品的交互方式，提供图像源、视频源、相机管理、通信管理、运行模式、全局变量、参数表达式等通用功能，并内置模板匹配、标定、定位、测量、缺陷检测、检测记录、ONNX 与 YOLO 推理等模块，支持 OpenCV 与 Halcon 算子、插件模式等扩展方式。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>产品定位</h2><p>工程定义</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>目标</td><td>面向视觉流程搭建、验证与桌面端应用开发的机器视觉流程编排解决方案。</td></tr>
+          <tr><td>交互方式</td><td>借鉴通用视觉软件类产品，提供图像源、视频源、相机管理、通信管理、运行模式、全局变量、参数表达式等通用功能。</td></tr>
+          <tr><td>算法能力</td><td>内置模板匹配、标定、定位、测量、缺陷检测、检测记录、ONNX 与 YOLO 推理等通用模块。</td></tr>
+          <tr><td>扩展方式</td><td>支持 OpenCV 与 Halcon 算子、插件模式等扩展，并可二次开发专用视觉工具。</td></tr>
+          <tr><td>通用能力</td><td>提供项目管理、身份权限、主题与设置等通用软件所需功能模块。</td></tr>
+          <tr><td>工程属性</td><td>产品名“机器视觉通用平台”，公司 HeBianGu，版权 2025-2026。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>应用形态与版本</h2><p>三个应用入口</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>形态</th><th>工程</th><th>标题 / 版本</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>全量混合版</td><td>H.App.VisionMaster</td><td>WPF-VisionMasterV5.0 / 6.0.0</td><td>同时引用 HALCON 与 OpenCV 模块，启动副标题“OpenCV+Halcon混合版本”。</td></tr>
+          <tr><td>HALCON 版</td><td>H.App.VisionMaster.Halcon</td><td>WPF-VisionMaster HALCON / 6.0.1</td><td>基于 HALCON 后端，启动副标题“Halcon-24.11版本”，可配置启动背景图。</td></tr>
+          <tr><td>OpenCV 版</td><td>H.App.VisionMaster.OpenCV</td><td>WPF-VisionMaster OpenCV / 6.0.0</td><td>基于 OpenCV 后端的机器视觉流程编排应用。</td></tr>
+          <tr><td>共享 UI</td><td>H.App.VisionMaster.UI</td><td>公共库</td><td>提供公共窗口、呈现器与服务，由上述应用共同引用。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>说明：</b>本文档中心对应 Halcon 6.0 线；算子、参数与结果以当前源码实现为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>核心能力</h2><p>功能模块</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>能力</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>可视化流程编排</td><td>基于 net8.0-windows 的 WPF 桌面应用，用流程图方式组织视觉处理节点。</td></tr>
+          <tr><td>OpenCV 视觉能力</td><td>集成 OpenCvSharp4，提供基础图像处理、模板匹配、图像矫正等模块。</td></tr>
+          <tr><td>HALCON 视觉能力</td><td>通过 Halcon 算子模块提供定位、测量、检测与几何匹配等能力。</td></tr>
+          <tr><td>深度学习推理</td><td>支持 ONNX、YOLO 目标检测与 PaddleOCR 文字识别等推理节点。</td></tr>
+          <tr><td>扩展识别</td><td>条码与二维码识别（ZXing）、C# 脚本节点、Excel 报表输出。</td></tr>
+          <tr><td>多数据源</td><td>本地图像、本地视频、示例数据集、工业相机数据源。</td></tr>
+          <tr><td>通信与相机</td><td>设备、接收/发送事件、心跳、响应与触发配置；全局相机管理。</td></tr>
+          <tr><td>管理与权限</td><td>项目管理、检测记录、用户身份、权限角色、操作记录与系统设置。</td></tr>
+          <tr><td>控件与扩展</td><td>内置主题、样式、消息、对话框、导航、表单、属性网格、图表、流程图等控件库。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>技术栈与依赖</h2><p>启动配置</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>类别</th><th>技术 / 依赖</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>运行平台</td><td>net8.0-windows / WinExe / UseWPF</td><td>Windows 桌面应用目标框架。</td></tr>
+          <tr><td>UI 框架</td><td>WPF、Microsoft.Xaml.Behaviors.Wpf、WpfToolkit</td><td>界面、交互行为与通用控件。</td></tr>
+          <tr><td>图像处理</td><td>OpenCvSharp4.Windows 4.13</td><td>图像读写、处理与视觉算子。</td></tr>
+          <tr><td>机器视觉</td><td>HALCON 24.11（HalconDependencyItem）</td><td>HALCON 算子与后端能力。</td></tr>
+          <tr><td>深度学习</td><td>ONNX、YoloSharp 6.0.7、PaddleOCR 4.5.3</td><td>检测、分类与文字识别推理。</td></tr>
+          <tr><td>数据访问</td><td>EF Core 8</td><td>项目与检测记录等数据持久化。</td></tr>
+          <tr><td>序列化</td><td>Newtonsoft.Json</td><td>项目方案与节点配置序列化。</td></tr>
+          <tr><td>日志</td><td>Log4net</td><td>运行日志与诊断输出。</td></tr>
+          <tr><td>相机接入</td><td>MvCameraControl.Net</td><td>工业相机采集（可选）。</td></tr>
+          <tr><td>通信</td><td>System.IO.Ports 8.0、NModbus</td><td>串口与 Modbus 通信支持。</td></tr>
+          <tr><td>识别与报表</td><td>ZXing.Net、ClosedXML.Report、ExcelReport</td><td>码识别与 Excel 报表输出。</td></tr>
+          <tr><td>脚本</td><td>Microsoft.CodeAnalysis.CSharp.Scripting</td><td>C# 脚本节点编译与执行。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>说明：</b>依赖清单以应用启动代码中的依赖注册为准；部分依赖在启动清单声明，工程引用按版本启用状态可能不同，实际以编译配置为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>开发模式</h2><p>三种使用方式</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>模式</th><th>说明</th><th>适用</th></tr></thead>
+        <tbody>
+          <tr><td>GUI 搭建</td><td>直接在图形界面上搭建视觉方案并运行。</td><td>验证算法、快速搭建流程。</td></tr>
+          <tr><td>GUI + SDK</td><td>在 GUI 搭建方案后，基于 SDK 做应用层二次开发。</td><td>集成到业务系统。</td></tr>
+          <tr><td>算子层开发</td><td>基于算子开发包封装自定义视觉工具并集成到检测流程。</td><td>扩展专用算法模块。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>解决方案结构</h2><p>源码组织</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>目录</th><th>职责</th></tr></thead>
+        <tbody>
+          <tr><td>Source/Apps/H.App.VisionMaster*</td><td>全量版、HALCON 版、OpenCV 版应用入口与共享 UI 库。</td></tr>
+          <tr><td>Source/VisionMaster/H.VisionMaster.*</td><td>相机、项目、检测记录、通信、节点分组、标定、分支、脚本等视觉业务模块。</td></tr>
+          <tr><td>Source/VisionMaster/Zoos</td><td>图像、视频与 HALCON 示例数据集。</td></tr>
+          <tr><td>Source/WPF-CommercialControl/Source/WPF-Control/Source</td><td>通用控件、扩展、模块、服务、主题与样式库。</td></tr>
+          <tr><td>Source/Nugets</td><td>NuGet 打包相关项目。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>与商用 VM 的差异</h2><p>以本平台为准</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>本平台</th><th>商用 VM 帮助</th></tr></thead>
+        <tbody>
+          <tr><td>授权</td><td>本地许可注册（机器码 + 注册码，H.Modules.License），无需加密狗</td><td>本机/远程加密狗、授权码</td></tr>
+          <tr><td>运行平台</td><td>Windows / .NET 8</td><td>Windows 7/10/11 + .NET Framework 4.6.1</td></tr>
+          <tr><td>算子体系</td><td>OpenCV / HALCON / ONNX 节点与插件扩展</td><td>自研算子与模块体系</td></tr>
+          <tr><td>技术支持</td><td>项目文档与源码</td><td>原厂服务渠道</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+</div>
+
+<aside class="toc">
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  onScroll();
+})();
+</script>
+</body>
+</html>

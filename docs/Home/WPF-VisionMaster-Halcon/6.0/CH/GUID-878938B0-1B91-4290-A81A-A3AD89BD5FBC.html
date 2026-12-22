@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>发送数据 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 通信</div>
+    <h1>发送数据 <span>完整指南</span></h1>
+    <p class="lead">把流程中组装的数据发送到数据队列、通信设备、全局/局部变量、视觉控制器或发送事件五种目标之一。上篇从现场视角讲清五种目标怎么选、数据怎么订阅、发送结果怎么读；下篇按源码里的 Tab 与分组逐项说明参数。</p>
+    <div class="hero-tags">
+      <span>分类：通信</span>
+      <span>输出至：数据队列 / 通信设备 / 变量管理 / 视觉控制器 / 发送事件</span>
+      <span>核心产出：模块状态 + 发送数据（16进制）</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>通信类，把流程内部数据发送到外部设备、变量、队列、控制器或发送事件</span></div>
+    <div class="meta"><b>输入底线</b><span>必须选定输出目标并至少配置一项有效发送数据或条件；通信设备模式要选到方案中已添加的设备</span></div>
+    <div class="meta"><b>核心产出</b><span>发送数据（本次实际发送的 16 进制串）、模块状态、耗时</span></div>
+    <div class="meta"><b>典型场景</b><span>测量结果上报 PLC / 上位机、OK/NG 触发 IO 电平、写入全局变量、投递数据队列、触发发送事件</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、五种输出目标怎么选、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看前提，再看参数</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用 发送数据</h3>
+        <ul class="clean">
+          <li>需要把测量结果、判定结果、字符串数据发给上位机、PLC 或串口 / TCP 设备。</li>
+          <li>需要按 OK / NG 条件控制视觉控制器 IO 输出电平反转，例如合格品放行、不合格品剔除。</li>
+          <li>需要把流程数据写入全局 / 局部变量，供其他流程或模块读取。</li>
+          <li>需要把数据投递到具名数据队列，供接收数据模块或其他节点按行取用。</li>
+          <li>需要把数据通过方案中已配置的发送事件发给绑定的通信设备。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>只想把外部设备 / 变量 / 队列的数据引入流程——用接收数据模块，它是本节点的反向入口。</li>
+          <li>只想把收到的字节流按协议拆字段——用协议解析模块，它通常是本节点的前序（协议组装 → 发送数据）。</li>
+          <li>没选输出目标、或没配任何发送数据 / 条件——运行会报未选择输出类型、未添加发送数据。</li>
+          <li>误以为本节点会改动图像——输入图像只作透传，节点不拥有也不释放继承图像。</li>
+          <li>误以为 PLC 走寄存器地址直接写——当前工程无地址服务，PLC 与非 PLC 一样以设备 SendData 发送数据。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>发送数据 = “输出至（五种目标）→ 订阅流程数据 → 按目标规则组装并发出 → 发布发送结果与模块状态”。它不改变流程图像，主要作为流程数据向外分发的出口。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：协议组装 → 发送数据 → 通信设备 / IO 输出</p></div>
+    <div class="card">
+      <svg viewBox="0 0 960 262" role="img" aria-label="源码节点流程图：协议组装把流程数据拼成发送文本，发送数据节点按输出目标投递，通信设备或视觉控制器接收并输出，虚线框标注五种输出目标与节点内部环节" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-sd-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-sd-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="960" height="262" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="60" y="86" width="150" height="64" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="135" y="112" fill="#fff" font-size="14" font-weight="600">协议组装</text>
+          <text x="135" y="132" fill="#9fb3c8" font-size="11">拼装发送文本</text>
+
+          <rect x="252" y="80" width="180" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="342" y="106" fill="#bff0e6" font-size="15" font-weight="600">发送数据</text>
+          <text x="342" y="126" fill="#8fc7bb" font-size="11">订阅数据 → 按目标发出</text>
+          <text x="342" y="144" fill="#8fc7bb" font-size="10">产出 16 进制发送数据</text>
+
+          <rect x="474" y="86" width="150" height="64" rx="10" fill="#1e2a3d" stroke="#44556a" stroke-dasharray="4 3"/>
+          <text x="549" y="112" fill="#b8c9d8" font-size="12">输出目标</text>
+          <text x="549" y="132" fill="#8fa2b6" font-size="10">五选一</text>
+
+          <rect x="666" y="86" width="150" height="64" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="741" y="112" fill="#fff" font-size="14" font-weight="600">外部设备 / IO</text>
+          <text x="741" y="132" fill="#9fb3c8" font-size="11">接收 / 电平反转</text>
+
+          <rect x="852" y="86" width="92" height="64" rx="10" fill="#1e2a3d" stroke="#44556a" stroke-dasharray="4 3"/>
+          <text x="898" y="112" fill="#b8c9d8" font-size="11">后续模块</text>
+          <text x="898" y="132" fill="#8fa2b6" font-size="10">订阅结果</text>
+
+          <line x1="210" y1="118" x2="252" y2="118" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-sd-flow)"/>
+          <line x1="432" y1="118" x2="474" y2="118" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-sd-flow)"/>
+          <line x1="624" y1="118" x2="666" y2="118" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-sd-flow)"/>
+          <line x1="816" y1="118" x2="852" y2="118" stroke="#7dd3c0" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow-sd-flow)"/>
+
+          <rect x="252" y="8" width="456" height="50" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="480" y="27" fill="#e8c08f" font-size="11">输出至：数据队列 / 通信设备 / 变量管理 / 视觉控制器 / 发送事件</text>
+          <text x="480" y="45" fill="#e8c08f" font-size="11">切换目标会刷新下方输出配置；只有当前目标的配置参与执行</text>
+          <line x1="480" y1="58" x2="342" y2="80" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-sd-note)"/>
+
+          <rect x="240" y="186" width="420" height="58" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="450" y="206" fill="#8ee6d8" font-size="11">节点内（非独立节点）：逐项订阅 · 16进制/结束符/分隔符组帧</text>
+          <text x="450" y="225" fill="#b8c9d8" font-size="11">OK/NG 条件触发 IO · UTF-8 字节转 16 进制结果</text>
+          <line x1="342" y1="156" x2="450" y2="186" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+        </g>
+      </svg>
+      <div class="caption">实线框为源码节点：协议组装 → 发送数据 → 外部设备 / IO；虚线框标注五种输出目标、切换方式与节点内部组帧环节。</div>
+    </div>
+    <div class="alt-flow"><b>关于输出目标：</b>发送数据有五种输出目标，切换“输出至”后下方输出配置随之刷新。数据队列把订阅数据写入具名 FIFO；通信设备把组帧字节发给设备；变量管理把值写入全局 / 局部变量；视觉控制器按 OK/NG 条件翻转 IO 电平；发送事件把值写入事件参数后由事件绑定设备发出。只有当前选中的目标参与执行，其它目标的配置保持序列化但不生效。本节点未启用位置修正，流程不需要“轮廓匹配 → 位置修正”这类前序。</div>
+    <div class="note"><b>输入底线：</b>必须先选定输出目标，并至少配置一项有效发送数据或条件。通信设备模式要选到已添加的设备并配置发送数据；数据队列 / 变量管理模式要能订阅到有效值；视觉控制器模式要订阅到 OK / NG 字符串；发送事件模式要选到已添加的发送事件。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>选目标 → 订阅 → 组帧 → 发出 → 发布结果</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>阶段</th><th>做了什么</th><th>对应的源码动作</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="7">主流程</td><td>选定输出目标</td><td>按“输出至”切到数据队列 / 通信设备 / 变量管理 / 视觉控制器 / 发送事件之一，只调用当前目标；未选中报“未选择输出类型”。</td></tr>
+          <tr><td>数据队列</td><td>逐项“选择队列 + 选择数据”，候选按队列类型（字符串）过滤；把订阅值 Enqueue 到进程内具名队列。</td></tr>
+          <tr><td>通信设备</td><td>逐项订阅组装文本：非 16 进制用分割符拼接、16 进制直接拼接；校验 HEX、UTF-8 转字节、可追加结束符，调用设备 SendData。</td></tr>
+          <tr><td>变量管理</td><td>逐项“选择变量 + 选择数据”，把订阅值写入目标变量的 Value，类型须与变量一致。</td></tr>
+          <tr><td>视觉控制器</td><td>读取各 IO 条件值，须为 OK / NG；匹配输出类型时执行 LineSelector → StrobeLineDuration → LineTriggerSoftware 电平反转。</td></tr>
+          <tr><td>发送事件</td><td>按所选事件的 AnalysisParameters 重建输出表，订阅值写入事件参数，TryBuild 组文本后经事件绑定设备发出。</td></tr>
+          <tr><td>发布结果</td><td>把目标返回的 SentHexData 写入“发送数据”结果；无数据流的目标（变量管理 / 视觉控制器）把成功消息转 16 进制。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>口径说明：</b>“16进制发送”开启时，发送文本按十六进制解析成字节（接受 0x 前缀、空格、-、,，长度须为偶数），结束符以字节追加；关闭时按 UTF-8 文本字节发送，可用分割符拼接各项，结束符以字符追加。两种模式的“发送数据”结果都是实际发送字节的十六进制文本。</div>
+    <div class="note warn"><b>关于实现范围：</b>数据队列是进程内具名 FIFO，由 ReceiveDataQueueManager 维护，仅在同一进程内有效，工程级队列服务尚未接入；PLC 设备的寄存器地址写入在当前工程无地址服务，仍以设备 SendData 发送数据；视觉控制器的参数名（LineSelector / StrobeLineDuration / LineTriggerSoftware）依赖相机协议；发送事件仅支持“文本-组装输出”事件，直接输出事件没有输入参数。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>控制量</th><th>建议</th><th>翻车症状</th><th>翻车症状</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="3">输出目标</td><td>输出至</td><td>发给外部设备选通信设备，写变量选变量管理，投递队列选数据队列，控制 IO 选视觉控制器，走方案事件选发送事件。</td><td>未选目标或配置为空 → 报未选择输出类型 / 未添加发送数据。</td></tr>
+          <tr><td>通信设备</td><td>通信设备模式下选方案中已添加的设备，设好 16 进制 / 结束符 / 分隔符。</td><td>未选设备 → 报未获取到通信设备数据。</td></tr>
+          <tr><td>忽略错误数据</td><td>多数据发送时希望部分项取值失败也继续，开启忽略错误数据。</td><td>某项订阅失败且未忽略 → 整次发送判 NG 并报该项名称。</td></tr>
+          <tr><td class="grp" rowspan="3">组帧</td><td>16进制发送</td><td>设备要求二进制帧时开启，并确认文本是合法 HEX（偶数位）。</td><td>HEX 长度奇数或含非法字符 → 报长度必须为偶数 / 无效 HEX 字符。</td></tr>
+          <tr><td>结束符 / 分隔符</td><td>按设备协议选择；16 进制模式无需分隔符，结束符可用 \r / \n / \r\n / ; / ,。</td><td>与接收端设置不一致 → 对方解析错位或读不到完整帧。</td></tr>
+          <tr><td>输出数据</td><td>逐项订阅前序模块结果；数据队列 / 变量管理需同类型，发送事件按事件参数订阅。</td><td>类型不匹配或未订阅 → 报数据类型不匹配 / 未配置订阅。</td></tr>
+          <tr><td class="grp" rowspan="2">专用目标</td><td>IO 输出条件</td><td>视觉控制器模式订阅 OK / NG 字符串，设置 OK 时输出或 NG 时输出。</td><td>条件值不是 OK / NG → 报 IO 输出条件不是 OK/NG，IO 不动作。</td></tr>
+          <tr><td>发送事件</td><td>选已添加的“文本-组装输出”事件，输出数据按事件参数订阅。</td><td>选了直接输出事件 → 报所选发送事件不支持参数订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>状态 / 数据两层分开看</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>层级</th><th>结果</th><th>怎么看</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">状态</td><td>模块状态 / 耗时</td><td>模块状态 1 = OK（绿）、0 = NG（红）；耗时为本节点单次运行时长。</td></tr>
+          <tr><td class="grp" rowspan="1">数据</td><td>发送数据</td><td>本次实际发送字节的十六进制文本；通信设备 / 数据队列 / 发送事件模式来自真实发送字节，变量管理 / 视觉控制器模式为成功消息的 UTF-8 十六进制。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>报“未选择输出类型”：确认“输出至”选了五种目标之一，并检查对应输出配置不为空。</li>
+      <li>报“未获取到通信设备数据”：通信设备模式下确认方案中已添加并选中对应设备。</li>
+      <li>报“未添加发送数据 / 未获取到有效发送数据”：通信设备模式至少添加一项发送数据并订阅到有效值。</li>
+      <li>报“HEX 数据长度必须为偶数 / 无效 HEX 字符”：检查 16 进制模式的发送文本，去掉单数位和非法字符。</li>
+      <li>对方收到乱码：核对 16 进制发送、结束符、分隔符是否与接收端设置一致。</li>
+      <li>报“数据类型不匹配”：数据队列 / 变量管理模式确认订阅值与目标队列 / 变量同类型。</li>
+      <li>报“IO 输出条件不是 OK/NG”：视觉控制器模式确认条件订阅的是 OK / NG 字符串。</li>
+      <li>IO 不动作：核对输出类型（OK 时输出 / NG 时输出）与相机支持的 IO 参数名。</li>
+      <li>报“所选发送事件不支持参数订阅”：改用“文本-组装输出”类型的发送事件。</li>
+      <li>“发送数据”结果为空或异常：先看模块状态是否 OK，再看当前输出目标是否真正产生了数据流。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-detail">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按源码里的 Tab 与分组逐项说明：运行参数 → 基本参数 → 结果显示 → 结果参数 → 流程控制 → 显示参数 → 其他参数 → 推荐配置顺序。</p>
+  </div>
+
+  <div class="note"><b>关于继承项：</b>本节点继承链为 SendCommunicationIONodeData → CommunicationNodeDataBase → InhertImageNodeDataBase → ExclusionNodeDataBase → ROINodeDataBase。节点未重写 ROI / 屏蔽区 presenter，也不使用位置修正配置，这些继承项在属性面板不显示，逐行标注“当前节点未启用，不显示”；输入图像只作透传，节点不拥有也不释放继承图像。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 输出配置 / 输出数据</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>默认 / 范围 · 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">输出配置</td><td>输出至</td><td>单选：数据队列 / 通信设备 / 变量管理 / 视觉控制器 / 发送事件。切换刷新下方输出配置，只有当前目标参与执行。</td><td>默认通信设备（枚举值 0）。</td></tr>
+          <tr><td class="grp" rowspan="4">数据队列</td><td>忽略错误数据</td><td>多数据发送时忽略部分订阅失败项，继续发送其余数据。</td><td>默认关；<span class="cond">输出至 = 数据队列时显示</span>。</td></tr>
+          <tr><td>数据队列</td><td>指定具名数据队列作为写入目标，候选来自进程内已注册队列。</td><td><span class="cond">输出至 = 数据队列时显示</span>。</td></tr>
+          <tr><td>输出数据 - 选择队列</td><td>逐项选择目标队列，切换时清空该项“选择数据”。</td><td><span class="cond">输出至 = 数据队列时显示</span>。</td></tr>
+          <tr><td>输出数据 - 选择数据</td><td>逐项订阅写入队列的值，只列出与所选队列同类型（字符串）的数据。</td><td><span class="cond">输出至 = 数据队列时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="7">通信设备</td><td>通信设备</td><td>从方案中已添加的通信设备中选择目标设备，执行时调用其 SendData。</td><td><span class="cond">输出至 = 通信设备时显示</span>；PLC / 非 PLC 均走 SendData。</td></tr>
+          <tr><td>忽略错误数据属性</td><td>多数据发送时忽略部分取值失败项，继续组装其余数据。</td><td>默认关；<span class="cond">输出至 = 通信设备时显示</span>。</td></tr>
+          <tr><td>16进制发送</td><td>开启按十六进制解析发送文本为字节；关闭按 UTF-8 文本字节发送。</td><td>默认关；<span class="cond">输出至 = 通信设备时显示</span>。</td></tr>
+          <tr><td>结束符（开关 / 取值）</td><td>每次发送数据末尾追加的结束符，选项 \r / \n / \r\n / ; / ,。</td><td>默认关；取值仅在开启时显示。</td></tr>
+          <tr><td>分割符（开关 / 取值）</td><td>非 16 进制模式下各发送数据之间的分隔符，可下拉选择或自定义。</td><td>默认开；<span class="cond">16进制发送关闭时显示</span>。</td></tr>
+          <tr><td>发送数据（内容）</td><td>逐项订阅需输出的数据；忽略错误开启时失败项跳过。</td><td><span class="cond">输出至 = 通信设备时显示</span>。</td></tr>
+          <tr><td>发送字节组帧</td><td>非 16 进制：分割符拼接后 UTF-8 编码；16 进制：校验 HEX 后转字节；均可追加结束符字节。</td><td>内部逻辑；HEX 长度须为偶数。</td></tr>
+          <tr><td class="grp" rowspan="3">变量管理</td><td>忽略错误数据属性</td><td>多数据设置时忽略部分失败项，继续设置其余变量。</td><td>默认关；<span class="cond">输出至 = 变量管理时显示</span>。</td></tr>
+          <tr><td>设置变量 - 选择变量</td><td>逐项选择要写入的全局 / 局部变量，切换时清空该项“选择数据”。</td><td><span class="cond">输出至 = 变量管理时显示</span>。</td></tr>
+          <tr><td>设置变量 - 选择数据</td><td>逐项订阅写入变量的值，只列出与所选变量同类型的数据。</td><td><span class="cond">输出至 = 变量管理时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="5">视觉控制器</td><td>视觉控制器</td><td>从相机管理中的 IO 控制器选择，显示对应品牌型号。</td><td><span class="cond">输出至 = 视觉控制器时显示</span>。</td></tr>
+          <tr><td>控制器型号</td><td>只读显示所选视觉控制器的品牌型号。</td><td>自动显示，无需配置。</td></tr>
+          <tr><td>忽略持续时间</td><td>开启后不写电平保持时长 StrobeLineDuration，由控制器侧保持反转直到下次触发。</td><td>默认关。</td></tr>
+          <tr><td>输出类型</td><td>单选：OK 时输出 / NG 时输出，决定哪种结果触发 IO 电平反转。</td><td>默认 OK 时输出。</td></tr>
+          <tr><td>IO输出条件</td><td>逐项订阅 string 结果，须为 OK / NG；满足输出类型的项触发 IO。</td><td><span class="cond">输出至 = 视觉控制器时显示</span>；默认已含一项。</td></tr>
+          <tr><td class="grp" rowspan="3">发送事件</td><td>发送事件</td><td>从方案中已添加的发送事件中选择，切换按事件分析参数重建输出数据表。</td><td><span class="cond">输出至 = 发送事件时显示</span>。</td></tr>
+          <tr><td>忽略错误数据</td><td>多参数订阅时忽略部分失败项，继续写入其余参数。</td><td>默认关。</td></tr>
+          <tr><td>输出数据（序号 / 名称 / 类型 / 订阅）</td><td>按所选事件参数逐项订阅数据源；序号 / 名称 / 类型只读，订阅可填。</td><td><span class="cond">输出至 = 发送事件时显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td><td>形状 / 图像掩膜的切换项。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点不裁剪图像，只发送数据。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅同尺寸掩膜作为有效区域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>选择ROI</td><td>选择前序 ROI 结果作为处理区域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>形状</td><td>选择 ROI 绘制形状。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI参数</td><td>显示或隐藏 ROI 形状参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI区域（形状参数）</td><td>当前 ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>输出有效区域二值掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序屏蔽区，从有效区域中扣除。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息 / 点 / 坐标输入基准与运行位姿，修正 ROI。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>项目</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>结果图形</td><td>基类结果图形框架；本节点不产出图像类结果图形。</td><td><span class="cond">当前节点未启用，不显示</span>；发送结果在“结果参数”与下游订阅中使用。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由输出目标调用是否成功决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 {结果名} 插入本节点结果，用 [] 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入模块状态；可插入发送数据等结果。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td>只读内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读，供后续模块订阅</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>耗时（ms）</td><td>float</td><td>本节点单次运行耗时，由框架统一统计。</td></tr>
+          <tr><td>模块状态</td><td>int</td><td>0 = NG（红），1 = OK（绿）。</td></tr>
+          <tr><td>发送数据</td><td>string（hex）</td><td>本次模块实际发送的 16 进制数据；来自目标返回的 SentHexData，无数据流目标则为成功消息的 UTF-8 十六进制。</td></tr>
+          <tr><td>文本结果</td><td>string</td><td>只读内容解析后的文本数据，归属“结果参数”Tab。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于“发送数据”结果：</b>通信设备 / 数据队列 / 发送事件模式发布的是真实发送字节的十六进制文本；变量管理 / 视觉控制器模式没有数据流，发布的是执行成功消息的 UTF-8 十六进制。Clear 时会把该结果清空。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>执行方式</td><td>本节点在流程中以串行还是并行方式执行。</td><td>常规保持默认；流程级设为“并行”时会覆盖各节点的单独设置。</td></tr>
+          <tr><td>条件执行</td><td>按表达式判断是否执行本节点。</td><td>需要按工况跳过发送时再配。</td></tr>
+          <tr><td>超时时间</td><td>节点执行超过该时间即判定超时。</td><td>按节拍与设备响应速度设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>注意：</b>流程级“执行方式”设为“并行”时会覆盖各节点的单独设置，只有流程级为“串行”时节点自身设置才按值生效。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>节点在流程图中显示的标题文字。</td><td>按工艺含义命名，便于现场识别；不影响计算。</td></tr>
+          <tr><td>输出历史记录</td><td><span class="pill">开</span><span class="pill">关</span>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>常规保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div>
+    <div class="note"><b>说明：</b>“其他参数”Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与发送数据业务无关，也不参与发送，保持默认即可。数据队列由 ReceiveDataQueueManager 维护，仅在同一进程内有效；工程级队列服务接入后替换队列候选与写入目标即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>先确定输出目标：发给设备、写变量、投队列、控制 IO 还是走事件，据此选好“输出至”。</li>
+      <li>通信设备模式：在方案中配好通信设备，选中设备，按需开启 16 进制发送并设置结束符 / 分隔符。</li>
+      <li>逐项添加“发送数据”，订阅前序模块结果；需要拼帧的先用协议组装模块准备好文本。</li>
+      <li>数据队列 / 变量管理模式：逐项“选择队列 / 变量 + 选择数据”，注意类型一致；多数据可开启忽略错误数据。</li>
+      <li>视觉控制器模式：选好 IO 控制器与输出类型，逐项订阅 OK / NG 条件。</li>
+      <li>发送事件模式：选“文本-组装输出”类型的事件，按事件参数逐项订阅数据源。</li>
+      <li>运行节点，先看模块状态为 OK，再看“发送数据”结果是否为预期的十六进制内容，最后到设备 / 变量 / 队列侧核对。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-CC43114B-3D6C-42D8-A167-8918A2D278E3.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>通信 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+</body>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

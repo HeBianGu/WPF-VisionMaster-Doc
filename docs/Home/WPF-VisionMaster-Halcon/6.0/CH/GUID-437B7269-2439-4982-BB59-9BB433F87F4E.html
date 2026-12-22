@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>点集 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 逻辑工具</div>
+    <h1>点集 <span>完整指南</span></h1>
+    <p class="lead">把其他模块输出的点或坐标收拢成一份二维点集，供图形拟合、对位、通信等后续模块一次性取用。支持循环使能，配合 Group 模块逐轮汇集特征点。上篇现场视角的速查卡，下篇源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：逻辑工具</span>
+      <span>输入：点 / 点X+点Y 订阅列表（≤16 项）</span>
+      <span>输出：点集 + 点X + 点Y + 点数</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>多点订阅 → 一份二维点集</span></div>
+    <div class="meta"><b>输入形式</b><span>按点 / 按坐标，最多 16 项</span></div>
+    <div class="meta"><b>循环汇集</b><span>循环使能 + Group 逐轮追加</span></div>
+    <div class="meta"><b>典型场景</b><span>圆心/顶点集合 → 图形拟合</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>把散落在多个模块里的点收成一份集合</p></div>
+  <div class="two-col">
+  <div class="card use-card">
+    <h3>适合用它</h3>
+    <ul class="clean">
+      <li>前序有多个模块各自给出点（圆心、顶点、交点等），后续要一次性拿到整组点——如两个圆查找的圆心点合成点集。</li>
+      <li>要把点集交给图形拟合工具，拟合直线、圆、椭圆等形状；本节点输出可直接作为其特征点输入。</li>
+      <li>点在循环里逐轮产生（如相机移动/多工位扫描），想开启循环使能、配合 Group 模块把每轮的点汇集到一份输出。</li>
+      <li>手里只有 X、Y 两个独立坐标值（来自通信、计算等），用"按坐标"分别订阅即可组点。</li>
+    </ul>
+  </div>
+  <div class="card avoid-card">
+    <h3>不适合用它</h3>
+    <ul class="clean">
+      <li>只有一个点要往下传——直接订阅那个点结果即可，无需经过点集。</li>
+      <li>需要超过 16 项点——实现层硬性上限 16，超出会失败；请拆分流程或改用其他汇集方式。</li>
+      <li>需要坐标变换/标定换算——本节点不改动坐标，原样输出；要变换请在前序或用标定类模块处理。</li>
+      <li>订阅值是 nan/inf 或无效引用——非有限坐标会导致整次失败并清空结果，不是跳过该项。</li>
+    </ul>
+  </div>
+</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+  <div class="card flow-card">
+<div class="caption">图 1 · 典型链路：两个圆心点汇成点集，交给图形拟合；循环场景放在 Group 内逐轮追加</div>
+<svg viewBox="0 0 1000 350" role="img" aria-label="圆查找A与圆查找B各自输出圆心点，订阅到点集模块的按点列表，点集输出点集、点X、点Y、点数，交给图形拟合拟合直线圆椭圆；循环场景把点集放入Group模块逐轮汇集；橙色虚线框表示节点内部的点列表与循环使能">
+  <defs>
+    <marker id="arrow-ps-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ea580c"/>
+    </marker>
+    <marker id="arrow-ps-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#0f766e"/>
+    </marker>
+  </defs>
+  <rect x="20" y="46" width="140" height="50" rx="12" fill="#0f766e"/>
+  <text x="90" y="77" text-anchor="middle" fill="#fff" font-size="14">圆查找 A</text>
+  <rect x="20" y="156" width="140" height="50" rx="12" fill="#0f766e"/>
+  <text x="90" y="187" text-anchor="middle" fill="#fff" font-size="14">圆查找 B</text>
+  <line x1="160" y1="71" x2="380" y2="140" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ps-main)"/>
+  <line x1="160" y1="181" x2="380" y2="180" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ps-main)"/>
+  <rect x="382" y="128" width="176" height="84" rx="12" fill="#7c3aed"/>
+  <text x="470" y="160" text-anchor="middle" fill="#fff" font-size="16">点集</text>
+  <text x="470" y="184" text-anchor="middle" fill="#efe7ff" font-size="11">按点 / 按坐标订阅</text>
+  <line x1="558" y1="170" x2="626" y2="96" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ps-main)"/>
+  <line x1="558" y1="170" x2="626" y2="244" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-ps-main)"/>
+  <rect x="628" y="62" width="168" height="68" rx="12" fill="#0f766e"/>
+  <text x="712" y="90" text-anchor="middle" fill="#fff" font-size="14">点集 / 点X / 点Y</text>
+  <text x="712" y="112" text-anchor="middle" fill="#c7f0e8" font-size="12">点数（下游订阅）</text>
+  <rect x="628" y="210" width="168" height="68" rx="12" fill="#0f766e"/>
+  <text x="712" y="238" text-anchor="middle" fill="#fff" font-size="14">图形拟合</text>
+  <text x="712" y="260" text-anchor="middle" fill="#c7f0e8" font-size="12">直线 / 圆 / 椭圆</text>
+  <rect x="326" y="14" width="288" height="48" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="470" y="34" text-anchor="middle" fill="#9a3412" font-size="12">节点内：点列表（≤16）+ 循环使能</text>
+  <text x="470" y="52" text-anchor="middle" fill="#9a3412" font-size="11">按序输出，保留重复点与原点</text>
+  <line x1="470" y1="62" x2="470" y2="126" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-ps-note)"/>
+  <rect x="20" y="276" width="776" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed" stroke-dasharray="6 4"/>
+  <text x="408" y="305" text-anchor="middle" fill="#5b21b6" font-size="12">循环场景：把点集放入 Group 模块，开启循环使能，每轮 Group 从空集合开始、按执行顺序追加</text>
+  <text x="500" y="340" text-anchor="middle" fill="#5b6b7c" font-size="11">实线 = 源码节点；橙色虚线框 = 节点内部项；紫色虚线框 = 循环用法</text>
+</svg>
+</div>
+<div class="note"><b>组合思路：</b>点集负责"点 → 集合"的汇集，拟合交给下游「图形拟合」类工具——把本节点输出的「点集」订阅给拟合模块的点输入即可。要逐轮汇集时，把点集放进 Group 模块并开启「循环使能」，每轮的点会被追加到同一份输出点集。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>五步把多路订阅折成一个点集</p></div>
+  <div class="card flow-card">
+<div class="caption">图 2 · 一次调用的收敛路径</div>
+<svg viewBox="0 0 1000 260" role="img" aria-label="点集五步收敛：校验点列表在1到16项之间，按列表顺序逐项读取点或XY坐标并要求有限数值，任一项订阅失败或非有限坐标则整次失败并清空，循环使能则把本轮点追加到循环缓存并从缓存构造点集，否则直接构造点集，最后刷新结果图形与呈现">
+  <rect x="20" y="20" width="960" height="220" rx="16" fill="#0d1624"/>
+  <g fill="#8ee6d8" font-size="13">
+    <text x="40" y="52">STEP 01</text><text x="40" y="102">STEP 02</text>
+    <text x="40" y="152">STEP 03</text><text x="40" y="202">STEP 04 → 05</text>
+  </g>
+  <g fill="#d7e3ef" font-size="13">
+    <text x="140" y="52">校验点集列表：须为 1–16 项，无空项</text>
+    <text x="140" y="102">按列表顺序逐项读取点 / 点X+点Y，要求 X、Y 均为有限值</text>
+    <text x="140" y="152">任一项订阅失败或非有限坐标 → 整次失败，清空结果与循环缓存</text>
+    <text x="140" y="202">循环则追加到循环缓存再构造点集，否则直接构造；刷新结果图形</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>一句话收敛：</b>先确认列表有 1–16 项，再按列表顺序把每一项的点或 X/Y 坐标读成有限数值；任何一项订阅失败或坐标非有限，整次就失败并清空结果与循环缓存。全部有效则按序构造点集——循环使能时先把本轮点追加进循环缓存（每轮 Group 从空开始），再从缓存构造；最后刷新结果显示。重复点与原点都会保留。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按「先加列表、再接订阅、最后定循环」的顺序</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead><tbody><tr><td>点集列表</td><td>逐项订阅：按点（一个 Point）或按坐标（点X + 点Y）</td><td>用"按点"加圆心/顶点；只有两个独立数值时用"按坐标"。最多 16 项，按列表顺序输出。</td><td>列表为空或超 16 项会失败；某项订阅不到或坐标非有限会整次失败</td></tr><tr><td>循环使能</td><td>是否把每轮循环得到的点追加到输出点集</td><td>放在 Group 内逐轮汇集时开启；普通单次执行保持关闭。改动会清空结果。</td><td>不做循环却开启 → 多轮执行会把点不断累加，看似"重复点变多"</td></tr></tbody></table></div>
+<div class="note warn"><b>坐标不换算：</b>点集只做汇集，<strong>不做任何坐标变换</strong>。点用于图像叠加显示时，请订阅<strong>当前图像坐标系</strong>下的点/坐标；约定 X 向右、Y 向下，单位为像素。若前序给的是标定前坐标或另一幅图的坐标，需先自行换算再接入。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>点集、两套坐标、点数，四者索引一致</p></div>
+  <div class="result-grid">
+  <div class="result-card"><h3>点集结果</h3><sub>Points · 只读可订阅</sub><ul><li>按输入列表及循环顺序组合的二维点集合</li><li>可同时显示几何样式并供下游订阅</li></ul></div>
+  <div class="result-card"><h3>点X / 点Y</h3><sub>DoubleCollection · 只读可订阅</sub><ul><li>与点集索引一一对应的 X、Y 坐标集合</li><li>可直接作为拟合/通信的输入序列</li></ul></div>
+  <div class="result-card"><h3>点数</h3><sub>int · 只读可订阅</sub><ul><li>当前点集的点数量</li><li>循环汇集后随累计点数增长</li></ul></div>
+</div>
+<div class="note"><b>读结果要点：</b>点集、点X、点Y、点数四项均为只读结果，索引一一对应；点集结果另带可保存的几何显示样式（在结果显示里配置）。执行前、失败及 Clear 都会清空结果并刷新显示——但自动执行前的 Clear 只重置公开结果，不丢弃循环缓存（除非发生失败），这样循环汇集才不会被中途抹掉。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按报错原文从上到下查</p></div>
+  <ol class="checklist"><li>报「点集必须包含 1 至 16 项点数据」→ 列表为空或超过 16 项，增删到 1–16 项之间。</li><li>报「点集参数中存在空项」→ 列表里某一项为空对象，删除该行重新添加。</li><li>报「第 N 项…无效订阅或非有限坐标」→ 第 N 项没订阅到点/坐标，或读到 nan、inf；检查前序是否成功产出有限数值。</li><li>按坐标时始终失败 → 确认点X、点Y 两项都订阅到了 double 值，缺一项即失败。</li><li>循环下点数不增长 → 确认「循环使能」已开、节点放在 Group 内，且前序每轮确实产出新点。</li><li>循环下点数异常翻倍 → 检查是否误开循环使能却做了多次非 Group 连续执行；Group 外连续执行会累加到显式 Clear。</li><li>点叠加到图像上位置不对 → 坐标不做变换，确认订阅的是当前图像坐标系的点，X 向右、Y 向下、单位像素。</li><li>拟合工具读不到点 → 确认订阅的是「点集」（或点X/点Y），而不是单点结果；且本节点状态为 OK（NG 时结果已清空）。</li><li>改了循环使能后旧点没了 → 属正常：切换循环使能会调用 Clear 清空结果。</li><li>执行失败后循环缓存丢失 → 属正常：失败会清空结果与循环缓存，修正后从新一轮重新开始汇集。</li></ol>
+</section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于 Tab 与继承项：</b>点集节点 <code>PointSetNodeData</code> 继承 InhertImageNodeDataBase，<strong>显式 GetUseTabNames() 返回基本参数 / 结果显示 / 结果参数三个 Tab</strong>（与只返回两个 Tab 的节点不同——本节点点集结果带可显示几何样式，故启用「结果显示」Tab，其中「点集」显示样式生效）。ROI、屏蔽区、位置修正等图像预处理继承项未在本节点配置，表中保留行并标注「当前节点未启用，不显示」。本节点原样传递共享图像，不修改、不释放它。
+  </div>
+
+<section class="section">
+  <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：基本参数 · 节点自有主参数（列表项在表后）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>点集列表</td><td>PointKeyParametersPresenter 列表，默认空</td><td>按列表顺序逐项订阅点或坐标，组合成点集；两项列表项类型可混用，1–16 项，超出或为空会失败。</td><td>"按点"或"按坐标"添加，"删除"移除；无排序箭头，按添加顺序输出</td></tr><tr><td>循环使能</td><td>bool，默认 false</td><td>开启后把每次循环得到的点追加到输出点集；配合 Group 模块汇集。改动该值会调用 Clear 清空结果。</td><td>开关切换；循环汇集场景开启</td></tr></tbody></table></div>
+  <div class="card table-wrap"><table><thead><tr><th>列表项</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>点（按点）</td><td>IInputExpressionKey（点订阅，GetPointFromKeys），默认未选</td><td>订阅前序输出的一个 Point（如圆心、顶点）；候选键 = 前序点类型表达式。读取为 Point，X、Y 均须有限。</td><td>下拉选前序点结果</td></tr><tr><td>点X（按坐标）</td><td>IInputExpressionKey（double 订阅，GetDoubleFromKeys），默认未选</td><td>订阅前序的一个 double 值作为 X 坐标；与「点Y」成对使用。</td><td>下拉选前序浮点结果</td></tr><tr><td>点Y（按坐标）</td><td>IInputExpressionKey（double 订阅，GetDoubleFromKeys），默认未选</td><td>订阅前序的一个 double 值作为 Y 坐标；与「点X」成对使用。</td><td>下拉选前序浮点结果</td></tr></tbody></table></div>
+  <div class="note"><b>实现要点：</b>上限 MaximumPointCount = 16；ToPoints() 校验列表非空且 ≤16，逐项调用 GetExpressionValue()：按点项读取 Point，按坐标项分别读取 X、Y 两个 double，任一项未订阅成功或 X/Y 非有限（double.IsFinite）即整次失败并清空结果及循环缓存。列表内两种项可混合、可保留重复点与原点，输出严格按列表顺序。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项（按 Order 排，均未启用）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>继承的图像输入，作为流程图像来源；本节点原样传递、不修改、不释放共享图像。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="7">ROI区域</td><td>ROI区域类型</td><td>继承的 ROI 类型设置。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>掩膜图像</td><td>继承的掩膜输入。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>继承方式</td><td>ROI 的继承来源方式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI创建</td><td>是否创建 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择ROI</td><td>选择已有 ROI。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>形状</td><td>ROI 的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>ROI参数</td><td>ROI 的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="4">屏蔽区</td><td>屏蔽区创建</td><td>是否创建屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>选择屏蔽区</td><td>选择已有屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区形状</td><td>屏蔽区的几何形状。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td>屏蔽区参数</td><td>屏蔽区的具体几何参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>继承的位置修正开关；本节点只汇集坐标、不改图像，未启用。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 本节点已启用（点集几何显示样式生效）</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件 / 设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="1">图像显示</td><td>点集</td><td>VisionPointsStyledInput：把点集结果作为二维点显示在图像上，显示样式可保存；Style 的设置会随点集结果同步刷新。</td><td><span class="cond">已启用</span>，按需设置点样式</td></tr><tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>本节点无个数/字符判断开关；点集是否成功生成见模块状态（OK/NG）。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr><tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式，用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td>可注入点X / 点Y / 点数；按需编辑</td></tr><tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡</td></tr><tr><td>OK颜色</td><td>状态为 OK 时的文字颜色。</td><td>按现场可读性选</td></tr><tr><td>NG颜色</td><td>状态为 NG 时的文字颜色。</td><td>与 OK 色区分</td></tr><tr><td>字号</td><td>结果文本的字号大小。</td><td>按屏幕分辨率调整</td></tr><tr><td>透明度</td><td>结果文本的透明度。</td><td>背景复杂时降低</td></tr><tr><td>自动缩放</td><td>文本是否随图像缩放。</td><td>一般保持默认</td></tr><tr><td>文本结果</td><td>ITextDisplayInput 解析后的文本数据。</td><td><span class="cond">只读</span>，供下游订阅</td></tr></tbody></table></div>
+  <div class="note"><b>几何显示：</b>点集节点是少数显式启用「结果显示」Tab 的节点——新增的 <code>PointsStyledInputResult</code>（名为"点集"）独立承载可保存的显示样式，不改变原有结果属性。每次写入点集结果会同步把几何设置到该 Style 上，并在刷新结果图形/呈现时一并更新显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 只读可订阅</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义读法</th><th>备注</th></tr></thead><tbody><tr><td>点集结果</td><td>Points 型，按输入列表及循环执行顺序组合的二维坐标集合。</td><td><span class="cond">只读</span>，可订阅；驱动几何显示样式</td></tr><tr><td>点X</td><td>DoubleCollection 型，与点集索引一致的 X 坐标集合。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>点Y</td><td>DoubleCollection 型，与点集索引一致的 Y 坐标集合。</td><td><span class="cond">只读</span>，可订阅</td></tr><tr><td>点数</td><td>int 型，当前点集的点数量。</td><td><span class="cond">只读</span>，可订阅</td></tr></tbody></table></div>
+  <div class="note"><b>刷新与清空时机：</b>成功后写入点集结果（同时联动点X、点Y、点数）并调用 RefreshResults() 刷新 ResultShapes / ResultPresenters。ResetResults() 会清空点集并刷新。循环缓存 <code>_loopPoints</code> 仅在「非循环」或「Group 首轮（CompletedLoopCountResult == 0）」或「失败」时清空——自动执行前的 Clear 只重置公开结果、不丢弃循环缓存（由 _preserveLoopPointsOnClear 标记控制），显式 Clear 才彻底清空，从而保证逐轮汇集不中断。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用</p></div>
+  <div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr><tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab；保持默认</span></td></tr></tbody></table></div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留 / 本节点未启用</p></div>
+  <div class="note"><b>其他参数 Tab：</b>框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames() 不含该 Tab，属性面板不显示。</div>
+</section>
+<section class="section">
+  <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+  <ol class="steps"><li>把能产出点的前序模块（圆查找、顶点检测、点线/点圆测量等）连到点集，确认要订阅的点结果可用。</li><li>在「点集列表」用"按点"逐项订阅前序点结果；若只有两个独立数值，改用"按坐标"分别订阅点X、点Y。总数控制在 1–16 项。</li><li>核对点的坐标系：本节点不做变换，订阅当前图像坐标系下的点（X 向右、Y 向下、单位像素）。</li><li>需要逐轮汇集时，把点集放进 Group 模块并开启「循环使能」；普通单次执行保持关闭。</li><li>运行后查看「点集结果 / 点X / 点Y / 点数」；把「点集」订阅给下游图形拟合等模块即可继续处理。</li><li>按报错清单核对订阅是否成功、坐标是否有限、点数是否符合预期；失败时结果会被清空，修正后重跑。</li></ol>
+</section>
+  <a class="next-doc" href="GUID-747E5498-45D7-4F97-A895-DB7D69517C9E.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>逻辑工具 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

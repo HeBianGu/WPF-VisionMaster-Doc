@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>灰度匹配 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 定位</div>
+    <h1>灰度匹配 <span>完整指南</span></h1>
+    <p class="lead">用灰度归一化互相关（NCC）模板在检测区域找目标——不用边缘点，靠整块灰度分布算相似度，因此边缘不明显、光照或曝光变化时比轮廓类匹配更稳。上篇讲现场怎么调、和轮廓类匹配怎么选，下篇按 Tab 与分组逐项拆参数。</p>
+    <div class="hero-tags">
+      <span>分类：定位</span>
+      <span>输入：byte 灰度 / RGB 图像</span>
+      <span>特征：NCC 灰度归一化互相关</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>灰度模板（NCC） → 角度搜索 → 多模板去重 → 排序截断 → 结果判断</span></div>
+    <div class="meta"><b>输入底线</b><span>byte 灰度或 RGB；RGB 先转灰度；至少勾选一个已创建 NCC 模型的灰度模板</span></div>
+    <div class="meta"><b>核心产出</b><span>匹配点、框中心、角度、分数、匹配框列表、检测区域、屏蔽区点集</span></div>
+    <div class="meta"><b>典型场景</b><span>边缘不明显的物体定位/计数/方向判断、来料位姿补偿、光照变化场景</span></div>
+  </div>
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+<section class="section"><div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景：边缘清不清楚、光照稳不稳</p></div>    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>目标边缘不明显、轮廓一致性差：包装盒、标签、软性物体，用灰度分布比轮廓稳。</li>
+          <li>光源或相机曝光会变化：官方说明灰度匹配在曝光变化下仍能匹配到目标。</li>
+          <li>按灰度特征定位与计数：统计画面里同类物体个数，交给脚本或发送数据。</li>
+          <li>要先求一个大致位姿再让下游 ROI 跟随来料（位置修正），对精度要求不苛刻。</li>
+          <li>目标有旋转（无尺度缩放）：靠角度范围搜索旋转目标，NCC 对整体灰度变化容忍度高。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>目标会被等比例缩放：本节点只有角度搜索，NCC 模型不含尺度维度，尺度变化会漏检。</li>
+          <li>要拿到变换后的轮廓点集：灰度匹配不输出轮廓，需要轮廓请用轮廓匹配类节点。</li>
+          <li>需要独立 X/Y 缩放、横切变形，或用 VisionMaster 私有模板文件——本实现不支持。</li>
+          <li>背景灰度与目标太接近：NCC 区分度不够，容易误匹配，先改善成像或换特征。</li>
+          <li>模板建模时没设起始/终止角度，运行参数再宽也搜不到——角度取两者交集。</li>
+        </ul>
+      </div>
+    </div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>官方示例：全局相机 → 灰度匹配 → 脚本 → 发送数据（包装盒计数）</p></div>    <div class="flowchart"><svg viewBox="0 0 1220 260" role="img" aria-label="灰度匹配包装盒计数流程：全局相机、灰度匹配、脚本、发送数据；灰度匹配输出匹配个数供脚本订阅">
+      <defs>
+        <marker id="arrow-gt-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#5eead4"/></marker>
+        <marker id="arrow-gt-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#2dd4bf"/></marker>
+        <marker id="arrow-gt-warn" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#fb923c"/></marker>
+      </defs>
+      <rect x="20" y="62" width="180" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="110" y="90" fill="#fff" font-size="15" text-anchor="middle">全局相机</text>
+      <text x="110" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">采集图像</text>
+      <rect x="270" y="62" width="180" height="72" rx="12" fill="#3b1d95" stroke="#c4b5fd"/>
+      <text x="360" y="90" fill="#fff" font-size="15" text-anchor="middle">灰度匹配</text>
+      <text x="360" y="112" fill="#ddd6fe" font-size="11" text-anchor="middle">NCC 模板定位计数</text>
+      <rect x="520" y="62" width="180" height="72" rx="12" fill="#134e4a" stroke="#5eead4"/>
+      <text x="610" y="90" fill="#fff" font-size="15" text-anchor="middle">脚本</text>
+      <text x="610" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">订阅个数并处理</text>
+      <rect x="770" y="62" width="190" height="72" rx="12" fill="#16283d" stroke="#5eead4"/>
+      <text x="865" y="90" fill="#fff" font-size="15" text-anchor="middle">发送数据</text>
+      <text x="865" y="112" fill="#8ee6d8" font-size="11" text-anchor="middle">输出计数数据</text>
+      <line x1="200" y1="98" x2="266" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gt-main)"/>
+      <line x1="450" y1="98" x2="516" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gt-main)"/>
+      <line x1="700" y1="98" x2="766" y2="98" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gt-main)"/>
+      <rect x="270" y="178" width="250" height="62" rx="10" fill="#0d1624" stroke="#2dd4bf" stroke-dasharray="5 4"/>
+      <text x="395" y="199" fill="#8ee6d8" font-size="11" text-anchor="middle">匹配框中心 + 角度 + 匹配个数</text>
+      <text x="395" y="217" fill="#8ee6d8" font-size="11" text-anchor="middle">供脚本订阅 / 供位置修正用位姿</text>
+      <line x1="360" y1="138" x2="380" y2="174" stroke="#2dd4bf" stroke-dasharray="5 4" marker-end="url(#arrow-gt-note)"/>
+      <rect x="600" y="178" width="360" height="62" rx="10" fill="#0d1624" stroke="#fb923c" stroke-dasharray="5 4"/>
+      <text x="780" y="199" fill="#fed7aa" font-size="11" text-anchor="middle">节点内（非独立节点）：灰度模板 / 角度 + NCC 搜索</text>
+      <text x="780" y="217" fill="#fed7aa" font-size="11" text-anchor="middle">多模板去重 / 排序截断 / 结果判断</text>
+      <line x1="360" y1="138" x2="700" y2="174" stroke="#fb923c" stroke-dasharray="5 4" marker-end="url(#arrow-gt-warn)"/>
+      <rect x="20" y="178" width="200" height="62" rx="10" fill="#0d1624" stroke="#94a3b8" stroke-dasharray="5 4"/>
+      <text x="120" y="199" fill="#cbd5e1" font-size="11" text-anchor="middle">静态图可替代：读取图像文件</text>
+      <text x="120" y="217" fill="#cbd5e1" font-size="11" text-anchor="middle">来料稳定时可跳过位姿环节</text>
+      <line x1="110" y1="138" x2="115" y2="174" stroke="#94a3b8" stroke-dasharray="5 4"/>
+    </svg></div>
+    <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 可替换说明；灰度匹配输出位姿与个数，脚本与位置修正按需要订阅。</div>
+    <div class="alt-flow"><b>成立条件：</b>官方示例用灰度匹配而不是轮廓/高精度/快速匹配，是因为包装盒表面轮廓不明显、轮廓一致性欠佳，用轮廓类匹配容易漏检或错检。灰度匹配给位姿后，若要让下游检测 ROI 跟随来料，可在灰度匹配后接「位置修正」；对位姿精度要求高时改用轮廓匹配类节点。静态图用「读取图像文件」替代「全局相机」。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从灰度模板到一组可订阅的匹配结果，五步走完</p></div>    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>建灰度模板</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>定搜索域</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>角度 + NCC 搜索</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>多模板去重 + 变换</span></div><div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>排序 + 判断</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>建灰度模板：</b>在「灰度模板」页签画单个矩形掩膜，调用 <span class="pill">create_ncc_model</span> 建模型；金字塔层数、角度步长、建模角度范围与匹配中心在建模时确定，改动后须重新生成模板。</li>
+        <li><b>定搜索域：</b>校验参数后取 ROI ∩ 掩膜 − 屏蔽区，缩小图像域（ReduceDomain）；输出检测区域为位置修正后的旋转矩形，输出掩膜由掩膜图像生成。</li>
+        <li><b>角度 + NCC 搜索：</b>运行参数起始/终止角度与每个模板建模角度范围取交集，交集为空则跳过该模板；用 <span class="pill">find_ncc_model</span> 按最小分数、匹配结束层搜索，NCC 归一化互相关评分。</li>
+        <li><b>多模板去重 + 变换：</b>关闭全部搜索模式时首个检出结果的模板即停止；开启时搜索全部模板，按多模板重叠率对不同模板的重叠目标去重（同模板内重叠由 HALCON MaxOverlap 处理），再算框中心与角度。</li>
+        <li><b>排序 + 判断：</b>按排序类型排序后截断到最大匹配个数，写出标量与集合结果；任一结果判断不通过或 0 目标未忽略时返回 NG。</li>
+      </ol>
+      <div class="diagram"><svg viewBox="0 0 900 300" role="img" aria-label="灰度匹配收敛示意：灰度模板建 NCC 模型、搜索域、角度与 NCC 搜索、多模板去重与变换、排序与判断">
+        <defs>
+          <pattern id="gt-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0 L0 0 0 30" fill="none" stroke="#1e293b" stroke-width="1"/></pattern>
+          <marker id="arrow-gt-pyr" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L9,4 L0,8 z" fill="#fb923c"/></marker>
+        </defs>
+        <rect x="0" y="0" width="900" height="300" fill="url(#gt-grid)"/>
+        <text x="20" y="24" fill="#8ee6d8" font-size="12">NCC：用整块灰度分布算相似度，不用边缘点</text>
+        <!-- 灰度模板 -->
+        <rect x="20" y="46" width="150" height="150" rx="8" fill="#111f31" stroke="#5eead4"/>
+        <text x="95" y="70" fill="#8ee6d8" font-size="12" text-anchor="middle">灰度模板</text>
+        <rect x="46" y="86" width="98" height="62" rx="4" fill="#134e4a" stroke="#5eead4"/>
+        <rect x="58" y="98" width="34" height="38" fill="#2dd4bf" opacity=".55"/>
+        <rect x="98" y="98" width="34" height="38" fill="#5eead4" opacity=".35"/>
+        <text x="95" y="172" fill="#94a3b8" font-size="10" text-anchor="middle">create_ncc_model</text>
+        <!-- 搜索域 -->
+        <rect x="195" y="46" width="150" height="150" rx="8" fill="#111f31" stroke="#c4b5fd"/>
+        <text x="270" y="70" fill="#ddd6fe" font-size="12" text-anchor="middle">搜索域</text>
+        <rect x="222" y="86" width="96" height="62" rx="4" fill="#4c1d95" stroke="#c4b5fd"/>
+        <text x="270" y="172" fill="#94a3b8" font-size="10" text-anchor="middle">ReduceDomain / 检测区域</text>
+        <!-- NCC 搜索 -->
+        <rect x="370" y="46" width="150" height="150" rx="8" fill="#111f31" stroke="#fb923c"/>
+        <text x="445" y="70" fill="#fed7aa" font-size="12" text-anchor="middle">角度 + NCC 搜索</text>
+        <circle cx="445" cy="118" r="30" fill="none" stroke="#fb923c" stroke-width="2" stroke-dasharray="4 3"/>
+        <path d="M425 118 L445 98 L465 118 L445 138 Z" fill="#7c2d12" stroke="#fb923c"/>
+        <text x="445" y="172" fill="#94a3b8" font-size="10" text-anchor="middle">取角度交集 / find_ncc_model</text>
+        <!-- 去重变换 -->
+        <rect x="545" y="46" width="150" height="150" rx="8" fill="#111f31" stroke="#5eead4"/>
+        <text x="620" y="70" fill="#8ee6d8" font-size="12" text-anchor="middle">去重 + 变换</text>
+        <rect x="578" y="90" width="84" height="56" rx="4" fill="#134e4a" stroke="#5eead4" transform="rotate(-12 620 118)"/>
+        <text x="620" y="172" fill="#94a3b8" font-size="10" text-anchor="middle">跨模板去重 / 算框中心</text>
+        <!-- 排序判断 -->
+        <rect x="720" y="46" width="160" height="150" rx="8" fill="#111f31" stroke="#5eead4"/>
+        <text x="800" y="70" fill="#8ee6d8" font-size="12" text-anchor="middle">排序 + 判断</text>
+        <circle cx="800" cy="118" r="30" fill="#134e4a" stroke="#5eead4" stroke-width="3"/>
+        <text x="800" y="172" fill="#94a3b8" font-size="10" text-anchor="middle">排序截断到最大个数</text>
+        <path d="M170 121 L191 121" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gt-pyr)"/>
+        <path d="M345 121 L366 121" stroke="#c4b5fd" stroke-width="2" marker-end="url(#arrow-gt-pyr)"/>
+        <path d="M520 121 L541 121" stroke="#fb923c" stroke-width="2" marker-end="url(#arrow-gt-pyr)"/>
+        <path d="M695 121 L716 121" stroke="#5eead4" stroke-width="2" marker-end="url(#arrow-gt-pyr)"/>
+        <!-- 金字塔加速条 -->
+        <rect x="20" y="222" width="860" height="58" rx="10" fill="#0d1624" stroke="#fb923c" stroke-dasharray="5 4"/>
+        <text x="36" y="244" fill="#fed7aa" font-size="11">金字塔加速：模板里的「金字塔层数」决定建模型最粗层（层数越多越快）；运行参数「匹配结束层」决定搜索到多细（0=用到建模层数）</text>
+        <text x="36" y="266" fill="#94a3b8" font-size="10">匹配结束层越大越快、抗变形越强，但定位精度可能下降；步长/层数/建模角度在模板配置里改，改完要重新生成模板。</text>
+      </svg></div>
+      <div class="caption">先有灰度模板，再定“看哪里”，然后按角度用 NCC 搜，最后整理位姿并判断；金字塔层数和匹配结束层一建一搜，配合加速。</div>
+      <div class="note"><b>一句话理解：</b>灰度匹配把模板的灰度分布当特征，和图像局部做归一化互相关（NCC）——灰度趋势一致（整体偏移或成比例都算）得分高，所以光照/曝光变化下仍稳。它只搜索角度、不做尺度，也不输出轮廓；源码固定用 HALCON 亚像素 <code>"true"</code>，文档未公开该参数。</div>
+    </div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先建灰度模板，再定角度与搜索范围，最后定排序与输出</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认</th><th>控制的量</th><th>现场建议</th></tr></thead><tbody>
+<tr><td>灰度模板</td><td>模板对象集合</td><td>勾选多个已建 NCC 模型参与搜索。</td><td>先在灰度模板页签建好模型再勾选；模板为空直接失败。</td></tr>
+<tr><td>最小匹配分数</td><td>double，默认 0.5（0~1）</td><td>NCC 得分下限。</td><td>先调低确认能搜到，再逐步提高滤误匹配。</td></tr>
+<tr><td>最大匹配个数</td><td>int，默认 1（1~1000）</td><td>所有模板合并排序后最终保留的目标数上限。</td><td>按工艺目标数设。</td></tr>
+<tr><td>起始角度</td><td>double，默认 -45（-180~180）</td><td>搜索角度下限，图像坐标顺时针度；不得大于终止角度。</td><td>与模板建模角度范围取交集，两边都要覆盖来料偏转。</td></tr>
+<tr><td>终止角度</td><td>double，默认 45（-180~180）</td><td>搜索角度上限，图像坐标顺时针度。</td><td>来料旋转越大设越宽；过宽会拖慢搜索并增加误匹配。</td></tr>
+<tr><td>匹配结束层</td><td>int，默认 0（0~10）</td><td>搜索结束的金字塔层，0 表示用到建模层数。</td><td>值越大越快、抗变形越强，但精度可能下降。</td></tr>
+<tr><td>最大重叠率</td><td>double，默认 50（0~100）</td><td>同一模板内重叠目标的抑制比例，传给 HALCON MaxOverlap。</td><td>同类目标挨得近时调小；跨模板不去重。</td></tr>
+<tr><td>全部搜索模式</td><td>bool，默认关</td><td>关：按模板顺序搜到首个有结果的模板即停；开：搜索全部模板合并结果。</td><td>多模板都要找时开启，配合多模板重叠率去重。</td></tr>
+<tr><td>多模板重叠率</td><td>double，默认 50（0~100）</td><td>不同模板目标交集面积占并集面积的比例，高于该值只留分数高者。</td><td><span class="cond">全部搜索模式开启时生效</span></td></tr>
+<tr><td>匹配极性</td><td>枚举，默认“考虑极性”</td><td>不考虑极性允许整体灰度极性反转（use/ignore_global_polarity）。</td><td>目标明暗可能与模板相反时选“不考虑极性”，会增加搜索时间。</td></tr>
+<tr><td>超时控制</td><td>int，默认 0（0~10000）</td><td>单次搜索超时毫秒，0 表示关闭（传负值）。</td><td>节拍紧或搜索慢时设上限，超时即失败不吐部分结果。</td></tr>
+<tr><td>排序类型</td><td>枚举，默认“按分数降序”</td><td>决定结果优先级：<span class="pill">按分数降序</span><span class="pill">按角度降序</span><span class="pill">按X由小到大</span><span class="pill">按Y由小到大</span><span class="pill">X由小到大，Y由小到大</span><span class="pill">Y由小到大，X由小到大</span>。</td><td>取最优目标用分数降序；阵列取料用 X/Y 行列排序。</td></tr>
+</tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>标量、集合、几何三类结果配合看</p></div>    <div class="result-grid">
+      <div class="result-card"><h3 class="tag-geo">标量（首个匹配）</h3><div class="sub">排序后第一个目标</div><ul><li>匹配框中心X / 中心Y</li><li>匹配框宽度 / 高度 / 角度</li><li>匹配分数 / 模板编号 / 名称</li></ul></div>
+      <div class="result-card"><h3 class="tag-quality">集合（全部匹配）</h3><div class="sub">与标量顺序一一对应</div><ul><li>匹配点 / 匹配点X / 匹配点Y</li><li>匹配框中心X集合 / Y集合</li><li>匹配角度 / 分数 / 模板编号集合</li></ul></div>
+      <div class="result-card"><h3 class="tag-run">几何与显示</h3><div class="sub">回查与给下游用</div><ul><li>匹配框列表 / 匹配点</li><li>检测区域 + 中心/宽高/角度</li><li>屏蔽区多边形 + 点数/点集</li></ul></div>
+    </div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody>
+<tr><td>匹配点</td><td>模型原点在图像中的位置（HALCON 返回的行/列换算到图像 X/Y），可能不等于框中心。</td></tr>
+<tr><td>匹配框列表</td><td>模板矩形区域经旋转与偏移得到的旋转矩形列表，顺序与分数/角度/模板编号集合一致。</td></tr>
+<tr><td>匹配框中心</td><td>各匹配框中心点；由模板 NCC 中心与原点偏移经同一旋转得到，与匹配点可能不同。</td></tr>
+<tr><td>匹配分数</td><td>归一化互相关得分，1 表示灰度分布完全一致；越高越像模板。</td></tr>
+<tr><td>匹配个数</td><td>排序截断后最终输出的匹配目标数；0 表示未找到。</td></tr>
+<tr><td>匹配角度</td><td>各匹配框角度集合，图像坐标顺时针度；HALCON 逆时针弧度输出时已转换符号。</td></tr>
+<tr><td>匹配模板编号 / 名称</td><td>排序后首个匹配的模板编号（从 1 开始）/ 名称；无匹配为 0 / 空字符串。</td></tr>
+<tr><td>检测区域</td><td>位置修正后的旋转矩形 ROI；其中心点、宽高、角度作为独立结果输出。</td></tr>
+<tr><td>屏蔽区多边形 / 点集</td><td>从基类屏蔽区派生的当前图像坐标多边形与顶点；无屏蔽区时为 null / 空。</td></tr>
+<tr><td>文本显示结果</td><td>默认注入检测区域中心点X、中心点Y、宽度，可在文本显示里改成其他结果名。</td></tr>
+<tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+<tr><td>匹配状态 / 模块状态</td><td>整数：1 成功 / 0 失败；无匹配时两者均为 0。</td></tr>
+</tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象查，不要盲调</p></div>    <ol class="checklist">
+      <li>先确认灰度模板页签里模型已建好且已勾选（TemplateKind=Gray）；没建模型或模板为空时直接失败。</li>
+      <li>搜不到目标：先调低最小匹配分数，再核对起始/终止角度——节点参数与模板建模角度取交集，交集为空就跳过该模板。</li>
+      <li>目标有缩放却漏检：灰度匹配不支持尺度，尺度变化时会漏；改用轮廓匹配类节点或按无缩放场景重建模板。</li>
+      <li>光照/曝光变化后分数掉：本节点对整体灰度偏移容忍度高，但局部反光仍会影响，先改善成像或重新取模板。</li>
+      <li>误匹配多：提高最小匹配分数、收窄角度范围，或检查匹配极性是否应与建模一致。</li>
+      <li>多模板互相抢目标：开启全部搜索模式后调多模板重叠率；跨模板只按交集/并集面积去重。</li>
+      <li>同类目标叠成一团：调小最大重叠率；注意只在同模板内生效，跨模板靠多模板重叠率。</li>
+      <li>搜得慢：减小匹配结束层以外的开销——缩小搜索 ROI、收窄角度范围、少勾模板，或设搜索超时上限。</li>
+      <li>匹配点和框中心对不上：这是正常的——一个是模型原点，一个由模板 NCC 中心与原点偏移经旋转得到。</li>
+      <li>0 目标仍判 NG：勾选“忽略匹配个数”可在 0 目标时跳过全部判断，按需使用。</li>
+      <li>结果判断总 NG：逐项看失败提示，按“匹配个数 → 角度 → 分数 → 匹配点X → 匹配点Y → 中心点X → 中心点Y”顺序取第一项，按对应范围回查。</li>
+    </ol></section>
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>图像输入、ROI区域、屏蔽区、位置修正都是条件显隐：配置了或启用了才在界面出现。本节点重写 <code>UseROIType() =&gt; false</code>（只用形状 ROI，不显示 ROI 类型/掩膜图像切换）、<code>UseFromROIShapeExpression() =&gt; false</code>（不从表达式取 ROI），且 ROI Presenter 只有全屏与旋转矩形两种，因此形状里没有圆/多边形。屏蔽区 Presenter 重写为空（<code>GetExclusionGotoStatePresenters()</code> 不返回项），当前节点未启用屏蔽区绘制；结果里仍保留屏蔽区输出项（无屏蔽区时为 null/空）。此外节点提供“继承方式”（继承前序旋转矩形 ROI），由 <span class="pill">UseInheritROI</span> 控制显隐。未配置项仍列出，避免误以为节点不支持。</div>
+<section class="section"><div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：灰度模板 / 运行参数 · 默认值与范围</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+<tr><td>灰度模板</td><td>模板对象集合</td><td>Tab“灰度模板”：勾选已创建 NCC 模型的灰度模板参与匹配；TemplateKind=Gray，请先建模型。</td><td><span class="cond">至少勾选一个已创建模型的模板</span></td></tr>
+<tr><td>全部搜索模式</td><td>bool，默认 false</td><td>关：按模板顺序搜到首个有结果的模板即停；开：搜全部模板合并结果。</td><td>多模板都要找时开启。</td></tr>
+<tr><td>多模板重叠率</td><td>double，默认 50（0~100）</td><td>不同模板目标交集面积占并集面积的比例，高于该值只留分数高者。</td><td><span class="cond">全部搜索模式开启时生效</span></td></tr>
+<tr><td>最小匹配分数</td><td>double，默认 0.5（0~1）</td><td>NCC 归一化互相关得分下限，1 表示完全相同。</td><td>调低确认能搜到，再提高滤误匹配。</td></tr>
+<tr><td>最大匹配个数</td><td>int，默认 1（1~1000）</td><td>所有模板合并排序后的输出上限；每模板最多找 1000 个。</td><td>按工艺目标数设置。</td></tr>
+<tr><td>起始角度</td><td>double，默认 -45（-180~180）</td><td>搜索角度下限，图像坐标顺时针度；不得大于终止角度。</td><td>与模板建模角度范围取交集。</td></tr>
+<tr><td>终止角度</td><td>double，默认 45（-180~180）</td><td>搜索角度上限，图像坐标顺时针度。</td><td>覆盖来料偏转，过宽会拖慢搜索。</td></tr>
+<tr><td>最大重叠率</td><td>double，默认 50（0~100）</td><td>同模板内重叠目标抑制比例，传入 HALCON MaxOverlap（除以 100）。</td><td>同类目标挨得近时调小。</td></tr>
+<tr><td>排序类型</td><td>枚举，默认“按分数降序”</td><td>按分数降序 / 按角度降序 / 按X由小到大 / 按Y由小到大 / X由小到大，Y由小到大 / Y由小到大，X由小到大。</td><td>取最优用分数降序；阵列取料用 X/Y 排序。</td></tr>
+<tr><td>匹配极性</td><td>枚举，默认“考虑极性”</td><td>考虑极性=use_polarity；不考虑极性=ignore_global_polarity，允许整体灰度反转但增加耗时。</td><td>极性可能相反时选“不考虑极性”；运行参数保留兼容旧流程，建模极性以模板配置为准。</td></tr>
+<tr><td>超时控制</td><td>int，默认 0（0~10000）</td><td>单次搜索超时毫秒，0 关闭（传负值）。</td><td>节拍紧时设上限，超时即失败。</td></tr>
+<tr><td>匹配结束层</td><td>int，默认 0（0~10）</td><td>find_ncc_model 的 NumLevels；0 表示使用建模层数，越大越快但精度可能下降。</td><td>兼顾节拍与精度时从小往大试。</td></tr>
+</tbody></table></div><div class="note"><b>搜索范围：</b>角度取运行参数起始/终止角度与每个模板建模角度范围的交集，交集为空则跳过该模板；匹配极性在模板建模时按“考虑/不考虑”映射到 use_polarity / ignore_global_polarity，运行参数 Polarity 保留用于旧流程兼容、不再参与建模。节点只持有模板引用，不创建或释放模型，模型生命周期由模板对象管理。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项按 Order 与显示条件排列</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead><tbody>
+<tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源；本节点仅支持 byte 灰度或 RGB。</td><td>接图像源；有上游图像时显示。</td></tr>
+<tr><td class="grp" rowspan="9">ROI区域</td><td>ROI区域类型</td><td>形状 ROI 或图像掩膜 ROI 的切换。</td><td><span class="cond">当前节点未启用，不显示</span>（UseROIType() =&gt; false，固定形状 ROI）</td></tr>
+<tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td>形状 ROI 场景按需选择。</td></tr>
+<tr><td>选择ROI</td><td>选择前序 ROI 结果作为本节点检测域。</td><td><span class="cond">当前节点未启用，不显示</span>（UseFromROIShapeExpression() =&gt; false）</td></tr>
+<tr><td>形状</td><td>ROI 绘制形状，本节点仅全屏、旋转矩形。</td><td>ROI创建 = 绘制时显示。</td></tr>
+<tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">ROI创建 = 绘制且已有 ROI 时显示</span></td></tr>
+<tr><td>ROI区域（形状参数）</td><td>当前 ROI 的具体几何参数；源码 Display 名为空，对应 IROIShape。</td><td><span class="cond">ROI创建 = 绘制时显示</span></td></tr>
+<tr><td>输出掩膜</td><td>输出检测域掩膜图像（Mono8，17301505），默认关。</td><td>ROI 已启用时显示。</td></tr>
+<tr><td>继承方式</td><td>继承前序旋转矩形 ROI（RotateRectInput，Order 1200）。</td><td><span class="cond">UseInheritROI() 为真时显示</span></td></tr>
+<tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区。</td><td><span class="cond">当前节点未启用，不显示</span>（本节点未重写屏蔽区 Presenter，绘制入口不显示）</td></tr>
+<tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或 JSON 屏蔽区字符串。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行。</td><td><span class="cond">当前节点未启用，不显示</span></td></tr>
+<tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息、点或坐标输入基准与运行位姿，修正 ROI 而不改原图。</td><td>ROI 已启用时显示；本模块输出位姿，常供下游位置修正使用。</td></tr>
+</tbody></table></div><div class="note"><b>检测域：</b>搜索区域由 ROI ∩ 掩膜 − 屏蔽区生成，输出检测区域为位置修正后的旋转矩形；本节点屏蔽区绘制未启用，但结果里仍保留屏蔽区多边形与点集（无屏蔽区时为 null / 空）。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody>
+<tr><td class="grp" rowspan="3">图像显示</td><td>匹配框</td><td>显示所有匹配的旋转矩形框（匹配框显示样式）。</td><td>需要看框位置与角度时开启。</td></tr>
+<tr><td>匹配点</td><td>显示模型原点在图像中的匹配位置。</td><td>与框中心对照，确认模型原点位置。</td></tr>
+<tr><td>检测区域</td><td>显示位置修正后的旋转矩形 ROI。</td><td>需要确认搜索/检测范围时开启。</td></tr>
+<tr><td class="grp" rowspan="15">结果判断</td><td>忽略匹配个数</td><td>勾选后匹配到 0 个目标时不判 NG，且跳过全部判断项。默认 true。</td><td>允许“没找到也算 OK”的场景开启。</td></tr>
+<tr><td>数量判断</td><td>开关：是否判断匹配个数合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>数量范围</td><td>允许的数量范围，int，默认 0~99999。</td><td><span class="cond">数量判断开启时显示</span></td></tr>
+<tr><td>角度判断</td><td>开关：是否判断匹配角度合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>角度范围</td><td>允许的角度范围，double，默认 -180~180。</td><td><span class="cond">角度判断开启时显示</span></td></tr>
+<tr><td>分数判断</td><td>开关：是否判断匹配分数合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>分数范围</td><td>允许的分数范围，double，默认 0~1。</td><td><span class="cond">分数判断开启时显示</span></td></tr>
+<tr><td>匹配点X判断</td><td>开关：是否判断匹配点X合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>匹配点X范围</td><td>允许的匹配点X范围，double，默认 -99999~99999。</td><td><span class="cond">匹配点X判断开启时显示</span></td></tr>
+<tr><td>匹配点Y判断</td><td>开关：是否判断匹配点Y合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>匹配点Y范围</td><td>允许的匹配点Y范围，double，默认 -99999~99999。</td><td><span class="cond">匹配点Y判断开启时显示</span></td></tr>
+<tr><td>中心点X判断</td><td>开关：是否判断框中心点X合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>中心点X范围</td><td>允许的中心点X范围，double，默认 -99999~99999。</td><td><span class="cond">中心点X判断开启时显示</span></td></tr>
+<tr><td>中心点Y判断</td><td>开关：是否判断框中心点Y合格。默认关。</td><td>按工艺公差开启。</td></tr>
+<tr><td>中心点Y范围</td><td>允许的中心点Y范围，double，默认 -99999~99999。</td><td><span class="cond">中心点Y判断开启时显示</span></td></tr>
+<tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 {结果名} 插入本节点结果，用 [] 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入检测区域中心点X、中心点Y、宽度，可插入匹配分数 / 匹配角度等结果。</td></tr>
+<tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡匹配框。</td></tr>
+<tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+<tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+<tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+<tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+<tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+<tr><td>文本结果</td><td>只读内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+</tbody></table></div><div class="note"><b>结果判断：</b>按数量 → 角度 → 分数 → 匹配点X → 匹配点Y → 中心点X → 中心点Y 顺序检查，返回首个不通过项；灰度匹配不含尺度类判断（NCC 模型无尺度维度）。勾选“忽略匹配个数”且 0 目标时跳过全部判断。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div><div class="card table-wrap"><table><thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead><tbody>
+<tr><td>耗时（ms）</td><td>模块单次运行耗时，浮点型。</td></tr>
+<tr><td>匹配状态</td><td>整数：1 匹配成功 / 0 匹配失败。</td></tr>
+<tr><td>匹配个数</td><td>排序截断后最终输出的匹配目标数；0 表示未找到。</td></tr>
+<tr><td>匹配模板编号</td><td>排序后首个匹配的模板编号，从 1 开始；无匹配为 0。</td></tr>
+<tr><td>匹配模板名称</td><td>排序后首个匹配的模板名称；无匹配为空字符串。</td></tr>
+<tr><td>匹配框中心X / 中心Y</td><td>排序后首个匹配框中心的 X / Y 坐标（像素）。</td></tr>
+<tr><td>匹配框宽度 / 高度</td><td>排序后首个匹配框的宽 / 高（像素），取自模板矩形区域。</td></tr>
+<tr><td>角度</td><td>排序后首个匹配框角度，图像坐标顺时针为正，单位度。</td></tr>
+<tr><td>分数</td><td>归一化互相关得分，1 表示灰度分布完全相同。</td></tr>
+<tr><td>匹配框</td><td>所有匹配的旋转矩形列表，顺序与分数/角度/模板编号集合一致。</td></tr>
+<tr><td>匹配点</td><td>模型原点在图像中的位置（点集）。</td></tr>
+<tr><td>匹配点X / 匹配点Y</td><td>各匹配点 X / Y 坐标集合，与匹配点逐项对应。</td></tr>
+<tr><td>匹配框中心</td><td>所有匹配框中心点（点集）。</td></tr>
+<tr><td>匹配框中心X集合 / 中心Y集合</td><td>各匹配框中心 X / Y 坐标集合。</td></tr>
+<tr><td>匹配角度集合</td><td>所有匹配框角度集合，顺时针为正、单位度。</td></tr>
+<tr><td>分数集合</td><td>所有匹配的 NCC 得分集合。</td></tr>
+<tr><td>匹配模板编号集合</td><td>所有匹配的模板编号集合，与匹配框顺序一致。</td></tr>
+<tr><td>检测区域</td><td>位置修正后的旋转矩形 ROI（box 型）。</td></tr>
+<tr><td>检测区域中心点 / 中心点X / 中心点Y</td><td>检测区域中心点及其 X / Y 坐标。</td></tr>
+<tr><td>检测区域宽度 / 高度 / 角度</td><td>检测区域的宽、高与相对水平方向角度（顺时针为正）。</td></tr>
+<tr><td>屏蔽区多边形</td><td>当前图像坐标中的屏蔽区多边形；无屏蔽区时为 null。</td></tr>
+<tr><td>多边形点数 / 点X / 点Y</td><td>屏蔽区多边形的顶点个数与各顶点 X / Y 坐标集合。</td></tr>
+<tr><td>文本结果</td><td>文本显示内容解析后的文本数据，可被后续模块引用。</td></tr>
+<tr><td>模块状态</td><td>整数状态：1 OK / 0 NG；判断不通过或 0 目标未忽略时为 NG。</td></tr>
+</tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div><div class="card table-wrap"><table><thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；默认串行。流程级设为并行会覆盖节点设置。</td><td>一般保持串行。</td></tr><tr><td>预览延迟</td><td>生成图像后预览等待时间。</td><td>默认即可；预览跟不上时再调。</td></tr><tr><td>执行延迟</td><td>执行完成后的等待时间。</td><td>默认即可；用于节拍配合。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div><div class="card table-wrap"><table><thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead><tbody><tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字。</td><td>按流程可读性命名。</td></tr><tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>一般保持开启。</td></tr></tbody></table></div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div><div class="note"><b>说明：</b>“其他参数”Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与灰度匹配业务无关，也不参与 NCC 搜索与结果计算，保持默认即可。</div></section>
+<section class="section"><div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>    <ol class="steps">
+      <li>先定位场景：边缘不明显/光照变化用本模块，需要尺度或轮廓用轮廓匹配类节点。</li>
+      <li>接图像源，确认图像为 byte 灰度或 RGB（RGB 会在节点内转灰度）。</li>
+      <li>在灰度模板页签画单个矩形掩膜，设金字塔层数标记/层数、角度步长、起始/终止角度与匹配中心，生成 NCC 模板。</li>
+      <li>回到运行参数勾选灰度模板，确认至少一个模板已创建模型并被勾选。</li>
+      <li>画 ROI（全屏或旋转矩形），确认搜索域只覆盖目标可能出现的位置。</li>
+      <li>把起始/终止角度调到与模板建模角度范围匹配：先覆盖再收窄。</li>
+      <li>调最小匹配分数：先低后高，确认能稳定搜到且不误匹配。</li>
+      <li>按目标数量设最大匹配个数与排序类型；多模板开启全部搜索模式并调多模板重叠率。</li>
+      <li>同类目标重叠时调最大重叠率；节拍紧时收窄角度范围或设搜索超时、调匹配结束层。</li>
+      <li>极性可能相反时把匹配极性设为“不考虑极性”（会增加耗时）。</li>
+      <li>最后开结果判断并填范围，配置文本显示（默认检测区域中心点X/Y/宽度）与图像显示样式。</li>
+    </ol></section>
+  <a class="next-doc" href="GUID-077CCCFA-347D-4416-A862-B4790B74561B.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>定位 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

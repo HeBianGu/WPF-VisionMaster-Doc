@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>掩膜工具 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像预处理</div>
+    <h1>掩膜工具 <span>完整指南</span></h1>
+    <p class="lead">由检测区域与屏蔽区生成输入掩膜，按顺序执行一组形态学处理和一组集合运算，把结果渲染成一张二值掩膜图输出。上篇从现场视角讲清什么时候用、怎么接流程、四种运算怎么选、结果怎么看；下篇按源码的 Tab 与分组逐项说明运行参数、继承项与结果参数。</p>
+    <div class="hero-tags">
+      <span>分类：图像预处理</span>
+      <span>输入：8 位图像 + ROI + 掩膜图（订阅/导入）</span>
+      <span>输出：二值掩膜图 + 检测区域</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>掩膜生成与集合运算类，构造不规则检测区域供下游使用</span></div>
+    <div class="meta"><b>输入底线</b><span>输入图像有效；订阅/导入掩膜图须与输入同尺寸、8 位灰度或 RGB</span></div>
+    <div class="meta"><b>核心产出</b><span>最终二值掩膜图（前景 255）+ 输出掩膜 + 有效检测区域几何</span></div>
+    <div class="meta"><b>典型场景</b><span>不规则 ROI 提取、孔洞/屏蔽区域构造、形态学预处理后交给 Blob 分析</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、运算怎么选、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用掩膜工具</h3>
+        <ul class="clean">
+          <li>检测区域是不规则形状，画一个 ROI 框不住——用矩形/多边形 ROI 叠加掩膜运算拼出目标区域。</li>
+          <li>要把前序模块输出的掩膜图与自己的检测区域做交集、并集、差集或补集。</li>
+          <li>需要在检测前先做膨胀、腐蚀、开、闭等形态学预处理，填洞、去毛刺或断开粘连。</li>
+          <li>输出的掩膜图要交给 Blob 分析等下游做面积/个数测量，如孔洞面积、屏蔽区外区域统计。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>只想对图像做亮度/颜色变换——那是图像滤波、颜色转换节点的职责，本节点只输出二值掩膜。</li>
+          <li>订阅的掩膜图与输入图像尺寸不一致、通道/类型不符——运行直接 NG 并报尺寸或类型错误。</li>
+          <li>只想找圆、找线、做匹配定位——那是定位类节点，掩膜工具负责"圈区域"而非"找目标"。</li>
+          <li>把屏蔽区当成检测区域——屏蔽区是被扣掉的部分；要保留的区域请画在 ROI / 检测区域里。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>掩膜工具 = "检测区域减屏蔽区生成输入掩膜 A → 顺序做形态学处理 → 顺序与掩膜 B 做集合运算 → 输出二值图"。它是区域的"构造与合成"工具，本身不测量、不定位，输出的是一张可供下游订阅的二值掩膜图。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 图像二值化 → 掩膜工具 → Blob 分析 → 格式化</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="源码节点流程图：全局相机采图经图像二值化得到前序掩膜，掩膜工具把检测区域与订阅掩膜做集合运算并输出二值掩膜，Blob分析据其测面积，格式化输出结果；虚线框标注节点内部的形态学处理与集合运算" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-mt-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-mt-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="12" y="86" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="76" y="112" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="76" y="131" fill="#9fb3c8" font-size="10">采图</text>
+
+          <rect x="164" y="86" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="228" y="112" fill="#fff" font-size="13" font-weight="600">图像二值化</text>
+          <text x="228" y="131" fill="#9fb3c8" font-size="10">出前序掩膜</text>
+
+          <rect x="316" y="78" width="212" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="422" y="106" fill="#bff0e6" font-size="15" font-weight="600">掩膜工具</text>
+          <text x="422" y="126" fill="#8fc7bb" font-size="11">形态学 + 集合运算</text>
+          <text x="422" y="144" fill="#8fc7bb" font-size="10">输出二值掩膜</text>
+
+          <rect x="552" y="86" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="616" y="112" fill="#fff" font-size="13" font-weight="600">Blob 分析</text>
+          <text x="616" y="131" fill="#9fb3c8" font-size="10">测面积/个数</text>
+
+          <rect x="704" y="86" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="768" y="112" fill="#fff" font-size="13" font-weight="600">格式化</text>
+          <text x="768" y="131" fill="#9fb3c8" font-size="10">拼文本</text>
+
+          <line x1="140" y1="116" x2="164" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-mt-flow)"/>
+          <line x1="292" y1="116" x2="316" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-mt-flow)"/>
+          <line x1="528" y1="116" x2="552" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-mt-flow)"/>
+          <line x1="680" y1="116" x2="704" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-mt-flow)"/>
+
+          <rect x="300" y="196" width="244" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="422" y="212" fill="#e8a06a" font-size="10">节点内（非独立节点）：形态学处理列表</text>
+          <text x="422" y="227" fill="#e8a06a" font-size="10">膨胀/腐蚀/开/闭，按顺序、仅启用的生效</text>
+          <line x1="422" y1="196" x2="422" y2="154" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-mt-note)"/>
+
+          <rect x="560" y="196" width="244" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="682" y="212" fill="#e8a06a" font-size="10">节点内（非独立节点）：掩膜运算列表</text>
+          <text x="682" y="227" fill="#e8a06a" font-size="10">交/并/补/差，按顺序、前项输出作后项 A</text>
+          <line x1="600" y1="196" x2="470" y2="154" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-mt-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项（非独立节点）。掩膜图也可由本节点"外部导入"提供，无需图像二值化前序。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试时可用"读取图像文件"替代"全局相机"；若掩膜图来自外部文件，去掉"图像二值化"，直接在掩膜运算项里选"外部导入"并指定掩膜文件。来料位置有波动可把 ROI 设为继承方式，并在前序接"轮廓匹配 → 位置修正"，让检测区域随位姿走（轮廓匹配输出匹配框中心/角度/尺度，位置修正据此修正 ROI）。最终区域交给 Blob 分析测面积，再由格式化拼成文本。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>生成掩膜 A → 形态学 → 集合运算 → 输出二值图</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>清空旧结果。</b>每次运行先 ResetResults，把输出图、掩膜、检测区域等结果归零，避免失败后残留上一帧。</li>
+        <li><b>取输入掩膜 A。</b>校验图像并读尺寸，取图像有效域；CreateROIRegion 用"检测区域并集减屏蔽区并集"生成区域，与图像有效域取交，得到掩膜 A。若基础 ROI 是扇环/圆环，另发布 ROI 圆弧结果。</li>
+        <li><b>顺序执行形态学处理。</b>按列表顺序遍历，跳过未启用项：膨胀=Dilation1，腐蚀=Erosion1，开=先腐蚀后膨胀，闭=先膨胀后腐蚀。核支持矩形/椭圆/十字，迭代次数大于 0；每项结果都与图像边界取交后再进入下一项。</li>
+        <li><b>顺序执行集合运算。</b>按列表顺序遍历，前一项输出作为后一项的掩膜 A：交集=A∩B、并集=A∪B、差集=A∩¬B（A 减 B）、补集=¬A（忽略掩膜 B）。掩膜 B 来自订阅表达式或外部文件，按非零像素阈值化，尺寸须与输入一致。</li>
+        <li><b>输出二值图与结果。</b>最终区域 RegionToBin(255,0) 生成 Mono8 二值掩膜，前景 255、背景 0，尺寸保持输入；写输出图数据/宽/高/像素格式、掩膜运算图像与各几何结果；输出掩膜是形态学与集合运算前的有效检测区域。</li>
+        <li><b>异常兜底。</b>输入无效、掩膜尺寸/通道/类型不符、列表项为空、参数越界或 HALCON 失败，统一捕获返回 NG 并保留输入图像副本；finally 释放本节点创建的临时 HImage/HRegion，不释放订阅图和已转移给结果的图。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="掩膜工具收敛示意图：输入图像与检测区域、屏蔽区生成输入掩膜A，掩码B来自订阅或文件；A依次经过形态学处理和集合运算，输出二值掩膜图与几何结果">
+        <defs>
+          <marker id="ar-mt2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+          <marker id="ar-mt3" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="330" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="30" y="16" width="180" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="120" y="38" fill="#fff">输入图像 + 检测区域 − 屏蔽区</text>
+          <line x1="120" y1="50" x2="120" y2="66" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-mt2)"/>
+          <rect x="30" y="68" width="180" height="34" rx="8" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="120" y="90" fill="#bff0e6">输入掩膜 A</text>
+
+          <rect x="470" y="16" width="180" height="34" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="560" y="38" fill="#fff">订阅掩膜 / 外部文件</text>
+          <line x1="560" y1="50" x2="560" y2="66" stroke="#e8a06a" stroke-width="1.6" marker-end="url(#ar-mt3)"/>
+          <rect x="470" y="68" width="180" height="34" rx="8" fill="#2a1f14" stroke="#b9762e"/>
+          <text x="560" y="90" fill="#e8a06a">掩膜 B（非零为前景）</text>
+
+          <line x1="210" y1="85" x2="250" y2="85" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-mt2)"/>
+          <rect x="252" y="60" width="176" height="50" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="80" fill="#bff0e6" font-weight="600">形态学处理（顺序）</text>
+          <text x="340" y="98" fill="#8fc7bb" font-size="10">膨胀/腐蚀/开/闭 · 核形状 · 迭代</text>
+
+          <line x1="560" y1="102" x2="560" y2="140" stroke="#e8a06a" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <line x1="560" y1="140" x2="430" y2="140" stroke="#e8a06a" stroke-width="1.5" marker-end="url(#ar-mt3)"/>
+          <line x1="340" y1="110" x2="340" y2="140" stroke="#7dd3c0" stroke-width="1.5" marker-end="url(#ar-mt2)"/>
+          <rect x="252" y="142" width="176" height="50" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="162" fill="#bff0e6" font-weight="600">集合运算（顺序）</text>
+          <text x="340" y="180" fill="#8fc7bb" font-size="10">交/并/补/差 · 前项输出作后项 A</text>
+
+          <line x1="340" y1="192" x2="340" y2="216" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-mt2)"/>
+          <rect x="180" y="218" width="320" height="42" rx="9" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="238" fill="#bff0e6" font-weight="600">RegionToBin → Mono8 二值掩膜（前景 255）</text>
+          <text x="340" y="253" fill="#8fc7bb" font-size="10">输出图数据 / 掩膜运算图像 / 检测区域几何</text>
+
+          <text x="340" y="292" fill="#9fb3c8" font-size="10">补集 ¬A 忽略掩膜 B　|　差集 = A 减 B　|　掩膜尺寸须与输入一致</text>
+          <text x="340" y="312" fill="#9fb3c8" font-size="10">失败返回 NG 并保留输入图像副本，临时区域/图像在 finally 释放</text>
+        </g>
+      </svg>
+      <div class="caption">A 由检测区域与屏蔽区生成，B 来自订阅或导入；两类操作都按列表顺序执行，补集不需要 B。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>检测区域（ROI + 屏蔽区）</td><td>决定输入掩膜 A 的范围：区域并集减屏蔽区并集</td><td>先画准 ROI，把不检测的部分放进屏蔽区</td><td>区域空或全被屏蔽 → 掩膜全黑，下游测不到东西</td></tr>
+          <tr><td>形态学类型</td><td>膨胀/腐蚀/开/闭，改变区域的粗细与连通性</td><td>填小洞用闭，去毛刺用开，扩区域用膨胀，缩区域用腐蚀</td><td>核过大或迭代过多 → 区域严重变形、相邻目标粘连</td></tr>
+          <tr><td>核宽度 / 核高度</td><td>结构元素尺寸，默认 3，范围 1~4095</td><td>从 3 起小步加，边看边调；1 时退化为线/点核</td><td>取值越界 → 形态学参数无效报错</td></tr>
+          <tr><td>形态学形状</td><td>结构元素形状：矩形 / 椭圆形 / 十字形</td><td>一般矩形；各向同性用椭圆；细线结构用十字</td><td>形状与目标走向不匹配 → irectional 结构被误删</td></tr>
+          <tr><td>迭代次数</td><td>同一形态学操作重复次数，默认 1，范围 1~1000</td><td>默认 1 够用，需要明显效果再逐步增加</td><td>次数过多 → 区域被"吃掉"或膨胀到边界</td></tr>
+          <tr><td>掩膜来源</td><td>直接订阅前序掩膜图，或外部导入掩膜文件</td><td>流程内联动用订阅；固定模板掩膜用外部导入</td><td>订阅选空或文件路径错 → "请选择掩膜图像/文件"报错</td></tr>
+          <tr><td>运算</td><td>交集 / 并集 / 补集 / 差集，决定 A 与 B 如何合成</td><td>取共同区域用交集，拼区域用并集，反选用补集，扣区域用差集</td><td>交/并/差却没给 B → 无法得到掩膜；补集给 B 会被忽略</td></tr>
+          <tr><td>掩膜图像尺寸 / 类型</td><td>B 须与输入同尺寸、8 位灰度或 RGB</td><td>导入前确认图像尺寸与通道，RGB 会自动转灰度后阈值化</td><td>尺寸不符/非 8 位 → "尺寸必须与输入一致""仅支持8位灰度或RGB"报错</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>两类操作都是"列表 + 顺序执行 + 仅启用的生效"，且前一项输出接着喂给后一项。调不出想要的区域时，先单独看输入掩膜（检测区域/屏蔽区对不对），再逐项开关形态学与运算，定位是哪一步把区域做没了。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>掩膜图 / 几何 / 状态，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">掩膜图像</h3>
+        <div class="sub">最终二值图 + 中间区域</div>
+        <ul>
+          <li>输出图像数据/宽/高/像素格式（Mono8=17301505）</li>
+          <li>掩膜运算图像（形态学+集合运算后的二值图）</li>
+          <li>输出掩膜（运算前的有效检测区域）</li>
+          <li>前景 255、背景 0，尺寸保持输入图像</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">检测区域几何</h3>
+        <div class="sub">有效区域的外接与圆弧</div>
+        <ul>
+          <li>检测区域最小外接旋转矩形 + 中心 X/Y + 宽/高/角度</li>
+          <li>角度顺时针为正、逆时针为负，无旋转为 0 度</li>
+          <li>ROI圆弧 + 检测圆弧中心 X/Y、内径/外径/起始角/角度范围</li>
+          <li>仅基础 ROI 为扇环/圆环时发布圆弧结果</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">状态 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>屏蔽区：绘制屏蔽区点集 JSON，供下游继承</li>
+          <li>耗时(ms)、模块状态（1 OK / 0 NG）</li>
+          <li>文本结果（只读）</li>
+          <li>失败清空结果并返回输入图像副本</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先看模块状态 OK；再订阅"输出图像 / 掩膜运算图像"确认最终掩膜区域对不对；需要区域坐标时读"检测区域"外接矩形与中心/宽高/角度；基础 ROI 是扇环/圆环时再读圆弧结果。"输出掩膜"记录的是运算前的有效检测区域，和"掩膜运算图像"不是同一张，别混用。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认输入图像有效，检测区域不为空、没被屏蔽区全部扣掉。</li>
+      <li>订阅/导入的掩膜图与输入图像尺寸是否一致，是否为 8 位灰度或 RGB。</li>
+      <li>形态学核尺寸 1~4095、迭代次数 1~1000，别一次调太大导致区域变形。</li>
+      <li>逐项检查"启用"勾选：未启用的形态学/运算项不执行，容易误以为参数没生效。</li>
+      <li>运算类型选对：补集不需要掩膜 B，交/并/差必须有 B，选错就报"请选择掩膜图像"。</li>
+      <li>列表顺序决定结果——前一项输出是后一项的掩膜 A，顺序反了区域会不同。</li>
+      <li>下游测不到区域时，先订阅"掩膜运算图像"看二值图，确认是掩膜做错了还是下游 ROI 不对。</li>
+      <li>失败返回 NG 时会保留输入图像副本，别把透传的原图当成掩膜结果。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 MaskToolNodeData 的 Tab 与分组逐项列出；参数名、Display 名、默认值、Order 均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点继承 AreaInputROINodeDataBase → HalconNodeDataBase → ExclusionNodeDataBase。基类重写了 GetROIGotoStatePresenters 与 GetExclusionGotoStatePresenters，ROI 区域、屏蔽区均已启用，位置修正按基类通用项启用；但 UseFromROIShapeExpression() 返回 false，继承 ROI 形状表达式不参与。运行参数只有"形态学处理"与"掩膜运算"两组列表，各自是可增删、可排序、可启用的集合项。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 形态学处理列表 + 掩膜运算列表</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>形态学处理</td><td>列表 MaskToolMorphologyPresenter，可增删/排序</td><td>按列表顺序执行的形态学操作集合，仅"启用"的项生效，前一项输出作后一项输入。</td><td>点"添加"新增一项，用置顶/上移/下移调整顺序；每项展开后配置下方 6 个子参数。</td></tr>
+          <tr><td>　└ 启用</td><td>bool，默认 <span class="pill">true</span></td><td>该形态学操作是否执行；未勾选的项跳过。</td><td>按需勾选；调试时可逐项关闭定位问题。</td></tr>
+          <tr><td>　└ 类型</td><td>枚举 MorphologyOperation，默认 <span class="pill">膨胀</span></td><td>形态学操作类型：膨胀 / 腐蚀 / 开 / 闭。</td><td>添加时选择，之后只可查看不可编辑；要改需删除重建。</td></tr>
+          <tr><td>　└ 核宽度</td><td>int，默认 3，范围 1~4095</td><td>结构元素的宽度，越大处理效果越明显。</td><td>滑块+输入框；从 3 起小步调。</td></tr>
+          <tr><td>　└ 核高度</td><td>int，默认 3，范围 1~4095</td><td>结构元素的高度，越大处理效果越明显。</td><td>滑块+输入框；与核宽度配合决定核形状尺寸。</td></tr>
+          <tr><td>　└ 迭代次数</td><td>int，默认 1，范围 1~1000</td><td>一次形态学处理中对区域重复操作的次数，越多效果越明显。</td><td>滑块+输入框；默认 1，不宜过多。</td></tr>
+          <tr><td>　└ 形态学形状</td><td>枚举 MorphologyKernelShape，默认 <span class="pill">矩形</span></td><td>结构元素形状：矩形 / 椭圆形 / 十字形；核宽或高为 1 时按矩形线核处理。</td><td>下拉选择；各向同性用椭圆，细线结构用十字。</td></tr>
+          <tr><td>掩膜运算</td><td>列表 MaskToolCalculationPresenter，可增删/排序</td><td>形态学处理后按顺序执行的集合运算集合，仅"启用"的项生效，前一项输出作后一项的掩膜 A。</td><td>点"添加"新增一项，可删除与调整顺序；每项展开后配置下方 5 个子参数。</td></tr>
+          <tr><td>　└ 启用</td><td>bool，默认 <span class="pill">true</span></td><td>该掩膜运算是否执行；未勾选的项跳过。</td><td>按需勾选。</td></tr>
+          <tr><td>　└ 掩膜来源</td><td>枚举 MaskToolSource，默认 <span class="pill">直接订阅</span></td><td>掩膜 B 的来源：直接订阅前序图像，或外部导入文件。</td><td><span class="cond">运算 ≠ 补集时显示</span>；补集忽略掩膜 B，此项隐藏。</td></tr>
+          <tr><td>　└ 掩膜图像</td><td>IInputExpressionKey（IHImageImage）</td><td>订阅上游输出的掩膜图，按非零像素转为掩膜 B，尺寸须与输入一致。</td><td><span class="cond">来源 = 直接订阅时显示</span>；从前序结果里选图像。</td></tr>
+          <tr><td>　└ 掩膜文件</td><td>string（打开文件对话框）</td><td>外部导入的掩膜文件路径，尺寸须与输入图像一致。</td><td><span class="cond">来源 = 外部导入时显示</span>；选择本地图像文件。</td></tr>
+          <tr><td>　└ 运算</td><td>枚举 MaskToolOperation，默认 <span class="pill">交集</span></td><td>掩膜运算类型：交集 / 并集 / 补集 / 差集。</td><td>下拉选择；补集=¬A 忽略 B，差集=A∩¬B（A 减 B）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码）：</b>形态学类型 <span class="pill">膨胀</span> <span class="pill">腐蚀</span> <span class="pill">开</span> <span class="pill">闭</span>；形态学形状 <span class="pill">矩形</span> <span class="pill">椭圆形</span> <span class="pill">十字形</span>；掩膜来源 <span class="pill">直接订阅</span> <span class="pill">外部导入</span>；运算 <span class="pill">交集</span> <span class="pill">并集</span> <span class="pill">补集</span> <span class="pill">差集</span>。"类型"添加后只可查看，"启用/来源/运算"随值变化动态显隐子项。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + ROI 区域 + 屏蔽区 + 位置修正</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>订阅上游图像，须有效；掩膜图尺寸以此图为基准。</td><td>始终显示；无效时运行报"输入图像未初始化或无效"。</td></tr>
+          <tr><td class="grp" rowspan="5">ROI区域</td><td>ROI 区域类型</td><td>检测区域形状：全屏 / 圆环 / 扇环 / 旋转矩形 / 多边形，决定输入掩膜 A 的范围。</td><td>选形状后显示对应几何项。</td></tr>
+          <tr><td>继承方式</td><td>从参数创建 ROI，或从前序区域（AreaInput）继承。</td><td><span class="cond">使用继承 ROI 时显示</span>；配合位置修正时用继承。</td></tr>
+          <tr><td>ROI 几何参数</td><td>圆环内外径、旋转矩形中心/尺寸/角度、多边形顶点等，决定检测范围。</td><td><span class="cond">按所选 ROI 形状显示</span>。</td></tr>
+          <tr><td>ROI 形状数据</td><td>绘制/继承得到的区域几何本体；扇环/圆环时另发布圆弧结果。</td><td><span class="cond">按绘制或继承方式配置时显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>是否输出运算前的有效检测区域掩膜。</td><td><span class="cond">启用 ROI 时显示</span>；对应结果"输出掩膜图像/宽/高/像素格式"。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区，从检测区域中扣除。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>从前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串订阅。</td><td><span class="cond">创建方式 = 继承时显示</span>。</td></tr>
+          <tr><td>屏蔽区形状 / 参数</td><td>屏蔽多边形几何与顶点数据（至少 3 个不同顶点，X 为列、Y 为行）。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区多边形 / 点集 / 点数</td><td>绘制得到的屏蔽区多边形及其顶点集合。</td><td><span class="cond">存在屏蔽区 presenter 时显示</span>；本节点已启用。</td></tr>
+          <tr><td>显示屏蔽区</td><td>是否在图像上显示屏蔽区轮廓（几何仍由屏蔽区参数决定）。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正 ROI 位置，不改原图；本节点随区域输入基类启用。</td><td><span class="cond">启用位置修正时显示</span>；须以轮廓匹配等提供位姿。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关于继承 ROI 形状：</b>基类 AreaInputROINodeDataBase 的 UseFromROIShapeExpression() 返回 false，即"选择 ROI（继承形状表达式）"不参与；继承区域改由"继承方式 / AreaInput"提供。屏蔽区与本节点运行参数里的"检测区域/屏蔽区域"列表会一并取并集参与掩膜生成。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类提供的 ROI 与屏蔽区几何显示样式；本节点掩膜结果以二值图输出，无专属几何显示样式。</td><td>调整颜色/线宽便于核对检测区域；掩膜图在结果面板查看。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由输入/掩膜校验与 HALCON 执行决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入模块状态等文本结果，可加入检测区域几何。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡掩膜区域。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有结果判断项。输入无效、掩膜尺寸/类型不符、参数越界或 HALCON 失败时清空结果并返回 NG（保留输入图像副本）；成功则输出二值掩膜与几何结果。是否合格由下游节点按掩膜区域或几何把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 掩膜图 / 检测区域几何 / 通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像数据</td><td>最终掩膜二值图逐行灰度字节（byte[]），前景 255、背景 0，Mono8。</td></tr>
+          <tr><td>输出图像宽度 / 高度</td><td>输出图尺寸（int），与输入图像一致。</td></tr>
+          <tr><td>输出图像像素格式</td><td>int，17301505 对应 Mono8，0 表示未运行。</td></tr>
+          <tr><td>掩膜运算图像</td><td>经过形态学处理与集合运算后的 Mono8 二值掩膜（IHImageImage）。</td></tr>
+          <tr><td>掩膜运算图像宽度 / 高度 / 像素格式</td><td>掩膜运算图的尺寸与格式；像素格式 17301505=Mono8，0 表示未运行。</td></tr>
+          <tr><td>输出掩膜图像 / 宽度 / 高度 / 像素格式</td><td>基类结果：形态学与集合运算前的有效检测区域掩膜；禁用输出时为空、格式为 0。</td></tr>
+          <tr><td>检测区域</td><td>有效检测区域的最小外接旋转矩形（box），角度顺时针为正。</td></tr>
+          <tr><td>检测区域中心点X / 中心点Y</td><td>外接矩形中心坐标（double）。</td></tr>
+          <tr><td>检测区域宽度 / 高度</td><td>外接矩形宽高（double，像素）。</td></tr>
+          <tr><td>检测区域角度</td><td>相对水平方向旋转角（double），顺时针为正、逆时针为负，正准位姿为 0 度。</td></tr>
+          <tr><td>ROI圆弧</td><td>基础 ROI 为扇环/圆环时的圆弧形状；其他形状为空。</td></tr>
+          <tr><td>检测圆弧中心X / 中心Y</td><td>圆弧中心坐标（double）。</td></tr>
+          <tr><td>检测圆弧内径 / 外径</td><td>内、外半径（double，像素）；文档称内外径，本实现按半径处理。</td></tr>
+          <tr><td>检测圆弧起始角度 / 角度范围</td><td>起始边与 X 轴正向夹角、跨角范围（double）；X 轴正向为 0 度，顺时针为正，范围 (0,360]。</td></tr>
+          <tr><td>屏蔽区</td><td>绘制的屏蔽区点集 JSON（System.Windows.Point 数组），供后续节点继承。</td></tr>
+          <tr><td>耗时(ms)</td><td>本次运行耗时。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>别混用两张掩膜：</b>"输出掩膜图像"是形态学与集合运算前的有效检测区域，"掩膜运算图像"是运算后的最终结果，"输出图像"与掩膜运算图像内容一致（二值图）。需要最终区域请订阅后两者；想看原始检测区域用"输出掩膜图像"。圆弧结果仅在基础 ROI 为扇环/圆环时发布，其余形状这些项保持默认。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td>一般保持串行；无依赖且需同时执行时选并行。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td>调试时按需设置，正式运行保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td>需要错峰或配合相机触发时设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名"掩膜工具"。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td>需要追溯每次掩膜结果时保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的掩膜业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好输入图像（全局相机 / 读取图像文件），需要前序掩膜时接"图像二值化"等模块。</li>
+      <li>在基本参数里画好检测区域 ROI，把不检测的部分放进屏蔽区；来料波动时设继承方式并接"轮廓匹配 → 位置修正"。</li>
+      <li>添加形态学处理项：选类型（膨胀/腐蚀/开/闭）、设核宽高与形状、迭代次数，按需排序、关闭不用的项。</li>
+      <li>添加掩膜运算项：选掩膜来源（直接订阅/外部导入）指定掩膜 B，选运算（交/并/补/差），按需排序。</li>
+      <li>执行看结果：模块状态 OK 后订阅"掩膜运算图像 / 输出图像"确认最终掩膜；读检测区域外接矩形与角度。</li>
+      <li>把掩膜图交给 Blob 分析等下游做面积/个数测量，再用格式化输出文本。</li>
+      <li>区域不对时先单看输入掩膜（检测区域/屏蔽区），再逐项开关形态学与运算定位问题；掩膜尺寸报错先核对 B 与输入是否同尺寸、8 位。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-739543D8-CA34-475F-9304-8A8176FAED6F.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>图像处理 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

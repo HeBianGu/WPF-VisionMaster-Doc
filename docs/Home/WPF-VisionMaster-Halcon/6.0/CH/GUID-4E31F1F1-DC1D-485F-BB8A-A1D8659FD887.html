@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>颜色转换 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 颜色处理</div>
+    <h1>颜色转换 <span>完整指南</span></h1>
+    <p class="lead">把 8 位三通道 RGB 图像转换成灰度图或 HSV/HSI/YUV 颜色空间，输出指定通道的 8 位单通道灰度图。上篇从现场视角讲清什么时候用、怎么接流程、参数怎么配；下篇按源码里的 Tab 与分组逐项说明 6 个运行参数与全部继承项。</p>
+    <div class="hero-tags">
+      <span>分类：颜色处理</span>
+      <span>输入：8 位三通道 RGB 图像</span>
+      <span>输出：8 位单通道灰度图</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>颜色预处理类，把 RGB 图像转成灰度或某颜色空间的单通道图</span></div>
+    <div class="meta"><b>输入底线</b><span>必须是 8 位（byte）三通道 RGB 图像，通道数或类型不符直接返回错误</span></div>
+    <div class="meta"><b>核心产出</b><span>转换后的 8 位单通道图像，作为下游灰度算法/显示的输入</span></div>
+    <div class="meta"><b>典型场景</b><span>彩色转灰度做 Blob/匹配、按色度饱和度亮度通道分离、自定义权重灰度</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、图像怎么转、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用颜色转换</h3>
+        <ul class="clean">
+          <li>相机给的是彩色 RGB 图，下游 Blob 分析、轮廓匹配、圆查找等只吃灰度图，需要先把彩色降成单通道。</li>
+          <li>想按颜色特征分选：用 HSV 的 H/S 通道、HSI 的 H/S 通道或 YUV 的 U/V 通道突出色度差异。</li>
+          <li>标准 0.299R+0.587G+0.114B 灰度不符合现场，需要按 R/G/B 自定义权重（归一化或放开）突出某一路。</li>
+          <li>只需通道最小值、最大值或单通道灰度做纹理/边缘预处理。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>输入不是 8 位三通道 RGB——通道数不等于 3、或图像类型不是 byte，直接返回错误图像，不做转换。</li>
+          <li>想转成二值图、做颜色分割或颜色测量——那是颜色分割/颜色测量节点的事，本节点只输出 8 位灰度。</li>
+          <li>想做通道裁剪、通道合成或通道运算——本节点只取单一输出通道，不做多通道重组。</li>
+          <li>输入已是灰度图——再转没有意义，且会因通道数校验失败而报错。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>颜色转换 = "8 位 RGB 三通道 → 选一种转换方式 → 输出单通道 8 位灰度图"。它是最前置的颜色预处理节点，本身不做检测、不产出几何结果，成败只由"输入图像是否合规 + 参数枚举是否有效 + 比例是否有限"决定。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 颜色转换 → Blob分析</p></div>
+    <div class="card">
+      <svg viewBox="0 0 940 250" role="img" aria-label="源码节点流程图：全局相机输出彩色RGB图进入颜色转换，转成单通道灰度图后交给Blob分析，虚线框标注输入图像约束与节点内部转换方式" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-cc-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-cc-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="940" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="24" y="86" width="180" height="66" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="114" y="113" fill="#fff" font-size="14" font-weight="600">全局相机</text>
+          <text x="114" y="133" fill="#9fb3c8" font-size="11">采集彩色 RGB 图像</text>
+
+          <rect x="304" y="78" width="232" height="82" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="420" y="108" fill="#bff0e6" font-size="15" font-weight="600">颜色转换</text>
+          <text x="420" y="128" fill="#8fc7bb" font-size="11">灰度 / HSV / HSI / YUV</text>
+          <text x="420" y="146" fill="#8fc7bb" font-size="10">输出单通道 8 位灰度图</text>
+
+          <rect x="636" y="86" width="180" height="66" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="726" y="113" fill="#fff" font-size="14" font-weight="600">Blob分析</text>
+          <text x="726" y="133" fill="#9fb3c8" font-size="11">在灰度图上做区域检测</text>
+
+          <line x1="204" y1="119" x2="304" y2="119" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-cc-flow)"/>
+          <line x1="536" y1="119" x2="636" y2="119" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-cc-flow)"/>
+
+          <rect x="286" y="196" width="268" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="420" y="212" fill="#e8a06a" font-size="10">节点内（非独立节点）：转换类型 + 转换比例</text>
+          <text x="420" y="227" fill="#e8a06a" font-size="10">+ 显示通道 + R/G/B 权重</text>
+          <line x1="420" y1="196" x2="420" y2="160" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-cc-note)"/>
+
+          <rect x="24" y="196" width="180" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="114" y="220" fill="#e8a06a" font-size="10">输入须为 8 位三通道</text>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项 / 输入约束（非独立节点）。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试时可用"读取图像文件"替代"全局相机"；只要喂进来的是 8 位三通道彩色图，后续链路不变。颜色转换的输出是灰度图，可直接接 Blob分析、轮廓匹配、圆查找等灰度算法；若要继续做颜色相关的检测，应在颜色转换之前用颜色分割/颜色测量节点。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>校验输入 → 按类型分流 → 取通道/加权 → 输出灰度</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>校验输入图像。</b>先确认图像已初始化；再用 CountChannels / GetImageType 检查通道数是否为 3、类型是否为 byte。不是 8 位三通道 RGB 就返回错误图像，不进入转换。</li>
+        <li><b>校验参数枚举。</b>转换类型必须是 RGB转灰度 / RGB转HSV / RGB转HSI / RGB转YUV 之一；灰度转换比例、显示通道也要是有效枚举，否则返回错误。</li>
+        <li><b>灰度路线：分解三通道。</b>通用比例走 HALCON 内置 Rgb1ToGray（0.299R+0.587G+0.114B）；其余方式先 Decompose3 拆成 R/G/B 三通道，再按方式取平均、最小、最大、单通道或自设权重。</li>
+        <li><b>自设权重的处理。</b>自设转换比例按 R/G/B 权重加权求和，权重必须为有限值；归一化方式先把三权重除以总和再加权（总和为 0 或非有限会报错），无约束方式直接加权；最后从 real 转回 byte，输出截取到 0~255。</li>
+        <li><b>颜色空间路线：取单通道。</b>RGB转HSV/HSI/YUV 时先用 TransFromRgb 把 R/G/B 转成三通道颜色空间，再按显示通道取第一/二/三通道输出为 8 位灰度图（HSV=H/S/V，HSI=H/S/I，YUV=Y/U/V）。</li>
+        <li><b>输出结果。</b>成功时把单通道图像作为结果返回，模块状态为 OK；任一校验不通过都返回原图的副本并标记错误。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="颜色转换分流示意图：8位RGB输入经校验后分灰度路线与颜色空间路线，灰度路线按转换比例取通道或加权，颜色空间路线按显示通道取单通道，最终输出8位灰度图">
+        <defs>
+          <linearGradient id="cc-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#1c3048"/></linearGradient>
+          <marker id="ar-cc2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="300" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="250" y="14" width="180" height="38" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="340" y="38" fill="#fff">8 位三通道 RGB 输入</text>
+          <line x1="340" y1="52" x2="340" y2="72" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-cc2)"/>
+          <rect x="260" y="74" width="160" height="34" rx="8" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="340" y="96" fill="#e8a06a">校验：3 通道 + byte</text>
+
+          <line x1="300" y1="108" x2="180" y2="140" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-cc2)"/>
+          <line x1="380" y1="108" x2="500" y2="140" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-cc2)"/>
+
+          <rect x="60" y="142" width="248" height="104" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="184" y="164" fill="#bff0e6" font-weight="600">灰度路线（RGB转灰度）</text>
+          <text x="184" y="186" fill="#8fc7bb" font-size="11">通用 → Rgb1ToGray 内置公式</text>
+          <text x="184" y="205" fill="#8fc7bb" font-size="11">平均 / 最小 / 最大 / 单通道</text>
+          <text x="184" y="224" fill="#8fc7bb" font-size="11">自设 → R/G/B 加权后归一</text>
+          <text x="184" y="240" fill="#8fc7bb" font-size="10">real 加权 → 转回 byte</text>
+
+          <rect x="372" y="142" width="248" height="104" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="496" y="164" fill="#bff0e6" font-weight="600">颜色空间路线</text>
+          <text x="496" y="186" fill="#8fc7bb" font-size="11">HSV / HSI / YUV 三通道</text>
+          <text x="496" y="205" fill="#8fc7bb" font-size="11">显示通道 = 第一 / 第二 / 第三</text>
+          <text x="496" y="224" fill="#8fc7bb" font-size="11">取对应通道输出灰度图</text>
+          <text x="496" y="240" fill="#8fc7bb" font-size="10">H / S / V 等按空间对应</text>
+
+          <line x1="184" y1="246" x2="310" y2="274" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-cc2)"/>
+          <line x1="496" y1="246" x2="370" y2="274" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-cc2)"/>
+          <rect x="270" y="276" width="140" height="22" rx="6" fill="#0f766e"/>
+          <text x="340" y="291" fill="#fff" font-size="11">8 位单通道灰度图</text>
+        </g>
+      </svg>
+      <div class="caption">灰度路线与颜色空间路线互斥，由"转换类型"决定；自设权重的归一化只在灰度路线内生效。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>转换类型</td><td>决定走灰度路线还是颜色空间路线：RGB转灰度 / RGB转HSV / RGB转HSI / RGB转YUV</td><td>下游要灰度图就选 RGB转灰度；要按颜色通道分选就选对应颜色空间</td><td>输入已在灰度图或非有效枚举 → 返回错误图像</td></tr>
+          <tr><td>转换比例</td><td>灰度方式：通用 / 平均 / 通道最小 / 通道最大 / 自设归一化 / R通道 / G通道 / B通道 / 无约束</td><td>常规用通用（0.299R+0.587G+0.114B）；突出边缘用最大/最小；自定义用自设</td><td>比例枚举无效 → 返回错误；选错方式 → 灰度对比度不合预期</td></tr>
+          <tr><td>显示通道</td><td>颜色空间路线输出哪一个通道：第一 / 第二 / 第三</td><td>HSV 的 H 选第一、S 选第二、V 选第三；HSI 与 YUV 按空间对应</td><td>通道选错 → 输出的是别的颜色分量，检测特征对不上</td></tr>
+          <tr><td>R转换比例</td><td>自设权重里 R 通道的权重，默认 1.0，须为有限值</td><td>想突出红色贡献就调大，配合另两路一起设</td><td>填 NaN/无穷 → 报"必须为有限值"；三路全 0 → 归一化报"权重之和必须非零"</td></tr>
+          <tr><td>G转换比例</td><td>自设权重里 G 通道的权重，默认 1.0，须为有限值</td><td>绿色特征重要时调大</td><td>非有限值 → 报"必须为有限值"</td></tr>
+          <tr><td>B转换比例</td><td>自设权重里 B 通道的权重，默认 1.0，须为有限值</td><td>蓝色特征重要时调大</td><td>非有限值 → 报"必须为有限值"</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>显隐关系：</b>"转换比例"只在转换类型 = RGB转灰度时出现；"显示通道"只在转换类型 ≠ RGB转灰度（即选了某个颜色空间）时出现；R/G/B 三个比例只在"转换类型 = RGB转灰度 且 转换比例 = 自设转换比例或自设转换比例（无约束）"时出现。调参时先定转换类型，再按出现的参数往下配。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>输出图像 / 状态 / 诊断，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">输出图像</h3>
+        <div class="sub">本节点的唯一业务产出</div>
+        <ul>
+          <li>转换后的 8 位单通道灰度图</li>
+          <li>灰度路线：按所选方式得到的灰度图</li>
+          <li>颜色空间路线：所选通道的灰度图</li>
+          <li>失败时返回输入图像的副本</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">状态结果</h3>
+        <div class="sub">成功 / 失败判定</div>
+        <ul>
+          <li>模块状态：成功 1（OK）/ 失败 0（NG）</li>
+          <li>失败原因：输入非 8 位三通道、枚举无效、比例非有限</li>
+          <li>成功即图像已转出，可接下游灰度算法</li>
+          <li>无结果判断项，成败由输入与参数合法性决定</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">运行 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>耗时(ms)</li>
+          <li>模块状态（INT）与模块状态文本</li>
+          <li>文本结果（只读解析输出）</li>
+          <li>无几何结果、无坐标/点集产出</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先看"模块状态"是否为 OK，确认图像合规、参数有效；再在结果图像里核对输出灰度是否符合预期（对比度、通道分量）；最后结合耗时与下游算法结果判断转换方式是否选对。本节点不做几何检测，也没有结果判断开关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认输入是彩色图：通道数必须是 3、类型必须是 byte；灰度图或 16 位图会直接报错。</li>
+      <li>下游只吃灰度图时，转换类型选"RGB转灰度"，不要用颜色空间路线。</li>
+      <li>要按颜色分选时，先明确是 HSV / HSI / YUV 的哪个通道，再正确设置"显示通道"。</li>
+      <li>用自设权重时，R/G/B 三个比例都要填有限值；归一化方式三路不能全为 0。</li>
+      <li>转换比例选"自设"后，确认三个比例参数确实显示出来再调；没显示说明转换类型不在灰度路线。</li>
+      <li>输出灰度对比度不合预期时，先换通用/平均/最大/最小方式对比，再决定是否自设权重。</li>
+      <li>图像本身有噪声时，先做图像滤波预处理，再送进颜色转换，避免灰度出来噪点被下游放大。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 ColorConvertNodeData 的 Tab 与分组逐项列出；参数名、Display 名、默认值、Order 均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点直接继承 HalconNodeDataBase，未重写 GetROIGotoStatePresenters / GetExclusionGotoStatePresenters，也没有 UseROIType / UseUseOutputMask / 位置修正相关配置，因此基本参数表里的 ROI 区域、屏蔽区、位置修正、ROI 类型、掩膜图像、输出掩膜均“当前节点未启用，不显示”——转换对整幅输入图像生效，不裁剪区域。表中保留这些行只为与软件属性面板结构对齐。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 本节点自有主参数（6 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>转换类型</td><td>枚举 ColorConversionType，默认 <span class="pill">RGB转灰度</span></td><td>选择转换路线：RGB转灰度 / RGB转HSV / RGB转HSI / RGB转YUV；把 8 位 RGB 图转成灰度或指定颜色空间的单通道图。</td><td>下拉选择；切换后立即重新运行。灰度路线看"转换比例"，颜色空间路线看"显示通道"。</td></tr>
+          <tr><td>转换比例</td><td>枚举 GrayConversionRatio，默认 <span class="pill">通用转换比例</span></td><td>灰度方式：通用(0.299R+0.587G+0.114B) / 平均 / 通道最小值 / 通道最大值 / 自设转换比例 / R通道 / G通道 / B通道 / 无约束转换比例。</td><td><span class="cond">转换类型 = RGB转灰度时显示</span>；自设比例会联动显示 R/G/B 三个权重。</td></tr>
+          <tr><td>显示通道</td><td>枚举 ColorConversionChannel，默认 <span class="pill">第一通道</span></td><td>颜色空间路线输出哪个通道：第一 / 第二 / 第三。HSV=H/S/V，HSI=H/S/I，YUV=Y/U/V。</td><td><span class="cond">转换类型 ≠ RGB转灰度（选了颜色空间）时显示</span>。</td></tr>
+          <tr><td>R转换比例</td><td>double，默认 1.0</td><td>自设权重里 R 通道的权重，必须为有限值；无约束方式不归一化，最终截取到 0~255。</td><td><span class="cond">转换类型 = RGB转灰度 且 转换比例 = 自设转换比例 / 无约束转换比例时显示</span>。</td></tr>
+          <tr><td>G转换比例</td><td>double，默认 1.0</td><td>自设权重里 G 通道的权重，必须为有限值。</td><td><span class="cond">同 R转换比例：灰度路线 + 自设/无约束比例时显示</span>。</td></tr>
+          <tr><td>B转换比例</td><td>double，默认 1.0</td><td>自设权重里 B 通道的权重，必须为有限值。</td><td><span class="cond">同 R转换比例：灰度路线 + 自设/无约束比例时显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值（Display 名逐字照抄源码）：</b><br>转换类型 <span class="pill">RGB转灰度</span> <span class="pill">RGB转HSV</span> <span class="pill">RGB转HSI</span> <span class="pill">RGB转YUV</span>；<br>转换比例 <span class="pill">通用转换比例</span> <span class="pill">平均转换比例</span> <span class="pill">通道最小值</span> <span class="pill">通道最大值</span> <span class="pill">自设转换比例</span> <span class="pill">R通道</span> <span class="pill">G通道</span> <span class="pill">B通道</span> <span class="pill">无约束转换比例</span>；<br>显示通道 <span class="pill">第一通道</span> <span class="pill">第二通道</span> <span class="pill">第三通道</span>。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + 继承通用项（本节点均未启用几何区域）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>订阅上游彩色图像，必须是 8 位三通道 RGB 图像。</td><td>始终显示；通道数≠3 或类型≠byte 时运行报"仅支持8位三通道RGB图像"。</td></tr>
+          <tr><td class="grp" rowspan="8">ROI区域</td><td>ROI 类型</td><td>形状 / 图像掩膜，选择 ROI 来源方式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI 形状</td><td>ROI 几何形状及点坐标。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI 创建方式</td><td>绘制 / 继承，决定 ROI 是本节点画还是从表达式继承。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>掩膜图像</td><td>图像掩膜订阅，用于按掩膜限定区域。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>是否输出 ROI 对应的掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROI 表达式</td><td>从表达式订阅 ROI 形状的配置。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROIShape</td><td>ROI 形状数据本体。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ROICreateMode</td><td>ROI 创建模式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区形状</td><td>需要扣除的屏蔽区域几何。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区创建方式</td><td>绘制 / 继承，决定屏蔽区来源。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>屏蔽区表达式</td><td>从表达式订阅屏蔽区形状的配置。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ExclusionShape</td><td>屏蔽区形状数据本体。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>ExclusionCreateMode</td><td>屏蔽区创建模式。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正信息</td><td>订阅前序输出的位姿，用于修正 ROI 位置。</td><td><span class="cond">当前节点未启用，不显示</span>；转换对整幅图像生效，不做位置跟随。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类提供的 ROI 区域与屏蔽区域几何显示样式。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点无几何结果显示，输出为转换后的灰度图。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由输入图像合规性与参数枚举有效性决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认仅注入“模块状态”（本节点未重写 GetDefaultTextResultNames）。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有结果判断项。执行成败由“输入为 8 位三通道 RGB + 转换类型/比例/显示通道枚举有效 + 自设权重为有限值”决定：任一不满足返回错误图像并标记 NG；成功则输出转换后的灰度图并标记 OK。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 本节点实际产出</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+          <tr><td>输出图像</td><td>转换后的 8 位单通道灰度图；灰度路线为加权/取通道结果，颜色空间路线为所选通道。</td></tr>
+          <tr><td>耗时(ms)</td><td>本次转换耗时，可用于评估大图转换的性能开销。</td></tr>
+          <tr><td>模块状态(INT)</td><td>成功为 1、失败为 0。</td></tr>
+          <tr><td>模块状态</td><td>成功为 OK、失败为 NG，供流程判断与显示。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据，可被后续模块引用。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td>一般保持串行；需要与其他无依赖节点同时执行时选并行。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td>调试时按需设置，正式运行保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td>需要错峰或配合相机触发时设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名“颜色转换”。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td>需要追溯每次转换结果时保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的颜色转换业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>确认上游输入为 8 位三通道 RGB 图像，不是就先用图像转换/采集端保证格式。</li>
+      <li>定"转换类型"：下游要灰度就选 RGB转灰度，要颜色通道分选就选 RGB转HSV/HSI/YUV。</li>
+      <li>若走灰度路线，选"转换比例"：常规用通用，特殊需求用平均/最小/最大/单通道/自设。</li>
+      <li>若选了自设/无约束比例，设置 R/G/B 三个权重（有限值，归一化时三路不全为 0）。</li>
+      <li>若走颜色空间路线，按目标分量设"显示通道"（第一/第二/第三）。</li>
+      <li>运行看结果：模块状态为 OK、输出灰度符合预期，再接下游 Blob分析/轮廓匹配等灰度算法。</li>
+      <li>对比度或通道不满意时回到第 2~5 步换方式重试，必要时前置图像滤波去噪。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-AB29D792-8BAE-4F85-9FA1-EE3927B73FA2.html">返回上级</a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

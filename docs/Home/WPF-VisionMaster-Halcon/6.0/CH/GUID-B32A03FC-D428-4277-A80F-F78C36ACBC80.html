@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>颜色分割 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 颜色处理</div>
+    <h1>颜色分割 <span>完整指南</span></h1>
+    <p class="lead">按 RGB、HSV 或 HSI 的多组通道范围把图像分成若干颜色类别，输出灰度标签图、伪彩色渲染图和各类别面积，并可对各别面积做范围判断。上篇从现场视角讲清什么时候用、怎么接流程、结果怎么看；下篇按源码里的 Tab 与分组逐项说明运行参数、继承项、结果判断与 5 项结果参数。</p>
+    <div class="hero-tags">
+      <span>分类：颜色处理</span>
+      <span>输入：彩色图 + ROI 区域 + 1~16 组颜色范围</span>
+      <span>输出：灰度标签图 + 伪彩色图 + 类别面积</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>颜色分类分割类，按通道范围把像素归到不同类别并输出标签图</span></div>
+    <div class="meta"><b>输入底线</b><span>灰度或 RGB 图、有效 ROI、1~16 组非空且阈值合法的颜色范围</span></div>
+    <div class="meta"><b>核心产出</b><span>灰度标签图（标签 15/31/47…）、伪彩色渲染图、各类别面积与总面积</span></div>
+    <div class="meta"><b>典型场景</b><span>多色分选、色块面积统计、按颜色区域引导下游测量</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、区域怎么选、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用颜色分割</h3>
+        <ul class="clean">
+          <li>要把画面按颜色分成多个区域：红/绿/蓝多色分选、多色标记区域提取。</li>
+          <li>需要每类颜色的面积、灰度标签图或伪彩色图，交给下游做 Blob 分析或统计。</li>
+          <li>颜色差异能用通道范围描述，且可框选样本自动取各通道上下限。</li>
+          <li>想按最终分割面积做合格判断（面积落在范围内判 OK）。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>颜色种类多到超过 16 组范围——源码硬性限制 1~16 组。</li>
+          <li>想按纹理/形状而非颜色区分区域——那是匹配或缺陷检测节点的职责。</li>
+          <li>只想量化某个区域的颜色均值/直方图——用颜色测量更直接。</li>
+          <li>范围阈值填反（下限大于上限）或类别名为空——校验会报错返回 NG。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>颜色分割 = "按颜色范围把图像逐像素分类 → 同名范围合并成一类 → 交叠像素归最先出现的类别 → 输出灰度标签图（背景 0，类别 15/31/47…）、伪彩色图与类别面积"。它输出的是分割结果图与区域数据，面积判断由节点内置，是否合格还可用下游判断节点再把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 轮廓匹配 → 位置修正 → 颜色分割 → Blob分析</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="源码节点流程图：全局相机采图经轮廓匹配与位置修正提供稳定位姿，颜色分割按颜色范围输出灰度标签图与伪彩色图，结果交给Blob分析；虚线框标注位置修正前序来源与节点内部颜色范围配置" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-cs-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-cs-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="16" y="86" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="82" y="112" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="82" y="131" fill="#9fb3c8" font-size="10">采彩色图</text>
+
+          <rect x="172" y="86" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="238" y="112" fill="#fff" font-size="13" font-weight="600">轮廓匹配</text>
+          <text x="238" y="131" fill="#9fb3c8" font-size="10">给位姿</text>
+
+          <rect x="328" y="86" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="394" y="112" fill="#fff" font-size="13" font-weight="600">位置修正</text>
+          <text x="394" y="131" fill="#9fb3c8" font-size="10">修正 ROI</text>
+
+          <rect x="484" y="78" width="212" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="590" y="106" fill="#bff0e6" font-size="15" font-weight="600">颜色分割</text>
+          <text x="590" y="126" fill="#8fc7bb" font-size="11">按颜色范围分类</text>
+          <text x="590" y="144" fill="#8fc7bb" font-size="10">标签图 / 伪彩色图 / 面积</text>
+
+          <rect x="756" y="86" width="132" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="822" y="112" fill="#fff" font-size="13" font-weight="600">Blob分析</text>
+          <text x="822" y="131" fill="#9fb3c8" font-size="10">按标签统计</text>
+
+          <line x1="148" y1="116" x2="172" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-cs-flow)"/>
+          <line x1="304" y1="116" x2="328" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-cs-flow)"/>
+          <line x1="460" y1="116" x2="484" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-cs-flow)"/>
+          <line x1="696" y1="116" x2="756" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-cs-flow)"/>
+
+          <rect x="300" y="196" width="220" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="410" y="212" fill="#e8a06a" font-size="10">可选前序：轮廓匹配 → 位置修正</text>
+          <text x="410" y="227" fill="#e8a06a" font-size="10">来料漂移时才接，给 ROI 稳定位姿</text>
+          <line x1="410" y1="196" x2="394" y2="148" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-cs-note)"/>
+
+          <rect x="520" y="196" width="220" height="38" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="630" y="212" fill="#e8a06a" font-size="10">节点内：1~16 组颜色范围</text>
+          <text x="630" y="227" fill="#e8a06a" font-size="10">+ 孔洞填充 / 杂斑筛除</text>
+          <line x1="630" y1="196" x2="590" y2="154" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-cs-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 可选前序 / 节点内部项（非独立节点）。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>静态图调试或来料位置稳定时，可去掉"轮廓匹配 → 位置修正"，直接用"全局相机 → 颜色分割"，ROI 用固定区域即可。位置修正必须配"轮廓匹配"作前序——轮廓匹配输出匹配框中心/角度/尺度，位置修正据此修正 ROI 位姿，保证颜色分割落在同一区域。颜色分割输出的灰度标签图可直接接"Blob分析"按标签区域统计，或接"数据记录"保存各类别面积。需要看分割效果时用输出的伪彩色渲染图观察。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>校验 → 逐范围取域 → 去重分配 → 后处理 → 判断</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>清空旧结果并校验。</b>每次运行先 ResetResults，把总面积、类别信息、渲染图清空；校验图像、范围数量（1~16）、面积参数非负、每个启用范围的类名与三通道阈值合法。</li>
+        <li><b>逐范围提取区域。</b>取 ROI 与图像有效域的交集作为处理域；对每个启用的颜色范围按通道范围（可颜色反转）提取像素区域，并合并出全体目标域 allTargets。</li>
+        <li><b>按类别分组去重。</b>按类别名（同名合并）分组，每组区域合并后先 Clean（孔洞填充 + 杂斑筛除），再减去已分配区域 assigned——交叠像素只归列表中首次出现的类别。</li>
+        <li><b>着色写标签。</b>每个类别分配灰度标签 (序号+1)×16−1（15、31、47…），在灰度输出图画成该标签值，在伪彩色图按固定调色板涂色；累加类别面积与总面积。</li>
+        <li><b>结果判断再出口。</b>写总面积、类别信息、渲染图；调用 CheckResultJudgment 检查颜色面积是否落在范围内——不通过则 NG 但保留本次分割结果，通过则 OK 输出灰度标签图。</li>
+        <li><b>异常兜底。</b>HALCON 异常、参数异常、无效操作等统一捕获：清空结果、返回原图副本并标记 NG；finally 里释放所有中间区域与图像缓存。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="颜色分割收敛示意图：图像与ROI先校验并取处理域，逐颜色范围提取像素区域并合并全体目标域，按类别分组做孔洞填充、杂斑筛除与去重分配，最后输出灰度标签图、伪彩色图和面积并做面积判断">
+        <defs>
+          <linearGradient id="cs-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#1c3048"/></linearGradient>
+          <marker id="ar-cs2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="320" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="190" y="12" width="300" height="36" rx="8" fill="#243a52" stroke="#567"/>
+          <text x="340" y="36" fill="#fff">图像 + ROI + 1~16 组颜色范围</text>
+          <line x1="340" y1="48" x2="340" y2="62" stroke="#7dd3c0" stroke-width="1.5" marker-end="url(#ar-cs2)"/>
+          <rect x="190" y="64" width="300" height="34" rx="8" fill="#3a2a16" stroke="#b9762e"/>
+          <text x="340" y="86" fill="#e8a06a">校验 + 取 ROI 处理域</text>
+          <line x1="340" y1="98" x2="340" y2="112" stroke="#7dd3c0" stroke-width="1.5" marker-end="url(#ar-cs2)"/>
+
+          <rect x="150" y="114" width="380" height="46" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="133" fill="#bff0e6" font-weight="600">逐范围按通道阈值提取区域</text>
+          <text x="340" y="151" fill="#8fc7bb" font-size="10">RGB / HSV / HSI 范围，可颜色反转</text>
+          <line x1="340" y1="160" x2="340" y2="176" stroke="#7dd3c0" stroke-width="1.5" marker-end="url(#ar-cs2)"/>
+
+          <rect x="100" y="178" width="480" height="52" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="340" y="198" fill="#bff0e6" font-weight="600">按类别分组：合并 → Clean（孔洞/杂斑）→ 减 assigned 去重</text>
+          <text x="340" y="217" fill="#8fc7bb" font-size="10">交叠像素归列表中首次出现的类别</text>
+          <line x1="340" y1="230" x2="340" y2="244" stroke="#7dd3c0" stroke-width="1.5" marker-end="url(#ar-cs2)"/>
+
+          <rect x="70" y="246" width="270" height="60" rx="8" fill="#1b2b40" stroke="#456"/>
+          <text x="205" y="268" fill="#bff0e6" font-size="11">灰度标签图 + 伪彩色图</text>
+          <text x="205" y="286" fill="#8fc7bb" font-size="10">标签 15/31/47…，背景 0</text>
+          <rect x="352" y="246" width="258" height="60" rx="8" fill="#1b2b40" stroke="#456"/>
+          <text x="481" y="268" fill="#bff0e6" font-size="11">类别面积 + 总面积 + 面积判断</text>
+          <text x="481" y="286" fill="#8fc7bb" font-size="10">不通过则 NG，保留分割结果</text>
+        </g>
+      </svg>
+      <div class="caption">同名范围合并为一类，交叠区域只算一次；后处理在类别级进行，面积判断在结果写出后执行。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>颜色范围列表</td><td>1~16 组范围，每组一个类别；同名合并，交叠归先出现的类别</td><td>先框选样本自动取阈值，再微调；把重要类别排在前面</td><td>范围为空或超过 16 组 → 报错；类别顺序错 → 交叠归属不符预期</td></tr>
+          <tr><td>颜色空间（每组）</td><td>决定该范围按 RGB / HSV / HSI 哪套通道取阈值</td><td>色相区分用 HSV/HSI，明暗/色差用 RGB</td><td>空间选错 → 目标颜色提取不到，面积异常</td></tr>
+          <tr><td>三通道上下限（每组）</td><td>通道范围的包含边界，0~255，各通道独立</td><td>框选采样后微调；下限不大于上限</td><td>下限大于上限 → 校验报错返回 NG</td></tr>
+          <tr><td>颜色反转（每组）</td><td>在有效域与 ROI 内取本组范围的补集</td><td>目标色比背景更难描述时，反选背景更省事</td><td>误开反转 → 提取到整片背景，类别面积爆满</td></tr>
+          <tr><td>孔洞填充面积</td><td>填充面积严格小于该值的背景孔洞，0 禁用</td><td>目标内部有小孔/反光点时设一个略大于孔面积的值</td><td>设太大 → 相邻类别间隙被填掉，分类粘连</td></tr>
+          <tr><td>杂斑筛除面积</td><td>删除面积严格小于该值的连通区域，0 禁用</td><td>噪点小斑多时设一个略大于噪点面积的阈值</td><td>设太大 → 小的目标类别被整类删掉</td></tr>
+          <tr><td>使用独立面积参数（每组）</td><td>开启后该范围用自己的孔洞/杂斑面积，不用节点全局值</td><td>各类别目标大小差异大时按类单独设</td><td>类别大小差异大却共用全局值 → 有的类被过清洗或漏清洗</td></tr>
+          <tr><td>颜色面积判断</td><td>按最终分割总面积是否在范围内判 OK/NG</td><td>需要面积把关时开启，配好面积上下限</td><td>阈值按错数量级（像素 vs 面积单位）→ 一直 NG</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>先用"框选采样 + 自动设定"得到每组三通道阈值，再调孔洞填充与杂斑筛除做形态清洗。同名范围会被合并成同一类，若想分成两类必须用不同的类别名；类别在列表里越靠前，交叠像素越优先归它。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>分割结果 / 状态 / 诊断，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">分割结果</h3>
+        <div class="sub">标签图 + 伪彩色图 + 类别信息</div>
+        <ul>
+          <li>输出图像：灰度标签图，背景 0，类别标签 15/31/47…</li>
+          <li>输出渲染图：RGB 伪彩色图，便于观察分类效果</li>
+          <li>类别信息：类别名称 / 灰度值 / 面积，按首次出现顺序</li>
+          <li>类别名称、灰度值：与类别信息一一对应的数组</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">状态结果</h3>
+        <div class="sub">成功 / 失败判定</div>
+        <ul>
+          <li>模块状态：成功 1（OK）/ 失败 0（NG）</li>
+          <li>颜色面积判断不通过 → NG，但保留本次分割结果</li>
+          <li>失败原因：范围数非法 / 阈值非法 / HALCON 异常</li>
+          <li>判断失败用 Error 出口，异常失败清空结果</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">运行 &amp; 通用项</h3>
+        <div class="sub">排错与框架项</div>
+        <ul>
+          <li>总面积：最终非零标签像素面积，交叠只算一次</li>
+          <li>耗时(ms)、模块状态、文本结果</li>
+          <li>文本默认注入模块状态（本节点未加业务结果）</li>
+          <li>伪彩色图仅用于观察，不改变灰度标签输出</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先看模块状态（含面积判断结果）；再读总面积与类别信息——每类的灰度标签和面积分别是多少、哪类占比最大；最后用输出渲染图核对分类是否符合肉眼预期、用灰度标签图交给下游 Blob 分析。标签值是 15/31/47…（步长 16），背景固定为 0，解读时按类别信息里的灰度值对照，不要当成实际灰度测量值。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认范围列表在 1~16 组之间、无空项；超范围会报错。</li>
+      <li>每组类别名不为空且不同类用不同名；同名会被合并，交叠归靠前的类别。</li>
+      <li>颜色空间与通道阈值对应：RGB 是 R/G/B，HSV 是 H/S/V，HSI 是 H/S/I，范围 0~255。</li>
+      <li>通道下限不能大于上限；阈值填反会校验失败返回 NG。</li>
+      <li>优先用框选采样 + 自动设定取阈值，再微调，别靠手填硬猜。</li>
+      <li>目标提取不到先看颜色反转是否误开、颜色空间是否选对；面积爆满多半是反选了背景。</li>
+      <li>小斑噪点多调杂斑筛除，目标内部孔洞多调孔洞填充；两类大小差异大时用独立面积参数。</li>
+      <li>面积判断一直 NG 时核对"面积范围"的数量级，并确认判断开关已开启。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按 HALCON 源码 ColorSegmentNodeData 的 Tab 与分组逐项列出；参数名、Display 名、默认值、Order 均与源码一致。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点继承 AreaInputROINodeDataBase → HalconNodeDataBase → ExclusionNodeDataBase（与颜色测量同基类）。基类重写了 GetROIGotoStatePresenters（全屏 / 圆环 / 扇形 / 旋转矩形 / 多边形五种）与 GetExclusionGotoStatePresenters，ROI 区域与屏蔽区均已启用；本节点未覆盖 ROI 呈现器，故五种形状都可用。UseFromROIShapeExpression() 返回 false，按参数/区域创建 ROI。位置修正按基类通用项启用。表中各项按出现条件列出，"当前节点未启用"仅用于确实不显示的配置。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 本节点自有主参数（3 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>颜色范围列表</td><td>ColorSegmentRangesPresenter，默认 1 组（HSV、类名“颜色1”）</td><td>配置 1~16 组范围；同名范围合并，交叠像素归列表中首次出现的类别。每组含类别名称、颜色空间、三通道上下限、颜色反转、自动设定、颜色区域选择、独立面积参数等子项。</td><td>增删范围并逐组配置；用框选采样自动取阈值。至少 1 组、至多 16 组、无空项。</td></tr>
+          <tr><td>孔洞填充面积</td><td>double，默认 0（0~double.MaxValue）</td><td>填充面积严格小于此值的背景孔洞，0 表示禁用；不覆盖其他类别的原始目标像素。</td><td>按目标内部孔洞大小设置；各类差异大时改用每组独立面积参数。</td></tr>
+          <tr><td>杂斑筛除面积</td><td>double，默认 0（0~double.MaxValue）</td><td>删除面积严格小于此值的连通区域，0 表示禁用。</td><td>按噪点小斑大小设置；设过大会删掉小目标类别。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>"颜色范围列表"每组的子项（源码 ColorSegmentRange / ColorExtractRange，Display 名逐字照抄）：</b><span class="pill">类别名称</span>（默认“颜色1”，同名合并）<span class="pill">启用</span>（默认 true）<span class="pill">颜色空间</span>（<span class="pill">RGB</span> / <span class="pill">HSV</span> / <span class="pill">HSI</span>，Presenter 新建默认 HSV）<span class="pill">通道一下限/上限</span>（R 或 H，0~255）<span class="pill">通道二下限/上限</span>（G 或 S，0~255）<span class="pill">通道三下限/上限</span>（B/V/I，0~255）<span class="pill">颜色反转</span><span class="pill">使用独立面积参数</span>（默认 false）<span class="pill">孔洞填充面积</span> / <span class="pill">杂斑筛除面积</span>（独立参数开启时显示）<span class="pill">自动设定</span>（默认 true）<span class="pill">颜色区域选择</span>（框选采样矩形）。三组通道阈值均包含边界，下限不得大于上限。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + ROI 区域 + 屏蔽区 + 位置修正</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入图像</td><td>订阅上游图像，支持灰度图或 RGB 彩色图。</td><td>始终显示；颜色范围按通道阈值工作时建议接彩色图。</td></tr>
+          <tr><td class="grp" rowspan="5">ROI区域</td><td>ROI 区域类型</td><td>统计区域形状：全屏 / 圆环 / 扇形 / 旋转矩形 / 多边形（基类提供的五种）。</td><td>选择区域形状后显示对应几何项。</td></tr>
+          <tr><td>继承方式</td><td>从参数创建 ROI，还是从前序区域继承。</td><td><span class="cond">使用继承 ROI 时显示</span>；配合位置修正时用继承。</td></tr>
+          <tr><td>圆环 / 扇形参数</td><td>圆环内外径、扇形起止角与半径，决定环形/扇形分割带。</td><td><span class="cond">ROI 区域类型 = 圆环或扇形时显示</span>。</td></tr>
+          <tr><td>旋转矩形 / 多边形参数</td><td>旋转矩形中心/宽高/角度，或多边形顶点，决定分割区域。</td><td><span class="cond">ROI 区域类型 = 旋转矩形或多边形时显示</span>。</td></tr>
+          <tr><td>ROI 形状数据</td><td>绘制/继承得到的区域几何本体。</td><td><span class="cond">按绘制或继承方式配置时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区</td><td>从 ROI 内扣掉不参与分割的区域。</td><td><span class="cond">配置/启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区形状</td><td>屏蔽区域的几何数据。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区创建方式</td><td>绘制 / 继承，决定屏蔽区来源。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区表达式</td><td>从前序表达式订阅屏蔽区形状。</td><td><span class="cond">创建方式 = 继承时显示</span>。</td></tr>
+          <tr><td>显示屏蔽区</td><td>是否在图像上显示屏蔽区轮廓。</td><td><span class="cond">启用屏蔽区时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按前序位姿修正 ROI 位置，不改原图。</td><td><span class="cond">启用位置修正时显示</span>；须以轮廓匹配等提供位姿。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类提供的 ROI 区域与屏蔽区域几何显示样式；分割结果以灰度标签图和伪彩色渲染图输出，无专属几何结果样式。</td><td>调整颜色/线宽便于核对分割区域；查看分类效果用输出的伪彩色渲染图。</td></tr>
+          <tr><td class="grp" rowspan="2">结果判断</td><td>颜色面积判断</td><td>开关：启用后判断最终分割面积是否落在范围内，默认关闭。</td><td>需要面积把关时开启；<span class="cond">判断不通过则节点 NG，保留分割结果</span>。</td></tr>
+          <tr><td>面积范围</td><td>最终分割面积的允许范围，默认 1~9999999。</td><td><span class="cond">颜色面积判断开启时显示</span>；按面积数量级设置上下限。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入模块状态；可手动插入总面积、类别名等结果。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点有一组结果判断——"颜色面积判断"（默认关闭）+ "面积范围"（1~9999999）。开启后，最终分割面积落在范围内判 OK，否则判 NG；<b>判断不通过时保留本次分割结果</b>（走 Error 出口但结果不清空）。这与执行异常不同——HALCON/参数异常会清空全部结果并返回 NG。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 本节点 5 项结果</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+          <tr><td>总面积</td><td>最终非零标签像素的总面积（double），交叠区域只计算一次，用于面积判断。</td></tr>
+          <tr><td>类别信息</td><td>类别名称、灰度值及最终面积的数组，按类别首次出现的顺序排列。</td></tr>
+          <tr><td>类别名称</td><td>各类别的名称数组，由类别信息派生，与灰度值、面积一一对应。</td></tr>
+          <tr><td>灰度值</td><td>各类别的标签值数组：15、31、47…（序号×16−1），背景为 0。</td></tr>
+          <tr><td>输出渲染图</td><td>用于观察分割类别的 RGB 伪彩色图，不改变灰度标签输出。</td></tr>
+          <tr><td>输出图像</td><td>灰度标签图，背景 0、类别按灰度值填充，供下游按标签统计。</td></tr>
+          <tr><td>耗时(ms)</td><td>本次分割耗时。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>成功为 1 / OK，失败为 0 / NG。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>标签与类别的对应：</b>"类别名称""灰度值"是两个平行数组，下标与"类别信息"一致——第 i 类名称对应标签 15+16i。灰度标签图里像素值就是这些标签，背景是 0；下游 Blob 分析按标签值即可区分不同颜色类别。伪彩色渲染图只是观察辅助，不影响标签数据。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td>节点在流程里的执行模式：<span class="pill">串行</span> / <span class="pill">并行</span>，默认串行；流程级并行会覆盖节点级设置。</td><td>一般保持串行；无依赖且需同时执行时选并行。</td></tr>
+          <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td>调试时按需设置，正式运行保持默认。</td></tr>
+          <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td>需要错峰或配合相机触发时设置。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 基类通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示设置</td><td>模块标题</td><td>流程图上显示的节点标题，默认取节点名“颜色分割”。</td><td>可改为便于识别的名称。</td></tr>
+          <tr><td>输出历史记录</td><td>是否保存该节点每次运行的结果到历史记录，默认开启。</td><td>需要追溯每次分割结果时保持开启。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的颜色分割业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>确认上游输入为灰度或彩色图像；按通道范围分割时建议用彩色图。</li>
+      <li>配 ROI 区域（全屏 / 圆环 / 扇形 / 旋转矩形 / 多边形），来料有波动时接"轮廓匹配 → 位置修正"并用继承方式。</li>
+      <li>增删"颜色范围列表"到需要的类别数（1~16），每类起不同的类别名，重要的类排在前面。</li>
+      <li>逐组框选采样并"自动设定"三通道阈值，再核对颜色空间与上下限；需要反选时开颜色反转。</li>
+      <li>按需设节点级"孔洞填充面积"与"杂斑筛除面积"；类别大小差异大时开启每组独立面积参数。</li>
+      <li>需要面积把关时开启"颜色面积判断"并配好"面积范围"。</li>
+      <li>运行看结果：模块状态 OK 后读总面积与各类别面积，用伪彩色图核对分割效果。</li>
+      <li>把灰度标签图交给"Blob分析"等下游按标签统计；提取不准时回看颜色空间、阈值与形态清洗参数。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-AB29D792-8BAE-4F85-9FA1-EE3927B73FA2.html">返回上级</a>
+
+</div>
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

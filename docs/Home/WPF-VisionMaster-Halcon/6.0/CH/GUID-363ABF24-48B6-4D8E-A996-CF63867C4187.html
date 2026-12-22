@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>路径提取 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 定位</div>
+    <h1>路径提取 <span>完整指南</span></h1>
+    <p class="lead">在模型路径上按弧长或圆弧角度等间隔取点，或沿路径法向布置卡尺定位边缘点，主要用于点胶行业的胶路检测。上篇从现场视角讲什么时候用、怎么接流程、模型怎么配、参数怎么调；下篇按源码里的 Tab 与分组逐项拆解参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：定位（源码 Display GroupName=定位，Order=120）</span>
+      <span>输入：旋转矩形 ROI + 图像 + JSON 路径模型（line / arc，≤10 条）</span>
+      <span>输出：路径点/逐路径 X·Y·状态/类型/可选圆弧信息 + 检测区域 + 掩膜</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>把画好的轨迹/扇圆路径按弧长均匀采样，或在每点沿法向找边缘，输出点位供胶路完整性判断</span></div>
+    <div class="meta"><b>输入底线</b><span>byte 灰度 / RGB 图像 + 旋转矩形 ROI + 合法 JSON 路径模型（至少 1 条，最多 10 条）</span></div>
+    <div class="meta"><b>核心产出</b><span>全部路径点 X/Y/状态/类型、逐路径 X/Y/点状态、检测区域、圆弧信息（可选）、掩膜</span></div>
+    <div class="meta"><b>典型场景</b><span>点胶胶路检测、轨迹上定点取点、沿路径法向找边判缺失；位于模板匹配 / 位置修正之后</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、模型怎么配、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看场景，再决定要不要上这个模块</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用</h3>
+        <ul class="clean">
+          <li>点胶行业的胶路检测：在一条画好的轨迹上等间隔取点，检查胶路是否连续、有无缺失。</li>
+          <li>需要在一条折线或圆弧路径上按固定点数均匀采样，拿到一串有序点位给下游。</li>
+          <li>来料有位移/旋转：前面接模板匹配与位置修正，让模型路径随目标一起变换。</li>
+          <li>要沿路径法向找边缘点（胶边/工件边），用边缘点位置修正标称路径点。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 先想清楚</h3>
+        <ul class="clean">
+          <li>要自动识别路径、拟合曲线、做透视修正——本实现不做路径识别，路径必须手动给 JSON 模型。</li>
+          <li>要一次画点交互建模、插入点/闭合轨迹/模型存图载入界面——源码未实现这些 UI，只接收 JSON 字符串。</li>
+          <li>要测两条线交点、圆/弧拟合或单点对位——那是几何拟合/对位类模块的活。</li>
+          <li>ROI 不是旋转矩形、或图像不是 byte 灰度/RGB——会直接报错，先补齐前置条件。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 轮廓匹配 → 位置修正 → 路径提取 → 点集 / 几何创建</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1160 240" role="img" aria-label="源码节点流程图：全局相机提供图像，轮廓匹配输出位姿，位置修正让 ROI 跟随，路径提取在旋转矩形 ROI 内按模型路径取点或找边，输出路径点给点集或几何创建；虚线框标注节点内部项与替换说明" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-pe-flow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L9,3 z" fill="#7c8da0"/>
+          </marker>
+          <marker id="arrow-pe-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L0,6 L8,3 z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1160" height="240" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="24" y="44" width="152" height="58" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="100" y="68" fill="#e6eef7" font-size="14" font-weight="600">全局相机</text>
+          <text x="100" y="88" fill="#8fa6bf" font-size="11">提供待测图像</text>
+
+          <rect x="216" y="44" width="152" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="292" y="68" fill="#8ee6d8" font-size="14" font-weight="600">轮廓匹配</text>
+          <text x="292" y="88" fill="#99f6e4" font-size="11">输出位姿：中心+角度</text>
+
+          <rect x="408" y="44" width="152" height="58" rx="9" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="484" y="68" fill="#e6eef7" font-size="14" font-weight="600">位置修正</text>
+          <text x="484" y="88" fill="#8fa6bf" font-size="11">可选：ROI 跟随</text>
+
+          <rect x="600" y="44" width="190" height="58" rx="9" fill="#123b3a" stroke="#2dd4bf"/>
+          <text x="695" y="68" fill="#8ee6d8" font-size="14" font-weight="600">路径提取</text>
+          <text x="695" y="88" fill="#99f6e4" font-size="11">按模型路径取点 / 找边</text>
+
+          <rect x="830" y="44" width="160" height="58" rx="9" fill="#4c1d95" stroke="#a78bfa"/>
+          <text x="910" y="68" fill="#ede9fe" font-size="14" font-weight="600">点集 / 几何创建</text>
+          <text x="910" y="88" fill="#ddd6fe" font-size="11">下游订阅路径点</text>
+
+          <line x1="176" y1="73" x2="216" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-pe-flow)"/>
+          <line x1="368" y1="73" x2="408" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-pe-flow)"/>
+          <line x1="560" y1="73" x2="600" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-pe-flow)"/>
+          <line x1="790" y1="73" x2="830" y2="73" stroke="#7c8da0" stroke-width="2" marker-end="url(#arrow-pe-flow)"/>
+
+          <rect x="24" y="150" width="152" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="100" y="172" fill="#e8c08f" font-size="11">也可替换为</text>
+          <text x="100" y="190" fill="#e8c08f" font-size="11">「读取图像文件」</text>
+          <line x1="100" y1="102" x2="100" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-pe-note)"/>
+
+          <rect x="216" y="150" width="152" height="56" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="292" y="172" fill="#8ee6d8" font-size="11">匹配框中心 + 角度</text>
+          <text x="292" y="190" fill="#8ee6d8" font-size="11">供位置修正作位姿</text>
+          <line x1="292" y1="102" x2="292" y2="150" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="408" y="150" width="152" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="484" y="172" fill="#e8c08f" font-size="11">可选节点</text>
+          <text x="484" y="190" fill="#e8c08f" font-size="11">来料漂移时接</text>
+          <line x1="484" y1="102" x2="484" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-pe-note)"/>
+
+          <rect x="586" y="150" width="218" height="70" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="695" y="170" fill="#8ee6d8" font-size="11">节点内（非独立节点）：</text>
+          <text x="695" y="188" fill="#b8c9d8" font-size="11">JSON 解析 · 坐标变换 · 等间隔采样</text>
+          <text x="695" y="206" fill="#b8c9d8" font-size="11">法向卡尺找边 · 掩膜生成</text>
+          <line x1="695" y1="102" x2="695" y2="150" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <rect x="830" y="150" width="160" height="56" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="910" y="172" fill="#e8c08f" font-size="11">路径点 / 点状态</text>
+          <text x="910" y="190" fill="#e8c08f" font-size="11">供测量 / 对位订阅</text>
+          <line x1="910" y1="102" x2="910" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-pe-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线框为源码中的节点（Display 名）：全局相机 → 轮廓匹配 → 位置修正 → 路径提取 → 点集 / 几何创建；虚线框是节点内部项或替换说明，不单独占一个流程节点。</div>
+    </div>
+    <div class="note"><b>关键点：</b>路径提取先用位置修正后的矩形与 ROI 基准矩形建立两轴非等比变换，把模型路径坐标映射到运行图像，再按弧长/角度等间隔采样，或沿路径法向布卡尺找边。先轮廓匹配定位、位置修正让 ROI 跟随目标，再提取路径点，才能稳定复现标称轨迹；后序无特殊要求，接收点位数据的模块都可接。</div>
+    <div class="alt-flow"><b>轮廓匹配 + 位置修正怎么用：</b>官方示例是"图像源 → 模板匹配 → 位置修正 → 路径提取"，模板匹配做粗定位、位置修正把位姿传给路径提取，本实现用源码节点「轮廓匹配」对应模板匹配。来料位置稳定时可省掉位置修正；无位置修正时坐标变换退化为单位变换，直接用标称模型点。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从 JSON 路径模型到点位输出，八步走完</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 1</b><span>校验图像</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 2</b><span>取 ROI</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 3</b><span>建变换</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 4</b><span>解析模型</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 5</b><span>采样/找边</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 6</b><span>写结果</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 7</b><span>出掩膜</span></div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step"><b>STEP 8</b><span>判成败</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>校验图像：</b>输入须为 byte 灰度/RGB，宽高均 ≥ 5 像素，转灰度后取尺寸；不满足直接抛异常。</li>
+        <li><b>取旋转矩形 ROI：</b>由基类 GetInputROIShape 取到 IROIRotatedRectShape（画不出就报错，要求画/继承矩形 ROI），转位置修正矩形；有效域 = ROI ∩ 图像有效域扣屏蔽区，再做 3×3 腐蚀作插值域。</li>
+        <li><b>建两轴非等比变换：</b>用基准矩形与位置修正后矩形的中心、宽高比、角度差构造 PathTransform；无位置修正时为单位变换。X 为列、Y 为行，角度从图像正 X 轴起算顺时针为正。</li>
+        <li><b>解析 JSON 路径模型：</b>反序列化为最多 10 条路径；line/polyline 用 points（≥2 点、去重后仍 ≥2），arc 用 center/radius/startAngle/sweepAngle（半径 &gt; 0、sweepAngle 0~360）。每条路径点先经变换映射到运行图像。</li>
+        <li><b>等间隔采样或法向找边：</b>等间隔模式按弧长（折线）或角度（圆弧）均匀取 count 点，位置偏移量沿路径方向平移采样起点、开放路径截断不环绕；查找边缘点模式在每点沿切线左侧法向布卡尺（宽度为搜索深度、高度为投影长度），取最强/首条/末条边缘修正点位，无边缘则状态置 0。</li>
+        <li><b>写点位结果：</b>汇总全部路径点 X/Y/状态/类型（1=直线、0=圆弧），并按路径 1~10 分别写 X/Y/点状态；等间隔且开启输出圆弧信息时补圆弧圆心/起始角/角度。</li>
+        <li><b>出掩膜：</b>开启输出掩膜时，查找边缘点模式取全部卡尺框与有效域的交集，等间隔模式取 ROI 有效域；主流程图像只复制透传。</li>
+        <li><b>判成败：</b>有效点（状态 1）数为 0 则 NG（保留模型标称点与状态 0）；否则 OK。执行前、失败、Clear、Dispose 均重置结果/掩膜并刷新缓存。</li>
+      </ol>
+      <svg viewBox="0 0 940 300" role="img" aria-label="旋转矩形 ROI 内一条折线路径按弧长等间隔采样青色点，每个采样点沿法向布置橙色卡尺找边，右侧列出折线按弧长、圆弧按角度的采样规则" style="width:100%;height:auto;">
+        <defs>
+          <pattern id="pe-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0 L0 0 0 24" fill="none" stroke="#1b2b40" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="940" height="300" rx="12" fill="#0d1624"/>
+        <rect x="0" y="0" width="940" height="300" rx="12" fill="url(#pe-grid)"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <rect x="46" y="34" width="414" height="228" rx="6" fill="#123b3a" fill-opacity="0.08" stroke="#0f766e" stroke-dasharray="5 4"/>
+          <text x="253" y="28" fill="#8ee6d8">旋转矩形 ROI（路径随位置修正变换）</text>
+          <polyline points="80,220 170,120 290,170 410,80" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+          <g fill="#5fd1c2" stroke="#fff" stroke-width="1">
+            <circle cx="103" cy="193" r="4"/><circle cx="128" cy="164" r="4"/>
+            <circle cx="152" cy="136" r="4"/><circle cx="200" cy="133" r="4"/>
+            <circle cx="242" cy="147" r="4"/><circle cx="285" cy="168" r="4"/>
+            <circle cx="332" cy="132" r="4"/><circle cx="372" cy="99" r="4"/>
+          </g>
+          <g stroke="#e8a06a" stroke-width="2" opacity="0.9">
+            <line x1="103" y1="193" x2="83" y2="209"/>
+            <line x1="200" y1="133" x2="182" y2="150"/>
+            <line x1="285" y1="168" x2="266" y2="185"/>
+            <line x1="372" y1="99" x2="354" y2="116"/>
+          </g>
+          <text x="253" y="252" fill="#e8c08f" font-size="11">橙色短线 = 法向卡尺（搜索深度 = 卡尺宽度）</text>
+
+          <rect x="486" y="34" width="428" height="228" rx="8" fill="#15263c" stroke="#2f4d6e"/>
+          <text x="700" y="62" fill="#e6eef7" font-size="13" font-weight="600">采样与找边规则</text>
+          <text x="504" y="94" fill="#5fd1c2" font-size="11" text-anchor="start">① 折线按弧长、圆弧按角度均匀取点</text>
+          <text x="504" y="122" fill="#a78bfa" font-size="11" text-anchor="start">② 位置偏移量 = 沿路径方向的起点偏移</text>
+          <text x="504" y="150" fill="#fbbf24" font-size="11" text-anchor="start">③ 开放路径与圆弧：超出端点截断不环绕</text>
+          <text x="504" y="178" fill="#8ee6d8" font-size="11" text-anchor="start">④ 法向极性由切线左侧判定</text>
+          <text x="504" y="206" fill="#b8c9d8" font-size="11" text-anchor="start">⑤ 卡尺宽度=搜索深度，高度=投影长度</text>
+          <text x="504" y="234" fill="#fb923c" font-size="11" text-anchor="start">⑥ 无边缘 → 状态 0；全 0 → 模块 NG</text>
+        </g>
+      </svg>
+      <div class="caption">图：旋转矩形 ROI 内一条折线路径按弧长等间隔取点（青色），每个采样点沿法向布卡尺找边（橙色）；路径提取不做路径识别或曲线拟合，模型须由 JSON 给出。</div>
+    </div>
+    <div class="note warn"><b>口径差异（以源码为准）：</b>官方把"边缘类型 / 边缘极性 / 边缘阈值 / 卡尺宽度/高度 / 滤波尺寸 / 路径点数量 / 位置偏移量"都归在"模型配置"的可选训练参数里，源码里它们分属两个 Tab：<b>边缘类 6 项在运行参数 Tab，路径点数量与位置偏移量在模板配置 Tab</b>。官方"绘制轨迹/扇圆、插入点、闭合轨迹、模型存图/载入"等交互界面源码未实现，模型以 <code>PathModel</code> 的 JSON 字符串表达（最多 10 条 line/arc）。官方"路径1X/1Y"与源码结果一致，源码另逐路径输出"点状态"并可输出圆弧圆心/角度/类型信息。以上均以源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先把 ROI 和模型路径画准，再定点数与偏移，最后调边缘参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead>
+        <tbody>
+          <tr><td>ROI（旋转矩形）</td><td>决定模型路径映射的基准框与有效采样范围</td><td>画在标称路径所在的工件上，配合位置修正跟随目标。</td><td>ROI 不是旋转矩形会直接报错；框歪了点位整体偏移。</td></tr>
+          <tr><td>提取方式</td><td>等间隔取点 / 查找边缘点，默认等间隔</td><td>胶路完整性检查用等间隔；要定位实际胶边用查找边缘点。</td><td>模式选错：要边却只拿标称点，或要为边却去测梯度。</td></tr>
+          <tr><td>路径模型（JSON）</td><td>路径形状与坐标，最多 10 条 line/arc</td><td>先建一条路径验证坐标口径（X 列 Y 行、像素单位）。</td><td>JSON 非法/条数超 10/圆弧角度越界会抛异常 NG。</td></tr>
+          <tr><td>路径点数量</td><td>每条路径采样点数，默认 30（2~300）</td><td>胶路越密取点越多；兼顾下游处理节拍。</td><td>超出 2~300 报"路径提取参数无效"。</td></tr>
+          <tr><td>位置偏移量</td><td>沿路径方向的采样起点偏移（像素），默认 0（-1000~1000）</td><td>需要让采样点错开路径端点时小幅调整。</td><td>越界报参数无效；开放路径超出端点是截断而非环绕。</td></tr>
+          <tr><td>边缘类型</td><td>最强 / 第一条 / 最后一条，默认最强</td><td>噪声多取最强；要固定取首/末边时切换。</td><td>极性/阈值没配套时首末条可能取到假边。</td></tr>
+          <tr><td>边缘极性</td><td>任意 / 黑到白 / 白到黑，由切线左侧法向判定</td><td>按胶边明暗过渡选；不确定用"任意"。</td><td>极性反了抓不到边，整条路径点状态全 0 → NG。</td></tr>
+          <tr><td>卡尺宽度 / 高度</td><td>宽度=法向搜索深度（默认15），高度=沿路径投影长度（默认5）</td><td>搜索深度覆盖胶边可能偏移范围，投影长度别太长以免串到邻边。</td><td>宽度小于阈值要求或 &lt;2 报错；过大易串边。</td></tr>
+          <tr><td>边缘阈值 / 滤波尺寸</td><td>梯度门槛（默认15，0~255）/ 高斯 Sigma（默认2，1~100）</td><td>噪声大加大滤波，边缘弱降低阈值。</td><td>阈值过高漏边、过低捡噪声；滤波越界报参数无效。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>调参顺序：</b>先画好旋转矩形 ROI 并配位置修正，再用一条路径把 JSON 坐标口径和提取方式验证通；接着定路径点数量与位置偏移量，最后在查找边缘点模式下调极性、阈值、卡尺宽高与滤波尺寸，核对每条路径的点状态与缺失位置是否符合实际胶路。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>点位、逐路径状态与几何信息，各司其职</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">点位结果</h3>
+        <div class="sub">主产出</div>
+        <ul>
+          <li>路径点 / 路径点X / Y：全部路径的点集合与坐标，顺序为先路径后路径内点序。</li>
+          <li>路径点状态：1 有效、0 未检出边缘（等间隔模式恒为 1）。</li>
+          <li>路径点类型：1 直线路径点、0 圆弧路径点。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">逐路径与圆弧</h3>
+        <div class="sub">分路径查看</div>
+        <ul>
+          <li>路径1~10 X/Y / 点状态：按条分开，便于逐条胶路判缺失。</li>
+          <li>路径个数 / 路径点个数：有效路径条数与状态为 1 的点总数。</li>
+          <li>圆弧圆心 / 起始角度 / 角度：仅在等间隔且开启输出圆弧信息时产出。</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">几何与节拍</h3>
+        <div class="sub">验收与诊断</div>
+        <ul>
+          <li>检测区域：ROI 位置修正结果，派生中心点 / 宽 / 高 / 角度。</li>
+          <li>模块状态：有效点数为 0 即 NG，否则 OK；异常时清空结果。</li>
+          <li>耗时(ms) / 输出掩膜：盯节拍、诊断采样覆盖范围。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>关注项</th><th>怎么读</th></tr></thead>
+        <tbody>
+          <tr><td>路径点 / 路径点X / Y</td><td>全部路径点的集合与坐标；顺序先路径后点序，长度 = 路径数 × 每路径点数。</td></tr>
+          <tr><td>路径点状态</td><td>1=有效，0=未检出边缘；等间隔取点模式全部为 1。</td></tr>
+          <tr><td>路径点类型</td><td>1=直线路径点，0=圆弧路径点，与来源路径类型一致。</td></tr>
+          <tr><td>路径1~10 X / Y / 点状态</td><td>每条路径单独一组；无该路径时为空集合。点状态为 0 处即疑似胶路缺失。</td></tr>
+          <tr><td>路径个数 / 路径点个数</td><td>有效路径条数（≤10）；点数为状态 1 的总数，判断有无点时的主依据。</td></tr>
+          <tr><td>圆弧圆心 / 起始角度 / 角度</td><td>仅等间隔 + 输出圆弧信息开启时产出；角度顺时针为正、单位度。</td></tr>
+          <tr><td>检测区域及中心/宽/高/角度</td><td>矩形 ROI 经位置修正后的结果；默认文本结果取其中中心点X/Y与宽度。</td></tr>
+          <tr><td>输出掩膜 / 耗时 / 模块状态</td><td>掩膜=卡尺框∩有效域（找边）或 ROI 有效域（等间隔）；全 0 点 NG，异常清空结果。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按现象定位，逐条排除</p></div>
+    <ol class="checklist">
+      <li><b>报"未能获取路径提取ROI"：</b>ROI 必须是旋转矩形，请绘制或继承矩形 ROI，而不是圆/多边形/线。</li>
+      <li><b>报"路径模型JSON无效/为空"：</b>检查 PathModel 是否为合法 JSON 数组，至少 1 条、最多 10 条路径。</li>
+      <li><b>报"轨迹路径至少需要2个点"：</b>line/polyline 的 points 至少 2 点且去重后仍 ≥2；arc 须有 center/radius/startAngle/sweepAngle。</li>
+      <li><b>报"参数无效：路径点数量..."：</b>核对点数 2~300、偏移 -1000~1000、阈值 0~255、卡尺宽 2~1000、高 1~1000、滤波 1~100。</li>
+      <li><b>整条路径点状态全 0、模块 NG：</b>极性反了或阈值过高，卡尺搜索深度没覆盖胶边；先改"任意极性"降阈值验证。</li>
+      <li><b>点位整体偏移：</b>ROI 基准框与位置修正没对齐，或 JSON 坐标口径不对（X 列 Y 行、像素单位）；先关位置修正验证标称点。</li>
+      <li><b>采样点没落在预期位置：</b>位置偏移量把起点推走了，或开放路径/圆弧在端点被截断；把偏移归零再看。</li>
+      <li><b>相邻路径点串边：</b>卡尺高度（沿路径投影长度）过大，或路径间距太小；减小高度与搜索深度。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>下表按属性面板的显示条件整理。带"显示条件"标记的项由 <code>BindingVisiblableMethodName</code> 加 <code>Use*()</code> 方法控制：未配置不显示，配置了/启用了才出现。路径提取 <code>GetUseTabNames()</code> 只启用 5 个 Tab（基本参数 / 模板配置 / 运行参数 / 结果显示 / 结果参数）；流程控制、显示参数、其他参数三个 Tab <b>当前节点未启用，不显示</b>，为保持结构完整仍列出并注明。"继承"不等于"不用"——ROI、屏蔽区、位置修正会决定模型路径的映射与采样范围。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 + 模板配置 · 模块自有主参数（共 11 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td>提取方式</td><td>枚举，默认"等间隔取点"（2 项）</td><td><span class="pill">等间隔取点</span><span class="pill">查找边缘点</span>；前者按弧长/角度均匀取模型点，后者沿法向找边缘修正点位。</td><td>切换即时刷新；决定下面边缘类 6 项与输出圆弧信息的显隐。</td></tr>
+          <tr><td>输出圆弧信息</td><td>bool 开关，默认 false</td><td>开启且存在圆弧路径时，补输出圆弧圆心、起始角度与角度。</td><td><span class="cond">提取方式 = 等间隔取点时显示</span>（UseOutputArcInfo）。</td></tr>
+          <tr><td>边缘类型</td><td>枚举，默认"最强"（3 项）</td><td><span class="pill">最强</span><span class="pill">第一条</span><span class="pill">最后一条</span>；法向卡尺边缘的选取策略。</td><td><span class="cond">提取方式 = 查找边缘点时显示</span>（UseFindEdgeParameters）。</td></tr>
+          <tr><td>边缘极性</td><td>枚举，默认"任意"（3 项）</td><td><span class="pill">任意</span><span class="pill">黑到白</span><span class="pill">白到黑</span>；由路径切线左侧法向判断明暗过渡。</td><td><span class="cond">提取方式 = 查找边缘点时显示</span>。</td></tr>
+          <tr><td>边缘阈值</td><td>double 表达式，默认 15（0~255）</td><td>梯度幅值门槛，低于该值的边缘不采纳。</td><td><span class="cond">提取方式 = 查找边缘点时显示</span>。</td></tr>
+          <tr><td>卡尺宽度</td><td>double 表达式，默认 15（2~1000）</td><td>路径法向的搜索深度（像素），须覆盖胶边可能的偏移范围。</td><td><span class="cond">提取方式 = 查找边缘点时显示</span>。</td></tr>
+          <tr><td>卡尺高度</td><td>double 表达式，默认 5（1~1000）</td><td>沿路径方向的投影长度（像素），过长易串到邻边。</td><td><span class="cond">提取方式 = 查找边缘点时显示</span>。</td></tr>
+          <tr><td>滤波尺寸</td><td>double 表达式，默认 2（1~100）</td><td>HALCON 高斯 Sigma，抑噪、平滑边缘剖面。</td><td><span class="cond">提取方式 = 查找边缘点时显示</span>。</td></tr>
+          <tr><td>路径模型</td><td>string 多行文本，默认 []</td><td>JSON 数组，最多 10 条路径；line 用 points，arc 用 center/radius/startAngle/sweepAngle。</td><td>Tab：模板配置。建模时给出；不合法 JSON 会抛异常 NG。</td></tr>
+          <tr><td>路径点数量</td><td>int 表达式，默认 30（2~300）</td><td>每条路径提取的点数，折线按弧长、圆弧按角度均匀分配。</td><td>Tab：模板配置。点数越多越密、节拍越慢。</td></tr>
+          <tr><td>位置偏移量</td><td>double 表达式，默认 0（-1000~1000）</td><td>沿路径方向的采样起点偏移（像素），正数沿路径正方向。</td><td>Tab：模板配置。开放路径/圆弧超出端点截断不环绕。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>校验口径：</b>ValidatePropertyParameters 要求路径点数量 2~300、位置偏移量 -1000~1000、边缘阈值 0~255、卡尺宽度 2~1000、卡尺高度 1~1000、滤波尺寸 1~100，且三个枚举（提取方式/边缘类型/边缘极性）均为有效值、路径模型非空。模型解析另要求至少 1 条、最多 10 条，line 至少 2 个有限坐标点，arc 半径 &gt; 0 且 sweepAngle 在 0~360 度。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 按显示条件对照</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="grp" rowspan="1">图像输入</td><td>输入源</td>
+            <td>选择前序结果图像作为流程图像源；本节点只支持 byte 灰度 / RGB，宽高 ≥ 5，流程图像只复制透传。</td>
+            <td>接图像源；有上游图像时显示。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="4">ROI区域</td><td>ROI区域类型</td>
+            <td>路径提取要求旋转矩形 ROI：以其基准矩形与位置修正后矩形建立两轴非等比变换，映射模型路径坐标。</td>
+            <td><span class="cond">只接受 IROIRotatedRectShape</span>；画不出时报错"未能获取路径提取ROI"。</td>
+          </tr>
+          <tr><td>基准矩形 / 位置修正矩形</td><td>变换的原点是 ROI 基准中心，目标是位置修正后的中心/尺寸/角度；无位置修正时变换为单位变换。</td><td>先画 ROI 再配合位置修正，让路径随目标漂移。</td></tr>
+          <tr><td>有效域 / 插值域</td><td>有效域 = ROI ∩ 图像有效域扣屏蔽区；插值域为有效域 3×3 腐蚀，用于卡尺边缘灰度采样。</td><td>ROI 太小或被屏蔽区盖满会导致采样失败。</td></tr>
+          <tr><td>输出掩膜</td><td>开启后输出掩膜：找边模式取卡尺框∩有效域，等间隔模式取 ROI 有效域。</td><td><span class="cond">ROI 已启用时显示</span>；配合掩膜类下游开启。</td></tr>
+          <tr>
+            <td class="grp" rowspan="1">屏蔽区</td><td>屏蔽区</td>
+            <td>屏蔽不想参与采样的区域；从 ROI 有效域中扣除，掩膜也随之排除。</td>
+            <td><span class="cond">GetExclusionGotoStatePresenters() 已启用，配置屏蔽区时显示</span>。</td>
+          </tr>
+          <tr>
+            <td class="grp" rowspan="1">位置修正</td><td>位置修正</td>
+            <td>按前序位姿修正 ROI 矩形，从而把模型路径映射到运行图像的实际位置。</td>
+            <td><span class="cond">启用位置修正时显示</span>；配合轮廓匹配使用，不启用则走单位变换。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>仅 byte 灰度 / RGB 图像且宽高 ≥ 5；ROI 必须是旋转矩形；屏蔽区至少 3 个不同有限顶点。路径坐标 X 为列、Y 为行、单位像素，角度从正 X 轴起算顺时针为正。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">图像显示</td><td>路径点</td><td>显示全部路径提取出的路径点（VisionPointsStyledInput）。</td><td>核对点位是否落在标称路径与实际胶边上。</td></tr>
+          <tr><td>检测区域</td><td>显示矩形 ROI 位置修正后的结果（VisionRotatedRectStyledInput）。</td><td>核对 ROI 是否覆盖目标路径。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment，成败由有效点数是否为 0 决定。</td><td><span class="cond">当前节点未启用，不显示</span>；全 0 点直接 NG。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td>默认注入 3 项：检测区域中心点X / 中心点Y / 宽度；模块状态由基类注入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡路径点。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>本节点没有结果判断项。Invoke 内 foundCount（状态 1 的点数）为 0 即返回 NG（"路径提取失败：未提取到有效路径点"），否则 OK；JSON 非法、参数越界、ROI 非旋转矩形等异常会清空结果并返回 NG。GetDefaultTextResultNames() 注入 3 项：检测区域中心点X / 中心点Y / 宽度，模块状态由基类统一注入。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>路径点 / 路径点X / 路径点Y</td><td>全部路径点的集合与 X/Y 坐标，顺序为先路径后路径内点序，长度 = 路径数 × 每路径点数。</td></tr>
+          <tr><td>路径点状态</td><td>1=有效，0=未检出边缘；等间隔取点模式全部为 1。</td></tr>
+          <tr><td>路径点类型</td><td>1=直线路径点，0=圆弧路径点，与来源路径类型一致。</td></tr>
+          <tr><td>路径1~10 X / Y / 点状态</td><td>每条路径单独一组集合（按文档 1~10 编号）；无该路径时为空，点状态 0 处即疑似缺失。</td></tr>
+          <tr><td>路径个数 / 路径点个数</td><td>有效路径条数（≤10）；点数为状态 1 的路径点总数。</td></tr>
+          <tr><td>圆弧圆心 / 圆弧起始角度 / 圆弧角度</td><td>仅等间隔取点且输出圆弧信息开启时产出；圆心为点集，角度顺时针为正、单位度。</td></tr>
+          <tr><td>检测区域及中心点 / 中心点X / 中心点Y / 宽度 / 高度 / 角度</td><td>矩形 ROI 经位置修正后的结果及派生量；检测区域变更会同步刷新这些派生结果。</td></tr>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>整数 1/0 与文本 OK/NG；有效点数为 0 或异常为 NG，异常时清空结果。</td></tr>
+          <tr><td>文本结果</td><td>文本显示内容解析后的字符串。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>官方 vs 实现：</b>官方结果列了耗时、模块状态、路径点个数、路径1X/1Y、路径1点状态、路径点X/Y/状态/类型，与源码一致；源码另产出<b>路径个数、路径点（点集合）、逐路径点状态（路径1~10）、圆弧圆心/起始角度/角度、检测区域及派生的中心/宽/高/角度、输出掩膜</b>。官方"路径*点状态 1=匹配成功/0=匹配失败"对应源码"状态 1=有效/0=未检出边缘"。官方未提输出掩膜，源码在开启时产出（Mono8）。以上均以源码为准。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；框架通用项，默认串行。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点 GetUseTabNames() 不含流程控制。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间（毫秒）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间（毫秒）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字（框架通用项）。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div>
+    <div class="note"><b>说明：</b>"其他参数"Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与路径提取业务无关，也不参与路径解析或取点，保持默认即可。本节点 GetUseTabNames() 未包含该 Tab，当前不显示。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>接图像源（全局相机），确认图像为 byte 灰度 / RGB 且宽高 ≥ 5。</li>
+      <li>画旋转矩形 ROI 覆盖标称路径；来料漂移时补轮廓匹配与位置修正。</li>
+      <li>在模板配置里写 JSON 路径模型，先建一条 line 验证坐标口径（X 列 Y 行、像素单位）。</li>
+      <li>设提取方式：胶路完整性用等间隔取点，定位胶边用查找边缘点。</li>
+      <li>定路径点数量（2~300）与位置偏移量（-1000~1000），核对采样点是否落在预期位置。</li>
+      <li>查找边缘点模式下调边缘极性、阈值、卡尺宽高与滤波尺寸，核对逐路径点状态与缺失位置。</li>
+      <li>等间隔模式下如需圆弧信息，开启输出圆弧信息并核对圆心/角度。</li>
+      <li>配置路径点与检测区域显示样式及文本显示，必要时开启输出掩膜，检查模块状态与耗时。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-077CCCFA-347D-4416-A862-B4790B74561B.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>定位 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

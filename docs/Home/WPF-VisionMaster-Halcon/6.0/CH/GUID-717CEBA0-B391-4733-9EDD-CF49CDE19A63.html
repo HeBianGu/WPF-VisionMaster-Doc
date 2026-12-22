@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>间距检测 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 图像测量</div>
+    <h1>间距检测 <span>完整指南</span></h1>
+    <p class="lead">在检测区域内查找满足条件的边缘，按极性、排序与边缘对类型选出有效边缘对，输出测量宽度、边缘位置与极性、直线角度和检测区域；可订阅位置修正来检测来料位置变化的工件。上篇从现场视角讲清什么时候用、怎么接流程、结果怎么看；下篇按模块设计口径逐项列出参数与结果。</p>
+    <div class="hero-tags">
+      <span>分类：图像测量</span>
+      <span>输入：前序图像 + ROI + 可选位置修正</span>
+      <span>输出：测量宽度 + 边缘对 + 检测区域</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>边缘对间距检测，先找边缘再配对量宽，不做点距或轮廓质心统计</span></div>
+    <div class="meta"><b>输入底线</b><span>前序图像有效、检测区域非空、边缘对满足阈值/极性/范围条件</span></div>
+    <div class="meta"><b>核心产出</b><span>测量宽度、边缘0/1位置与极性、直线0/1角度、检测区域</span></div>
+    <div class="meta"><b>典型场景</b><span>工件宽度、两工件间距、规格是否合格判定</span></div>
+  </div>
+
+  <div class="note"><b>实现状态：</b>HALCON 节点类 <code>DistanceMeasureNodeData</code> 已按本页边缘对测量口径实现完整检测逻辑：在旋转矩形 ROI 内用 <code>measure_pos</code> 一维投影检出边缘，按边缘0/1极性配对，再按边缘对类型筛选、计分与排序，输出测量宽度、边缘点、边缘直线与检测区域。OpenCV 版采用轮廓质心统计，口径不同，不要混用。</div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看输入前提，再看用途</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用间距检测</h3>
+        <ul class="clean">
+          <li>要在图像里测工件两边、两处特征边缘之间的宽度或间距，并判定规格是否合格。</li>
+          <li>已经能用定位模块找到工件，并希望把位置修正信息交给本节点，来料漂移时也能测同一位置。</li>
+          <li>需要通过边缘极性、分数、排序和边缘对类型来精确控制“取哪一对边”。</li>
+          <li>要输出边缘点、边缘直线、角度与检测区域，供下游模块继续引用。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>手上只有两个已知点想测直线距离——请用点点测量，本节点从图像边缘找宽度。</li>
+          <li>要测点到直线的垂距——请用点线测量，本节点只做边缘对间距。</li>
+          <li>检测区域为空或图像无效——边缘查找无法进行，直接失败。</li>
+          <li>边缘灰度差太小、滤波/阈值不匹配——边缘数量不足或位置不稳，测量宽度跳变。</li>
+          <li>把“最宽 / 最窄 / 最接近”等边缘对类型当成同一个口径——选错会取到错误的边对。</li>
+          <li>直接拿 OpenCV 版的轮廓质心结果来对照本页的边缘对结果——两者算法不同。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>间距检测 = “检测区域 + 边缘查找 + 边缘对筛选 → 测量宽度 / 边缘直线 / 检测区域”。它是图像测量节点，依赖前序图像与定位，HALCON 版本已实现完整检测逻辑。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 轮廓匹配 → 位置修正 → 间距检测 → 条件检测</p></div>
+    <div class="card">
+      <svg viewBox="0 0 1020 260" role="img" aria-label="源码节点流程图：全局相机采图，轮廓匹配给出位姿，位置修正生成修正信息，间距检测订阅图像与位置修正并输出测量宽度，条件检测判断宽度是否合格；虚线框标注节点内部 ROI、边缘对选择与结果判断" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-dm-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-dm-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="1020" height="260" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="8" y="82" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="72" y="108" fill="#fff" font-size="13" font-weight="600">全局相机</text>
+          <text x="72" y="127" fill="#9fb3c8" font-size="10">采图</text>
+
+          <rect x="160" y="82" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="224" y="108" fill="#fff" font-size="13" font-weight="600">轮廓匹配</text>
+          <text x="224" y="127" fill="#9fb3c8" font-size="10">给匹配位姿</text>
+
+          <rect x="312" y="82" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="376" y="108" fill="#fff" font-size="13" font-weight="600">位置修正</text>
+          <text x="376" y="127" fill="#9fb3c8" font-size="10">给修正信息</text>
+
+          <rect x="464" y="74" width="200" height="76" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="564" y="102" fill="#bff0e6" font-size="15" font-weight="600">间距检测</text>
+          <text x="564" y="122" fill="#8fc7bb" font-size="11">测量宽度 / 边缘对</text>
+          <text x="564" y="140" fill="#8fc7bb" font-size="10">检测区域 / 角度</text>
+
+          <rect x="724" y="82" width="128" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="788" y="108" fill="#fff" font-size="13" font-weight="600">条件检测</text>
+          <text x="788" y="127" fill="#9fb3c8" font-size="10">判宽度合格</text>
+
+          <line x1="136" y1="112" x2="160" y2="112" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-dm-flow)"/>
+          <line x1="288" y1="112" x2="312" y2="112" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-dm-flow)"/>
+          <line x1="440" y1="112" x2="464" y2="112" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-dm-flow)"/>
+          <line x1="664" y1="112" x2="724" y2="112" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-dm-flow)"/>
+
+          <rect x="380" y="196" width="368" height="44" rx="8" fill="#2a1f14" stroke="#b9762e" stroke-dasharray="5 4"/>
+          <text x="564" y="213" fill="#e8a06a" font-size="10">节点内（非独立节点）：ROI区域 / 屏蔽区 / 边缘对选择</text>
+          <text x="564" y="230" fill="#e8a06a" font-size="10">+ 结果判断（宽度 / 边缘数量）</text>
+          <line x1="564" y1="196" x2="564" y2="150" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#arrow-dm-note)"/>
+        </g>
+      </svg>
+      <div class="caption">实线 = 源码节点，虚线 = 节点内部项（非独立节点）。轮廓匹配输出匹配框中心/角度/尺度，位置修正据此生成修正信息，间距检测订阅后对漂移工件仍测同一位置。</div>
+    </div>
+    <div class="note alt-flow"><b>替换说明：</b>来料位置稳定时可省掉“轮廓匹配 → 位置修正”，直接在全局相机后接间距检测；静态图调试可用“读取图像文件”替换“全局相机”。本流程的“间距检测”节点 HALCON 类已实现完整检测逻辑，可直接运行。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>取图与区域 → 边缘查找 → 排序与边缘对筛选 → 输出宽度与几何 → 判断</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>取图与确定检测区域。</b>订阅前序图像，按 ROI 创建方式绘制或继承检测区域；有屏蔽区时从检测区域中扣除，有位置修正时按前序位姿把区域修正到当前工件位置。区域为空则直接失败。</li>
+        <li><b>查找边缘。</b>在检测区域与查找方向限定的范围内按滤波尺寸平滑、按边缘阈值筛出有效边缘；边缘0/1极性分别控制两侧要找的灰度过渡方向，最小边缘分数过滤低分结果。</li>
+        <li><b>排序并选边缘对。</b>按排序方式（分数或方向，升序/逆序）整理候选边缘，再按边缘对类型（最宽、最窄、最强、最弱、第一对、最后一对、最接近、最不接近、全部）确定参与测量的边缘对；最大结果数限制最终保留数量。</li>
+        <li><b>输出宽度与几何。</b>测量宽度取选中边缘对之间的间距；同时输出边缘状态、边缘个数、分数、边缘0/1极性与位置、边缘点坐标、两条边缘直线的起点/终点/角度，以及检测区域及其中心点、宽高与角度。</li>
+        <li><b>判断与出口。</b>按测量结果判断宽度与边缘数量是否合格；不通过时返回 NG 并保留本次快照，输入图像无效、检测区域为空或边缘查找异常时返回 NG。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="间距检测示意：检测区域内两条竖直边缘线，标出边缘0与边缘1的极性、测量宽度以及从上到下的查找方向" style="width:100%;height:auto;">
+        <defs>
+          <marker id="ar-dm" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker>
+        </defs>
+        <rect x="0" y="0" width="680" height="360" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12" text-anchor="middle">
+          <text x="340" y="26" fill="#fff" font-size="14" font-weight="600">检测区域内找两条边 → 量宽</text>
+
+          <rect x="90" y="60" width="500" height="240" rx="6" fill="none" stroke="#5f7185" stroke-width="1.6" stroke-dasharray="7 5"/>
+          <text x="110" y="78" fill="#9fb3c8" font-size="10">检测区域 ROI</text>
+
+          <line x1="250" y1="80" x2="250" y2="280" stroke="#2f8f7a" stroke-width="4"/>
+          <line x1="430" y1="80" x2="430" y2="280" stroke="#7c3aed" stroke-width="4"/>
+          <text x="250" y="70" fill="#8fc7bb" font-size="11">边缘0</text>
+          <text x="430" y="70" fill="#c4b5fd" font-size="11">边缘1</text>
+
+          <line x1="250" y1="180" x2="430" y2="180" stroke="#e8a06a" stroke-width="2" marker-end="url(#ar-dm)"/>
+          <text x="340" y="168" fill="#e8a06a" font-size="11">测量宽度</text>
+          <circle cx="250" cy="180" r="5" fill="#ea580c"/><circle cx="430" cy="180" r="5" fill="#ea580c"/>
+
+          <line x1="560" y1="96" x2="560" y2="256" stroke="#7dd3c0" stroke-width="1.6" marker-end="url(#ar-dm)"/>
+          <text x="560" y="84" fill="#7dd3c0" font-size="10">查找方向</text>
+          <text x="560" y="274" fill="#7dd3c0" font-size="10">从上到下</text>
+
+          <rect x="100" y="306" width="480" height="40" rx="10" fill="#243a52" stroke="#2f8f7a"/>
+          <text x="340" y="323" fill="#bff0e6" font-size="11">滤波尺寸、边缘阈值与极性决定边缘是否可靠</text>
+          <text x="340" y="338" fill="#8fc7bb" font-size="10">排序方式与边缘对类型决定最终取哪一对边</text>
+        </g>
+      </svg>
+      <div class="caption">图示为四边形 ROI 从上到下搜索的常见形态；扇环形 ROI 为由内向外或逆时针搜索，口径由“查找方向”决定。</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>输入源</td><td>订阅前序图像作为流程图像</td><td>接采集或定位模块的输出图；位置修正时保持同一图像链</td><td>图像无效或未订阅 → 边缘查找直接失败</td></tr>
+          <tr><td>ROI创建</td><td>绘制检测区域，或继承前序矩形/参数化区域</td><td>来料稳定用绘制；配合定位时用继承并按位置修正</td><td>继承来源无效 → 检测区域为空，失败</td></tr>
+          <tr><td>位置修正</td><td>按前序位姿修正检测区域，不改原图</td><td>来料漂移时订阅轮廓匹配的位姿结果</td><td>位姿接错或漏接 → 测到错误位置的边</td></tr>
+          <tr><td>滤波尺寸</td><td>目标边缘的清晰程度，最小值为 1</td><td>边缘清晰取小值；模糊或噪声大时适当增大</td><td>值过小 → 噪声误检；过大 → 相邻边缘被抹平</td></tr>
+          <tr><td>边缘阈值</td><td>边缘灰度差的最小门限</td><td>对比度稳定时取中值；噪声强时调大抑制误检</td><td>过大 → 边缘数量不足；过小 → 假边缘变多</td></tr>
+          <tr><td>边缘0极性</td><td>起点侧边缘的灰度过渡方向</td><td>按图像实际明暗过渡选从黑到白、从白到黑或任意极性</td><td>极性选反 → 起点侧边缘找不到</td></tr>
+          <tr><td>边缘1极性</td><td>终点侧边缘的灰度过渡方向</td><td>与边缘0分别设置，按实际两侧明暗关系选</td><td>两侧极性设成同一种 → 配对失败或宽度错</td></tr>
+          <tr><td>最大结果数</td><td>最终保留的边缘结果数量上限</td><td>按实际工件边数设置，留少量余量</td><td>设得太小 → 真实边缘被截断</td></tr>
+          <tr><td>排序方式</td><td>按分数或方向排序，升序/逆序</td><td>按工艺关心的优先项选；同批工件保持稳定</td><td>排序方向反了 → “第一对/最后一对”选错边</td></tr>
+          <tr><td>边缘对类型</td><td>从候选边中选最宽/最窄/最强/最弱/第一对/最后一对/最接近/最不接近/全部</td><td>宽度管控用最接近或最窄；规格筛选用最宽/最强</td><td>类型选错 → 宽度值对不上工艺基准</td></tr>
+          <tr><td>查找方向</td><td>四边形上到下或左到右；扇环由内向外或逆时针</td><td>按 ROI 形状与边的走向选</td><td>方向选反 → 边缘对顺序颠倒，极性判定异常</td></tr>
+          <tr><td>最小边缘分数</td><td>边缘得分下限，低于该值被过滤</td><td>图像对比度差时调低，噪声多时调高</td><td>过高 → 边缘全被过滤；过低 → 弱边缘混入</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>关键点：</b>先让“滤波尺寸 / 边缘阈值 / 极性 / 最小边缘分数”找出正确边缘，再用“排序方式 / 边缘对类型 / 最大结果数”确定取哪一对边；前者决定有没有边，后者决定量哪条宽度。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>测量结果 / 状态结果 / 图像几何，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">测量结果</h3>
+        <div class="sub">宽度与边缘对</div>
+        <ul>
+          <li>测量宽度、边缘个数、边缘状态</li>
+          <li>边缘0/1极性、边缘0/1位置</li>
+          <li>边缘点0/1 及 X/Y、分数</li>
+          <li>直线0/1起点、终点、角度</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">状态结果</h3>
+        <div class="sub">成功 / 失败判定</div>
+        <ul>
+          <li>模块状态：成功 1（OK）/ 失败 0（NG）</li>
+          <li>结果判断不通过 → NG，保留测量快照</li>
+          <li>图像无效 / 检测区域为空 / 边缘查找异常 → NG</li>
+          <li>边缘状态：1 表示该点位于边缘，0 表示不在</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">图像几何 &amp; 通用项</h3>
+        <div class="sub">区域与排错</div>
+        <ul>
+          <li>检测区域及其中心点、宽高、角度</li>
+          <li>边缘点坐标与边缘直线用于画面核对</li>
+          <li>角度按顺时针为正、逆时针为负</li>
+          <li>耗时(ms)、模块状态</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>类型</th><th>读法提示</th></tr></thead>
+        <tbody>
+          <tr><td>耗时(ms)</td><td>float</td><td>模块单次运行时长，用来盯节拍。</td></tr>
+          <tr><td>模块状态</td><td>int</td><td>1 为 OK（成功），0 为 NG（失败）。</td></tr>
+          <tr><td>边缘状态</td><td>int</td><td>图像上某点是否位于边缘：1 在边缘，0 不在。</td></tr>
+          <tr><td>边缘个数</td><td>int</td><td>本次查找到的边缘数量。</td></tr>
+          <tr><td>测量宽度</td><td>float</td><td>检测到间距的宽度，本节点核心结果。</td></tr>
+          <tr><td>分数</td><td>float</td><td>匹配的得分，1 表示完全一致。</td></tr>
+          <tr><td>边缘0极性</td><td>int</td><td>1：从黑到白；2：从白到黑；3：任意极性。</td></tr>
+          <tr><td>边缘1极性</td><td>int</td><td>1：从黑到白；2：从白到黑；3：任意极性。</td></tr>
+          <tr><td>边缘0位置</td><td>float</td><td>边缘0所在的位置。</td></tr>
+          <tr><td>边缘1位置</td><td>float</td><td>边缘1所在的位置。</td></tr>
+          <tr><td>边缘点0</td><td>Point</td><td>第 1 个边缘点对象。</td></tr>
+          <tr><td>边缘点0X</td><td>float</td><td>边缘点0的 X 坐标。</td></tr>
+          <tr><td>边缘点0Y</td><td>float</td><td>边缘点0的 Y 坐标。</td></tr>
+          <tr><td>边缘点1</td><td>Point</td><td>第 2 个边缘点对象。</td></tr>
+          <tr><td>边缘点1X</td><td>float</td><td>边缘点1的 X 坐标。</td></tr>
+          <tr><td>边缘点1Y</td><td>float</td><td>边缘点1的 Y 坐标。</td></tr>
+          <tr><td>直线0起点</td><td>Point</td><td>边缘直线0的起点对象。</td></tr>
+          <tr><td>直线0起点X</td><td>float</td><td>边缘直线0起点的 X 坐标。</td></tr>
+          <tr><td>直线0起点Y</td><td>float</td><td>边缘直线0起点的 Y 坐标。</td></tr>
+          <tr><td>直线0终点</td><td>Point</td><td>边缘直线0的终点对象。</td></tr>
+          <tr><td>直线0终点X</td><td>float</td><td>边缘直线0终点的 X 坐标。</td></tr>
+          <tr><td>直线0终点Y</td><td>float</td><td>边缘直线0终点的 Y 坐标。</td></tr>
+          <tr><td>直线0角度</td><td>float</td><td>边缘直线0相对水平线的旋转角，顺时针为正。</td></tr>
+          <tr><td>直线1起点</td><td>Point</td><td>边缘直线1的起点对象。</td></tr>
+          <tr><td>直线1起点X</td><td>float</td><td>边缘直线1起点的 X 坐标。</td></tr>
+          <tr><td>直线1起点Y</td><td>float</td><td>边缘直线1起点的 Y 坐标。</td></tr>
+          <tr><td>直线1终点</td><td>Point</td><td>边缘直线1的终点对象。</td></tr>
+          <tr><td>直线1终点X</td><td>float</td><td>边缘直线1终点的 X 坐标。</td></tr>
+          <tr><td>直线1终点Y</td><td>float</td><td>边缘直线1终点的 Y 坐标。</td></tr>
+          <tr><td>直线1角度</td><td>float</td><td>边缘直线1相对水平线的旋转角，顺时针为正。</td></tr>
+          <tr><td>检测区域</td><td>box</td><td>图像中实际参与检测的区域。</td></tr>
+          <tr><td>检测区域中心点</td><td>Point</td><td>检测区域的中心点对象。</td></tr>
+          <tr><td>检测区域中心点X</td><td>float</td><td>检测区域中心点的 X 坐标。</td></tr>
+          <tr><td>检测区域中心点Y</td><td>float</td><td>检测区域中心点的 Y 坐标。</td></tr>
+          <tr><td>检测区域宽度</td><td>float</td><td>检测区域的宽度。</td></tr>
+          <tr><td>检测区域高度</td><td>float</td><td>检测区域的高度。</td></tr>
+          <tr><td>检测区域角度</td><td>float</td><td>相对水平正准位姿的旋转角，顺时针为正，正准时为 0 度。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>按顺序逐条核对</p></div>
+    <ol class="checklist">
+      <li>确认前序图像有效，且检测区域覆盖要测的两条边；区域为空会直接失败。</li>
+      <li>来料位置漂移时确认“轮廓匹配 → 位置修正”链路已接好，否则会测到错误位置。</li>
+      <li>先调滤波尺寸、边缘阈值与最小边缘分数，让边缘数量与位置稳定，再调边缘对类型。</li>
+      <li>核对边缘0/1极性：两侧明暗过渡方向设反会导致配对失败或宽度异常。</li>
+      <li>核对查找方向与 ROI 形状：四边形上到下/左到右，扇环由内向外/逆时针。</li>
+      <li>排序方式决定“第一对/最后一对”的含义，方向反了会选错边。</li>
+      <li>最大结果数过小会截断真实边缘；按实际边数设置并留余量。</li>
+      <li>边缘对类型决定测量口径：最接近、最窄、最宽、最强等不能混用。</li>
+      <li>角度结果为顺时针为正、逆时针为负；与点点测量等节点的逆时针约定不同。</li>
+      <li>仅支持旋转矩形 ROI（四边形口径），当前 HALCON 类不伪造扇环/圆弧结果；OpenCV 版为轮廓质心口径，不要混用。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按边缘对测量口径列出运行参数与基本参数；参数名、Display 名、Order 与模块设计保持一致。HALCON 节点类已实现完整检测逻辑，源码位于 <code>DistanceMeasureNodeData.cs</code>。</p>
+  </div>
+  <div class="note"><b>关于继承项：</b>本节点走 Halcon 图像测量链（AreaInputROINodeDataBase → HalconNodeDataBase → ExclusionNodeDataBase → ROINodeDataBase），继承旋转矩形 ROI、屏蔽区、位置修正与输出掩膜。检测区域决定一维投影窗口，屏蔽区用于扣除不需要的边缘，位置修正前序为轮廓匹配；下表按继承项的显示条件列出。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 边缘查找与边缘对筛选（9 项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>滤波尺寸</td><td>边缘参数，最小值为 1</td><td>描述目标边缘的清晰程度；值越小边缘越清晰、过渡带越小。</td><td>边缘模糊或有噪声时增大；相邻边缘间距小于该值会影响定位精度。</td></tr>
+          <tr><td>边缘阈值</td><td>灰度差门限</td><td>只有灰度差大于该值的边缘才会被检出。</td><td>数值越大抗噪越强、边缘越少；按图像对比度调整。</td></tr>
+          <tr><td>边缘0极性</td><td>枚举：从黑到白 / 从白到黑 / 任意极性</td><td>起点侧边缘的灰度过渡方向。</td><td>按图像实际明暗关系单选；任意极性不区分方向。</td></tr>
+          <tr><td>边缘1极性</td><td>枚举：从黑到白 / 从白到黑 / 任意极性</td><td>终点侧边缘的灰度过渡方向，与边缘0独立。</td><td>按图像实际明暗关系单选。</td></tr>
+          <tr><td>最大结果数</td><td>正整数</td><td>最终保留的最大边缘结果数量。</td><td>按实际工件边数设置，留少量余量。</td></tr>
+          <tr><td>排序方式</td><td>枚举：分数升序 / 分数降序 / 方向正序 / 方向逆序</td><td>按分数或方向对候选边缘排序，决定“第一对/最后一对”的口径。</td><td>同批工件保持同一种排序方式。</td></tr>
+          <tr><td>边缘对类型</td><td>枚举：最宽 / 最窄 / 最强 / 最弱 / 第一对 / 最后一对 / 最接近 / 最不接近 / 全部</td><td>从候选边缘对中选出参与测量的边对。</td><td>宽度管控用最接近或最窄；规格筛选用最宽或最强。</td></tr>
+          <tr><td>查找方向</td><td>枚举：四边形从上到下或扇环形由内向外搜索 / 四边形从左到右或扇环形逆时针搜索</td><td>指定检测扫描方向。</td><td>按 ROI 形状与边缘走向选择。</td></tr>
+          <tr><td>最小边缘分数</td><td>分数门限</td><td>得分低于该值的边缘会被过滤。</td><td>噪声多时调高，对比度差时调低。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>枚举取值：</b>极性 <span class="pill">从黑到白</span> <span class="pill">从白到黑</span> <span class="pill">任意极性</span>；排序方式 <span class="pill">分数升序</span> <span class="pill">分数降序</span> <span class="pill">方向正序</span> <span class="pill">方向逆序</span>；边缘对类型 <span class="pill">最宽</span> <span class="pill">最窄</span> <span class="pill">最强</span> <span class="pill">最弱</span> <span class="pill">第一对</span> <span class="pill">最后一对</span> <span class="pill">最接近</span> <span class="pill">最不接近</span> <span class="pill">全部</span>。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 图像输入 + ROI区域 + 屏蔽区 + 位置修正</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>订阅前序模块的图像数据，可来自采集模块或图像处理模块。</td><td><span class="cond">有上游图像节点可选时显示</span>，默认“继承”。</td></tr>
+
+          <tr><td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td><td>选择 ROI 的形状类型（形状 / 图像掩膜）。</td><td><span class="cond">检测区域已启用时显示</span>；默认形状。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜，非零为有效区域。</td><td><span class="cond">ROI区域类型 = 图像掩膜时显示</span>。</td></tr>
+          <tr><td>ROI创建</td><td>绘制自定义 ROI，或继承前序模块的区域。</td><td><span class="cond">ROI区域类型 = 形状时显示</span>。</td></tr>
+          <tr><td>选择ROI</td><td>继承方式下选择前序矩形输出区域，或按参数订阅中心点 X/Y 与宽高。</td><td><span class="cond">ROI创建 = 继承时显示</span>。</td></tr>
+          <tr><td>形状</td><td>绘制方式下的 ROI 几何形状模式。</td><td><span class="cond">ROI创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>ROI参数</td><td>ROI 的位置、尺寸等几何参数。</td><td><span class="cond">ROI创建 = 绘制且已绘制 ROI 时显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>是否把检测区域输出为掩膜图像。</td><td><span class="cond">检测区域已启用时显示</span>。</td></tr>
+          <tr><td>ROI区域形状</td><td>当前检测区域几何，作为结果供后续引用。</td><td><span class="cond">检测区域已启用时显示</span>。</td></tr>
+
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形，或继承前序模块的屏蔽区。</td><td><span class="cond">屏蔽区已启用时显示</span>。</td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或兼容的 JSON 点集字符串。</td><td><span class="cond">屏蔽区创建 = 继承时显示</span>。</td></tr>
+          <tr><td>屏蔽区</td><td>绘制屏蔽区多边形，至少 3 个不同顶点。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>屏蔽区参数</td><td>显示 / 隐藏多边形顶点参数。</td><td><span class="cond">屏蔽区创建 = 绘制且已绘制屏蔽区时显示</span>。</td></tr>
+          <tr><td>屏蔽区形状</td><td>当前屏蔽区多边形，作为结果供后续引用。</td><td><span class="cond">屏蔽区已启用时显示</span>。</td></tr>
+
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>订阅前序位姿信息修正检测区域位置，不修改原图；用于漂移工件。</td><td><span class="cond">来料位置变化、前序提供位姿时配置</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>ROI 创建两种方式：</b><span class="pill">绘制</span>直接画检测区域；<span class="pill">继承</span>按区域订阅前序矩形输出，或按参数自定义/订阅中心点 X/Y 与宽高。位置修正消费前序定位位姿，只改检测区域位置，不改原图。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>测量几何显示样式</td><td>边缘点、边缘直线、测量宽度连线与检测区域的显示样式；不改变测量结果。</td><td>在结果图像上按需调整颜色、线宽，便于现场核对。</td></tr>
+
+          <tr><td class="grp" rowspan="2">结果判断</td><td>模块专属判断项</td><td>本模块未在参数中单列专属判断开关与范围；按通用结果显示页配置宽度、边缘数量等判断。</td><td>需要判定合格时按通用结果显示项设置。</td></tr>
+          <tr><td>判断失败处理</td><td>判断不通过时节点为 NG，但保留本次边缘与测量宽度快照。</td><td>只有图像无效、区域为空或边缘查找异常才清空结果。</td></tr>
+
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入当前节点的结果，用 <span class="pill">[]</span> 插入前序模块的表达式；两者都支持快捷插入与换行。</td><td>点输入框从下拉里选结果项；默认只注入“模块状态”，业务结果需用 <span class="pill">{}</span> 自行插入。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到图像空白处，避免遮挡测量边缘。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分即可。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>需要叠加在图像上时可适当降低。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景下保持开启。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属“结果参数”Tab，可被后续模块引用。</td><td>不用配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判断结果：</b>任一启用判断项不通过时节点为 NG，但本次边缘与测量宽度快照仍保留；输入图像无效、检测区域为空或边缘查找异常时返回 NG 并清空结果。</div>
+    <div class="note"><b>内容与结果的关系：</b>“内容”决定显示什么文字，“文本结果”是它解析后的成品。花括号 <span class="pill">{}</span> 优先取本节点当前结果，找不到才回退到同名前序结果；方括号 <span class="pill">[]</span> 始终取前序结果表达式。本节点默认只注入“模块状态”，宽度、边缘个数等需用 <span class="pill">{}</span> 自行插入。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 宽度、边缘对几何与检测区域</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态</td><td>文本状态 OK / NG；结果判断不通过或异常时为 NG。</td></tr>
+          <tr><td>边缘状态</td><td>图像上某点是否位于边缘：1 在边缘，0 不在。</td></tr>
+          <tr><td>边缘个数</td><td>本次查找到的边缘数量。</td></tr>
+          <tr><td>测量宽度</td><td>选中边缘对之间的间距，本节点核心结果。</td></tr>
+          <tr><td>分数</td><td>匹配得分，1 表示完全一致。</td></tr>
+          <tr><td>边缘0极性</td><td>1：从黑到白；2：从白到黑；3：任意极性。</td></tr>
+          <tr><td>边缘1极性</td><td>1：从黑到白；2：从白到黑；3：任意极性。</td></tr>
+          <tr><td>边缘0位置</td><td>边缘0所在位置。</td></tr>
+          <tr><td>边缘1位置</td><td>边缘1所在位置。</td></tr>
+          <tr><td>边缘点0</td><td>第 1 个边缘点对象。</td></tr>
+          <tr><td>边缘点0X</td><td>边缘点0的 X 坐标。</td></tr>
+          <tr><td>边缘点0Y</td><td>边缘点0的 Y 坐标。</td></tr>
+          <tr><td>边缘点1</td><td>第 2 个边缘点对象。</td></tr>
+          <tr><td>边缘点1X</td><td>边缘点1的 X 坐标。</td></tr>
+          <tr><td>边缘点1Y</td><td>边缘点1的 Y 坐标。</td></tr>
+          <tr><td>直线0起点</td><td>边缘直线0的起点对象。</td></tr>
+          <tr><td>直线0起点X</td><td>边缘直线0起点的 X 坐标。</td></tr>
+          <tr><td>直线0起点Y</td><td>边缘直线0起点的 Y 坐标。</td></tr>
+          <tr><td>直线0终点</td><td>边缘直线0的终点对象。</td></tr>
+          <tr><td>直线0终点X</td><td>边缘直线0终点的 X 坐标。</td></tr>
+          <tr><td>直线0终点Y</td><td>边缘直线0终点的 Y 坐标。</td></tr>
+          <tr><td>直线0角度</td><td>相对水平线的旋转角，顺时针为正。</td></tr>
+          <tr><td>直线1起点</td><td>边缘直线1的起点对象。</td></tr>
+          <tr><td>直线1起点X</td><td>边缘直线1起点的 X 坐标。</td></tr>
+          <tr><td>直线1起点Y</td><td>边缘直线1起点的 Y 坐标。</td></tr>
+          <tr><td>直线1终点</td><td>边缘直线1的终点对象。</td></tr>
+          <tr><td>直线1终点X</td><td>边缘直线1终点的 X 坐标。</td></tr>
+          <tr><td>直线1终点Y</td><td>边缘直线1终点的 Y 坐标。</td></tr>
+          <tr><td>直线1角度</td><td>相对水平线的旋转角，顺时针为正。</td></tr>
+          <tr><td>检测区域</td><td>图像中实际参与检测的区域。</td></tr>
+          <tr><td>检测区域中心点</td><td>检测区域的中心点对象。</td></tr>
+          <tr><td>检测区域中心点X</td><td>检测区域中心点的 X 坐标。</td></tr>
+          <tr><td>检测区域中心点Y</td><td>检测区域中心点的 Y 坐标。</td></tr>
+          <tr><td>检测区域宽度</td><td>检测区域的宽度。</td></tr>
+          <tr><td>检测区域高度</td><td>检测区域的高度。</td></tr>
+          <tr><td>检测区域角度</td><td>相对水平正准位姿的旋转角，顺时针为正，正准时为 0 度。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>文本显示内容解析后的数据。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>读法提示：</b>测量宽度是核心结果；边缘点、边缘直线与检测区域用于画面核对和下游引用。角度结果按顺时针为正，与点点测量等节点的逆时针约定不同。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 继承的通用项</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>决定本节点执行后续节点的方式，默认“串行”。</td><td>常规流程保持串行；只有无依赖的分支才设并行，避免下游读到未就绪结果。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间，单位毫秒，默认 0。</td><td>默认即可；预览跟不上时再调。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间，单位毫秒，默认 0。</td><td>默认即可；用于流程节拍配合。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>注意：</b>流程级“执行方式”设为“并行”时会覆盖各节点的单独设置；只有流程级为“串行”时，这里每个节点的“流程执行方式”才按自身值生效。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 显示与历史</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示参数</td><td>模块标题</td><td>节点在流程图中显示的标题文字，默认取节点名“间距检测”。</td><td>按工艺含义命名，便于现场识别；不影响计算。</td></tr>
+          <tr><td>输出历史记录</td><td><span class="pill">开</span><span class="pill">关</span>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td>常规保持开启；高频流程不需要留痕时可关闭以减负。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">本 Tab 为框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点的间距检测业务无关，保持默认值即可，不需要配置。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下按序配置</p></div>
+    <ol class="steps">
+      <li>接好前序图像；来料漂移时先接“轮廓匹配 → 位置修正”，再由本节点订阅修正信息。</li>
+      <li>配“ROI创建”：位置稳定用绘制；配合定位用继承，并按区域或按参数给出中心点与宽高。</li>
+      <li>需要排除局部干扰时绘制屏蔽区，从检测区域中扣除。</li>
+      <li>先调“滤波尺寸 / 边缘阈值 / 边缘0极性 / 边缘1极性 / 最小边缘分数”，让边缘稳定检出。</li>
+      <li>再调“排序方式 / 边缘对类型 / 最大结果数 / 查找方向”，确定测量哪一对边。</li>
+      <li>按通用结果显示项配置宽度或边缘数量判断，运行看模块状态。</li>
+      <li>模块状态 OK 后读测量宽度、边缘0/1位置与极性、直线角度和检测区域，画面核对边缘点是否落在真实边上。</li>
+      <li>结果异常时先查区域是否为空、极性与查找方向是否选反、边缘对类型是否符合工艺口径，再核对滤波尺寸与边缘阈值是否匹配当前图像对比度。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-99FA85CE-FBFE-48C3-8CBE-7A9A3C91E33A.html">返回上级</a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

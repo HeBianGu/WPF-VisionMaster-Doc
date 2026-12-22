@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>二维码识别 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 识别</div>
+    <h1>二维码识别 <span>完整指南</span></h1>
+    <p class="lead">在检测区域内定位并解码 QR / DataMatrix 二维码，输出编码信息、位置与角度。上篇是现场视角的速查卡，下篇是源码视角的参数详解。</p>
+    <div class="hero-tags">
+      <span>分类：识别</span>
+      <span>输入：byte 灰度 / RGB 图像 + ROI 有效域</span>
+      <span>输出：编码信息 / 位置 / 角度 / PPM</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>在 ROI 内定位并解码 QR / DataMatrix 二维码</span></div>
+    <div class="meta"><b>输入底线</b><span>有效图像，转灰度后按 ROI 限制检测域</span></div>
+    <div class="meta"><b>核心产出</b><span>编码文本、码个数、角度、PPM、矩形框</span></div>
+    <div class="meta"><b>典型场景</b><span>追溯码、标签码、包装码读取与字符校验</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>识别类 · 二维码解码</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用它</h3>
+        <ul class="clean">
+          <li>图像中有 QR Code 或 DataMatrix（ECC 200）码，需要读出编码文本。</li>
+          <li>需要同时拿到码的位置、角度、模块像素宽度（PPM）做定位或质量评估。</li>
+          <li>来料码打印在轻微曲面或褶皱包装上，需要开启畸变鲁棒性。</li>
+          <li>需要按个数或字符集对解码结果做判断（如只允许数字、大写字母）。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要注意</h3>
+        <ul class="clean">
+          <li>条码（一维码）不走本节点，请用「条码识别」；本节点只解二维码。</li>
+          <li>单个模型只支持一种码制；QR 与 DM 分别建模，按 QR 先、DM 后合并结果。</li>
+          <li>极速模式识别能力较弱，码质量差时优先用专家模式。</li>
+          <li>码宽范围上限经 HALCON 钳制到 2~100（模块像素），文档默认 10000 不会直接下传。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>实线 = 源码节点，虚线 = 节点内部项</p></div>
+    <div class="flowchart">
+      <svg viewBox="0 0 1200 260" role="img" aria-label="全局相机到二维码识别到数据记录的流程，含轮廓匹配与位置修正可选前序">
+        <defs>
+          <marker id="arrow-qrcode-main" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#2dd4bf"/></marker>
+          <marker id="arrow-qrcode-note" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#f59e0b"/></marker>
+        </defs>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="15">
+          <rect x="16" y="70" width="150" height="52" rx="10" fill="#16283f" stroke="#2dd4bf"/>
+          <text x="91" y="102" fill="#e6f4f1" text-anchor="middle">全局相机</text>
+          <line x1="166" y1="96" x2="214" y2="96" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-main)"/>
+          <rect x="216" y="70" width="150" height="52" rx="10" fill="#16283f" stroke="#2dd4bf"/>
+          <text x="291" y="102" fill="#e6f4f1" text-anchor="middle">轮廓匹配</text>
+          <line x1="366" y1="96" x2="414" y2="96" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-main)"/>
+          <rect x="416" y="70" width="150" height="52" rx="10" fill="#16283f" stroke="#2dd4bf"/>
+          <text x="491" y="102" fill="#e6f4f1" text-anchor="middle">位置修正</text>
+          <line x1="566" y1="96" x2="614" y2="96" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-main)"/>
+          <rect x="616" y="64" width="170" height="64" rx="10" fill="#134e4a" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="701" y="94" fill="#fff" text-anchor="middle" font-weight="bold">二维码识别</text>
+          <text x="701" y="114" fill="#8ee6d8" text-anchor="middle" font-size="12">QR / DM 解码</text>
+          <line x1="786" y1="96" x2="834" y2="96" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-main)"/>
+          <rect x="836" y="70" width="150" height="52" rx="10" fill="#16283f" stroke="#2dd4bf"/>
+          <text x="911" y="102" fill="#e6f4f1" text-anchor="middle">数据记录</text>
+
+          <rect x="586" y="188" width="230" height="46" rx="9" fill="#2a2013" stroke="#f59e0b" stroke-dasharray="5 4"/>
+          <text x="701" y="207" fill="#fcd9a8" text-anchor="middle" font-size="12">节点内（非独立节点）</text>
+          <text x="701" y="224" fill="#fcd9a8" text-anchor="middle" font-size="12">ROI 取域 · QR/DM 解码 · 结果判断</text>
+          <line x1="701" y1="172" x2="701" y2="188" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-qrcode-note)"/>
+
+          <rect x="216" y="10" width="350" height="42" rx="9" fill="#2a2013" stroke="#f59e0b" stroke-dasharray="5 4"/>
+          <text x="391" y="29" fill="#fcd9a8" text-anchor="middle" font-size="12">可选前序：轮廓匹配 → 位置修正</text>
+          <text x="391" y="44" fill="#fcd9a8" text-anchor="middle" font-size="11">匹配框中心 + 角度 + 尺度，供位置修正作运行位姿</text>
+        </g>
+      </svg>
+      <div class="caption">实线为源码真实节点；轮廓匹配与位置修正是来料漂移时的可选前序，虚线框为节点内部环节。</div>
+    </div>
+    <div class="alt-flow"><b>说明：</b>二维码识别本身在 ROI 内解码，ROI 可跟随位置修正后的位姿。若来料位置稳定，可直接接「全局相机 → 二维码识别」；若码在视野中漂移，按上图加「轮廓匹配 → 位置修正」。识别结果（编码信息、码个数等）可直接送「数据记录」或下游判断。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>从图像到解码结果的五步</p></div>
+    <div class="card">
+      <div class="flow">
+        <div class="flow-step"><b>STEP 01</b><span>限制检测域</span></div><span class="flow-arrow">→</span>
+        <div class="flow-step"><b>STEP 02</b><span>转灰度 / 建模</span></div><span class="flow-arrow">→</span>
+        <div class="flow-step"><b>STEP 03</b><span>定位解码</span></div><span class="flow-arrow">→</span>
+        <div class="flow-step"><b>STEP 04</b><span>读取结果</span></div><span class="flow-arrow">→</span>
+        <div class="flow-step"><b>STEP 05</b><span>结果判断</span></div>
+      </div>
+      <ol class="steps">
+        <li><b>限制检测域：</b>按 ROI 形状（全屏 / 旋转矩形）在输入图上生成检测区域，转单通道 byte 灰度图后 ReduceDomain 到 ROI，只在此区域内找码。</li>
+        <li><b>转灰度 / 建模：</b>用 create_data_code_2d_model 建模型；QR 与 DataMatrix 各建一个（HALCON 单模型只支持一种码制），应用模式映射到 standard / enhanced_recognition，极性、模块尺寸、镜像、码宽等经 set_data_code_2d_param 下传。</li>
+        <li><b>定位解码：</b>find_data_code_2d 按 stop_after_result_num 限制搜索数量；先解 QR，未达二维码个数上限时再解 DataMatrix，按顺序合并结果。</li>
+        <li><b>读取结果：</b>get_data_code_2d_results 取 orientation（角度）、module_width（PPM）；解码 XLD 轮廓按朝向生成旋转包围框，得到中心 / 宽高 / 矩形角度。</li>
+        <li><b>结果判断：</b>先判码个数是否落在范围，再按启用的字符集逐字符校验解码文本；任一不通过则节点 NG，但保留本次识别结果。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 940 150" role="img" aria-label="二维码识别收敛示意：ROI域到建模到解码到结果">
+        <defs><marker id="arrow-qrcode-flow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#2dd4bf"/></marker></defs>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="13">
+          <rect x="20" y="46" width="150" height="58" rx="10" fill="#123043" stroke="#2dd4bf"/>
+          <text x="95" y="72" fill="#b8f0e6" text-anchor="middle">ROI 检测域</text><text x="95" y="90" fill="#8ee6d8" text-anchor="middle" font-size="11">灰度 + ReduceDomain</text>
+          <line x1="172" y1="75" x2="222" y2="75" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-flow)"/>
+          <rect x="224" y="46" width="150" height="58" rx="10" fill="#123043" stroke="#2dd4bf"/>
+          <text x="299" y="72" fill="#b8f0e6" text-anchor="middle">建 QR / DM 模型</text><text x="299" y="90" fill="#8ee6d8" text-anchor="middle" font-size="11">极性 / 模块 / 镜像</text>
+          <line x1="376" y1="75" x2="426" y2="75" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-flow)"/>
+          <rect x="428" y="46" width="150" height="58" rx="10" fill="#134e4a" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="503" y="72" fill="#fff" text-anchor="middle">find_data_code_2d</text><text x="503" y="90" fill="#8ee6d8" text-anchor="middle" font-size="11">定位 + 解码</text>
+          <line x1="580" y1="75" x2="630" y2="75" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-flow)"/>
+          <rect x="632" y="46" width="150" height="58" rx="10" fill="#123043" stroke="#2dd4bf"/>
+          <text x="707" y="72" fill="#b8f0e6" text-anchor="middle">结果 + 旋转框</text><text x="707" y="90" fill="#8ee6d8" text-anchor="middle" font-size="11">角度 / PPM / 文本</text>
+          <line x1="784" y1="75" x2="834" y2="75" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-qrcode-flow)"/>
+          <rect x="836" y="46" width="84" height="58" rx="10" fill="#3a2a12" stroke="#f59e0b"/>
+          <text x="878" y="80" fill="#fcd9a8" text-anchor="middle">判断</text>
+        </g>
+      </svg>
+      <div class="caption">收敛链路：限制检测域 → 分码制建模 → 定位解码 → 读取结果与旋转框 → 个数 / 字符判断。</div>
+    </div>
+    <div class="note"><b>码制顺序：</b>QR 先解码，DataMatrix 仅在「DataMatrix码」开启且未达「二维码个数」上限时补充解码，两者结果按 QR 在前、DM 在后合并。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>先定码制与检测域，再调鲁棒性</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>控制的量</th><th>现场建议</th><th>翻车症状</th></tr></thead>
+        <tbody>
+      <tr><td>QR码 / DataMatrix码</td><td>允许的码制</td><td>不需要的码制关掉可提速、减少误判</td><td>全关则不解码，码个数为 0</td></tr>
+      <tr><td>二维码个数</td><td>最多输出多少个码</td><td>按视野内实际码数设，一般 1~10</td><td>设太小会漏掉后面的码</td></tr>
+      <tr><td>极性</td><td>码与背景的明暗关系</td><td>已知固定明暗时指定，未知用「任意」</td><td>选错极性导致解不出码</td></tr>
+      <tr><td>边缘类型</td><td>模块间隙是否连续</td><td>印刷清晰用连续型，模块分离用离散型，拿不准用兼容模式</td><td>类型不符导致解码失败</td></tr>
+      <tr><td>降采样倍数</td><td>取点密度与速度</td><td>码清晰可加大提速；小码/精细码保持 1</td><td>过大丢失细节，解不出小码</td></tr>
+      <tr><td>码宽范围</td><td>模块像素宽度区间</td><td>按码在图中的实际像素宽设，下限别过高</td><td>上限/下限失配导致找不到码</td></tr>
+      <tr><td>镜像模式</td><td>码是否镜像</td><td>镜头翻转场景指定镜像，正常用任意</td><td>镜像码未开启则解不出</td></tr>
+      <tr><td>应用模式</td><td>识别强度与速度</td><td>码质量差用专家模式，追求节拍用极速模式</td><td>极速模式对差码识别能力弱</td></tr>
+      <tr><td>QR畸变 / DM码类型</td><td>曲面褶皱与 DM 形状</td><td>曲面包装开 QR畸变；矩形 DM 指定长方形</td><td>Shape 不符导致 DM 解码失败</td></tr>
+      <tr><td>超时退出时间</td><td>单次最长耗时</td><td>节拍敏感时设上限，0 表示不限制</td><td>设过小会在复杂图上超时退出</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>三类结果：几何 / 质量 / 运行</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3>几何定位</h3><div class="sub">每个码一组，按解码顺序</div>
+        <ul>
+          <li>矩形框：贴合码朝向的旋转包围框</li>
+          <li>中心X / 中心Y：框中心坐标</li>
+          <li>矩形宽度 / 矩形高度 / 矩形角度</li>
+          <li>码角度：连线与水平夹角，逆时针为正</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3>解码质量</h3><div class="sub">判断码内容与精度</div>
+        <ul>
+          <li>编码信息：解码出的文本</li>
+          <li>码状态：1 成功、0 失败</li>
+          <li>PPM：最小模块边长占的像素数</li>
+          <li>评估版本：101=DM，102=QR</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3>运行信息</h3><div class="sub">节点级状态</div>
+        <ul>
+          <li>码个数：本次识别到的码总数</li>
+          <li>调试信息：解码结果数说明</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card table-wrap result-table">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+      <tr><td>编码信息（字符串数组）</td><td>按解码顺序排列的码文本，供下游订阅或记录</td></tr>
+      <tr><td>码个数（int）</td><td>本次解码成功的码数量；也是「个数判断」的判定值</td></tr>
+      <tr><td>PPM（浮点数组）</td><td>module_width，模块像素宽度；越大表示码越小/越远</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>结果判断：</b>先判码个数范围，再按启用的字符集逐字符校验「编码信息」。判断不通过时节点为 NG，但本次识别的码数据仍保留。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>解不出码时按顺序查</p></div>
+    <ol class="checklist">
+      <li>输入图像是否有效、是否接了图像源；无图会直接报「输入图像无效」。</li>
+      <li>ROI 是否框住码；域太小或码在 ROI 外，ReduceDomain 后解码为空。</li>
+      <li>码制开关是否正确：QR 码要开「QR码」，DM 码要开「DataMatrix码」。</li>
+      <li>极性与边缘类型是否匹配实际印刷；拿不准先用「任意」+「兼容模式」。</li>
+      <li>码宽范围、降采样倍数是否合理；小码别把降采样调太大。</li>
+      <li>曲面/褶皱包装是否开了「QR畸变」，DM 长方形码是否选了长方形。</li>
+      <li>极速模式解不出时换专家模式；仍失败检查图像清晰度与码完整性。</li>
+      <li>码个数是否为 0：可能未识别到码，或「个数范围」下界设得过高。</li>
+      <li>字符验证 NG：检查数字/大小写/特殊字符/用户字符开关是否覆盖了实际字符集。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note">
+    <b>关于继承项：</b>本节点继承 RotateRectInputROINodeDataBase，重写了 ROI / 屏蔽区 presenter，故 ROI 区域与屏蔽区组已启用，位置修正随 ROI 启用；「继承方式」由 UseInheritROI 控制。UseFromROIShapeExpression() = false，继承的 ROI 形状表达式不参与解码。这些继承项按配置动态显隐，未启用的行会明确标注。
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 节点自有主参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+      <tr><td>QR码</td><td>开关，默认开</td><td>控制本模块能否识别 QR 码</td><td>关闭后不建 QR 模型，只解 DM</td></tr>
+      <tr><td>DataMatrix码</td><td>开关，默认开</td><td>控制本模块能否识别 DataMatrix 码</td><td>关闭后「DM码类型」随之隐藏</td></tr>
+      <tr><td>二维码个数</td><td>int，默认 10（1~100）</td><td>期望查找并输出的二维码最大数量</td><td>按视野内实际码数设；达到上限即停止搜索</td></tr>
+      <tr><td>极性</td><td>枚举 <span class="pill">任意 </span><span class="pill">白底黑码 </span><span class="pill">黑底白码</span>，默认任意</td><td>码与背景的明暗关系</td><td>已知固定明暗时指定，否则用任意</td></tr>
+      <tr><td>边缘类型</td><td>枚举 <span class="pill">连续型 </span><span class="pill">离散型 </span><span class="pill">兼容模式</span>，默认兼容模式</td><td>模块间隙是否连续，映射 HALCON module_gap</td><td>印刷清晰用连续型，模块分离用离散型</td></tr>
+      <tr><td>降采样倍数</td><td>int，默认 1（1~16）</td><td>每隔 k 点取 1 点，增大可提速但丢细节；映射 module_size_min</td><td>小码/精细码保持 1</td></tr>
+      <tr><td>码宽范围</td><td>区间，默认 1 ~ 10000</td><td>二维码所占像素宽度闭区间；上限经 HALCON 钳制到 2~100</td><td>按下限/上限分别设；源码内部读取</td></tr>
+      <tr><td>镜像模式</td><td>枚举 <span class="pill">任意 </span><span class="pill">镜像 </span><span class="pill">非镜像</span>，默认任意</td><td>码是否镜像显示</td><td>镜头翻转场景指定镜像</td></tr>
+      <tr><td>QR畸变</td><td>开关，默认关</td><td>码打印在曲面或褶皱包装上时开启，提升鲁棒性</td><td>QR 用 small_modules_robustness，DM 用 finder_pattern_tolerance</td></tr>
+      <tr><td>应用模式</td><td>枚举 <span class="pill">普通模式 </span><span class="pill">专家模式 </span><span class="pill">极速模式</span>，默认普通模式</td><td>识别强度与速度档位</td><td>极速模式识别能力较弱；专家模式最强</td></tr>
+      <tr><td>DM码类型</td><td>枚举 <span class="pill">正方形 </span><span class="pill">长方形 </span><span class="pill">兼容模式</span>，默认兼容模式</td><td>DataMatrix 码的外形，映射 module_shape</td><td><span class="cond">DataMatrix码开启时显示</span></td></tr>
+      <tr><td>超时退出时间</td><td>int，默认 0（0~600000）</td><td>模块运行最大允许时间（ms），0 表示不限制</td><td>节拍敏感时设上限</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>码宽范围：</b>界面默认 1~10000，但 HALCON 的 module_size_min 只允许 1~100、module_size_max 只允许 2~100，超范围会被钳制；源码因此不直接下传 10000，避免算子参数错误。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 节点自有 + 继承项（按 Order 排）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>显示条件</th></tr></thead>
+        <tbody>
+        <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源；本节点仅支持 byte 灰度或 RGB。</td><td>接图像源；有上游图像时显示。</td></tr>
+        <tr><td class="grp" rowspan="8">ROI区域</td><td>ROI区域类型</td><td>选择形状 ROI 或图像掩膜 ROI，默认形状。</td><td>形状 ROI 用绘制区域；掩膜 ROI 订阅同尺寸 8 位单通道图。</td></tr>
+        <tr><td>掩膜图像</td><td>订阅与输入图像同尺寸的 8 位单通道掩膜，非零为有效区域。</td><td><span class="cond">ROI区域类型 = 图像掩膜时显示</span></td></tr>
+        <tr><td>继承方式</td><td>从参数（旋转矩形）创建 ROI，还是从画出的区域继承。</td><td><span class="cond">UseInheritROI 开启时显示</span></td></tr>
+        <tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">ROI区域类型 = 形状时显示</span></td></tr>
+        <tr><td>选择ROI</td><td>选择前序 ROI 结果作为本节点检测域。</td><td><span class="cond">ROI创建 = 继承时显示</span></td></tr>
+        <tr><td>形状</td><td>设置 ROI 绘制形状：全屏、旋转矩形。</td><td><span class="cond">ROI创建 = 绘制时显示</span></td></tr>
+        <tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">ROI创建 = 绘制且已有 ROI 时显示</span></td></tr>
+        <tr><td>输出掩膜</td><td>输出检测域掩膜图像，默认关。</td><td><span class="cond">ROI 已启用时显示</span></td></tr>
+        <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区。</td><td>节点已启用屏蔽区；按需选择创建方式。</td></tr>
+        <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">屏蔽区创建 = 继承时显示</span></td></tr>
+        <tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr>
+        <tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr>
+        <tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span></td></tr>
+        <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息、点或坐标输入基准与运行位姿，修正 ROI 而不改原图。</td><td><span class="cond">ROI 已启用时显示</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 图像显示 / 结果判断 / 文本显示</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+        <tr><td class="grp" rowspan="1">图像显示</td><td>二维码框</td><td>显示识别到的二维码旋转包围框（BoxesStyledInputResult）。</td><td>调整颜色/线宽便于核对解码位置。</td></tr>
+        <tr><td class="grp" rowspan="9">结果判断</td><td>个数判断</td><td>启用后判断识别结果数量是否落在范围内。</td><td>默认关；按需开启。</td></tr>
+        <tr><td>个数范围</td><td>识别结果数量允许范围，默认 1 ~ 99999。</td><td><span class="cond">个数判断开启时显示</span></td></tr>
+        <tr><td>字符验证</td><td>启用后按下方勾选的字符集校验识别文本；至少勾选一项才生效，空白字符跳过。</td><td>默认关；开启后再选字符集。</td></tr>
+        <tr><td>数字集</td><td>允许 0 至 9 的数字字符。</td><td><span class="cond">字符验证开启时显示，默认关</span></td></tr>
+        <tr><td>小写字母集</td><td>允许 a 至 z 的小写字母。</td><td><span class="cond">字符验证开启时显示，默认关</span></td></tr>
+        <tr><td>大写字母集</td><td>允许 A 至 Z 的大写字母。</td><td><span class="cond">字符验证开启时显示，默认关</span></td></tr>
+        <tr><td>特殊字符集</td><td>允许非字母数字且非空白的特殊字符。</td><td><span class="cond">字符验证开启时显示，默认关</span></td></tr>
+        <tr><td>用户字符验证</td><td>启用后允许用户字符框中列出的字符。</td><td><span class="cond">字符验证开启时显示，默认关</span></td></tr>
+        <tr><td>用户字符</td><td>用户自定义允许字符集，逐字符匹配，默认「0」。</td><td><span class="cond">用户字符验证开启时显示</span></td></tr>
+        <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 {结果名} 插本节点结果，用 [] 插前序表达式。</td><td>默认注入编码信息与模块状态。</td></tr>
+        <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td>拖到空白处，避免遮挡。</td></tr>
+        <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td>按现场可读性调整。</td></tr>
+        <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td>与 OK 颜色拉开区分。</td></tr>
+        <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td>按图像分辨率调整。</td></tr>
+        <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td>叠加在图像上时可适当降低。</td></tr>
+        <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td>多分辨率场景保持开启。</td></tr>
+        <tr><td>文本结果</td><td>只读内容解析后的文本数据，归属「结果参数」Tab。</td><td><span class="cond">只读</span> 供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>判定顺序：</b>先判「个数」（码个数是否落在范围），再判字符验证。字符验证会逐字符检查编码信息，空白字符一律跳过；若五类字符集一项都没勾选，则只校验「是否识别到非空文本」，不做字符范围限制。任一判断不通过节点为 NG，但保留本次识别结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 均为只读</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义与读法</th></tr></thead>
+        <tbody>
+      <tr><td>码个数</td><td>本次解码成功的码数量</td></tr>
+      <tr><td>码状态</td><td>字符串数组，1 表示识别成功，0 表示失败</td></tr>
+      <tr><td>编码信息</td><td>解码出的码文本数组，按 QR 在前、DM 在后的顺序排列</td></tr>
+      <tr><td>码角度</td><td>起点与终点连线与水平方向夹角（度），逆时针为正</td></tr>
+      <tr><td>PPM</td><td>二维码最小模块边长占用的像素数</td></tr>
+      <tr><td>评估版本</td><td>101 代表 DM 码，102 代表 QR 码</td></tr>
+      <tr><td>矩形框</td><td>每个码贴合朝向的旋转包围框列表</td></tr>
+      <tr><td>中心X</td><td>各码矩形框中心 X 坐标</td></tr>
+      <tr><td>中心Y</td><td>各码矩形框中心 Y 坐标</td></tr>
+      <tr><td>矩形宽度</td><td>各码矩形框宽度</td></tr>
+      <tr><td>矩形高度</td><td>各码矩形框高度</td></tr>
+      <tr><td>矩形角度</td><td>各码矩形框旋转角度（顺时针为正）</td></tr>
+      <tr><td>调试信息</td><td>HALCON 解码结果数说明</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 本节点未启用（基类通用项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+      <tr><td>流程执行方式</td><td>串行 / 并行，默认串行。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+      <tr><td>预览延迟</td><td>预览运行时该节点的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+      <tr><td>执行延迟</td><td>正式运行时该节点执行前的等待时间。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">本节点 GetUseTabNames 只返回基本参数、运行参数、结果显示、结果参数四个 Tab，流程控制在属性面板不显示。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 本节点未启用（基类通用项）</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+      <tr><td>模块标题</td><td>节点在流程图中显示的标题样式。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+      <tr><td>输出历史记录</td><td>是否保存节点输出历史，默认开。</td><td><span class="cond">当前节点未启用该 Tab</span>；保持默认。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架预留</p></div>
+    <div class="note">「其他参数」Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等），与本节点业务无关，保持默认即可；本节点 GetUseTabNames 不含该 Tab，属性面板不显示。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下依次设定</p></div>
+    <ol class="steps">
+      <li>接好图像源，确认 ROI 框住码；来料漂移时先接「轮廓匹配 → 位置修正」。</li>
+      <li>定码制：只解 QR 就关掉「DataMatrix码」，只解 DM 就关掉「QR码」。</li>
+      <li>设「二维码个数」为视野内实际码数上限。</li>
+      <li>按印刷情况定「极性」「边缘类型」「镜像模式」；拿不准先用任意 / 兼容模式 / 任意。</li>
+      <li>按码大小定「码宽范围」「降采样倍数」；曲面包装开「QR畸变」。</li>
+      <li>按节拍与码质量选「应用模式」，必要时设「超时退出时间」。</li>
+      <li>需要判定时开启「个数判断」设置范围，或开启「字符验证」并勾选允许的字符集。</li>
+      <li>调整「二维码框」显示样式，跑一次核对编码信息、角度与 PPM 是否符合预期。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-CBE1CDF1-C2C2-4910-9C63-5EEBE8249955.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>识别 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

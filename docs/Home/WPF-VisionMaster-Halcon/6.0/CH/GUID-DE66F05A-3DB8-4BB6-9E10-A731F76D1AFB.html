@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>边缘对位置趋势分析 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 缺陷检测</div>
+    <h1>边缘对位置趋势分析 <span>完整指南</span></h1>
+    <p class="lead">通过卡尺在 ROI 内采集边缘点对，计算各边缘对之间的距离分布（最大/最小/平均），据此分析成对边缘的整体走势并输出期望点对与中点信息。上篇从现场视角讲原理、接流程、结果怎么读；下篇按源码事实逐 Tab 拆解——并如实说明当前 HALCON 版为未实现占位节点。</p>
+    <div class="hero-tags">
+      <span>分类：缺陷检测（源码 Display GroupName=缺陷检测，Order=130）</span>
+      <span>实现状态：<b>HALCON 版未实现占位</b>，Invoke 抛 NotImplementedException</span>
+      <span>工具族：卡尺系工具 · 成对版（单边缘版见“边缘位置趋势分析”）</span>
+      <span>OpenCV 版：有候选实现（Trend(gray, true)，对边缘对宽度回归）</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>输出图像中边缘对之间的信息（如边缘对距离），据此筛选点位；边缘 0 为首边缘、边缘 1 为尾边缘</span></div>
+    <div class="meta"><b>实现现状</b><span>当前 HALCON 工程仅占位：类体只有 Display 特性，Invoke 直接抛异常，无任何参数与结果定义</span></div>
+    <div class="meta"><b>原软件能力</b><span>卡尺系工具：ROI 内每卡尺取一个边缘点对 → 算点对距离分布 → 按距离阈值提取目标点对 → 输出距离统计、拟合直线、边缘中点</span></div>
+    <div class="meta"><b>替代方案</b><span>已实现的边缘/直线查找取边缘对 + 点集/变量计算做点对距离与中点计算；或用 OpenCV 版思路做宽度回归</span></div>
+  </div>
+
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、原软件怎么接流程、算法原理、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>适用与不适用</p></div>
+    <div class="card">
+      <div class="note warn"><b>先说清楚：</b>当前 HALCON 版该节点未实现，运行会抛 NotImplementedException，不能直接使用。以下内容是原商用软件的能力说明，作为需求理解与替代方案选择的参考。</div>
+<table><thead><tr><th>场景</th><th>原软件是否适合</th><th>说明</th></tr></thead><tbody><tr><td>需要分析一对边缘（如工件两侧边）的间距走势</td><td><span class="pill">适合</span></td><td>通过边缘对之间的距离分布反映成对边缘的整体走势。</td></tr><tr><td>需要按边缘对距离筛选点位</td><td><span class="pill">适合</span></td><td>按距离阈值提取目标点对，输出最大/最小距离点与拟合直线。</td></tr><tr><td>需要成对边缘的中点位置</td><td><span class="pill">适合</span></td><td>开启“中心点使能”输出边缘 0 与边缘 1 之间中点 X/Y 及状态。</td></tr><tr><td>位姿变化的目标</td><td><span class="pill">适合</span></td><td>前序用模板匹配 / Blob 分析粗定位 + 位置修正实时修正检测区域。</td></tr><tr><td>直接在当前 HALCON 工程运行</td><td><span class="pill">不可用</span></td><td>未实现占位节点，Invoke 抛异常。</td></tr></tbody></table>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>定位到点集</p></div>
+    <div class="card">
+      <svg viewBox="0 0 680 150" width="100%" role="img" aria-label="边缘对位置趋势分析推荐流程">
+        <defs>
+          <marker id="ar-ept2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#0f766e"/></marker>
+        </defs>
+        <rect x="8" y="52" width="80" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="48" y="80" text-anchor="middle" font-size="13" fill="#101c2c">图像源</text>
+        <line x1="90" y1="75" x2="116" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-ept2)"/>
+        <rect x="118" y="52" width="150" height="46" rx="10" fill="#e6f4f1" stroke="#0f766e"/>
+        <text x="193" y="80" text-anchor="middle" font-size="13" fill="#101c2c">模板匹配/Blob+位置修正</text>
+        <line x1="270" y1="75" x2="296" y2="75" stroke="#0f766e" stroke-width="1.6" marker-end="url(#ar-ept2)"/>
+        <rect x="298" y="52" width="128" height="46" rx="10" fill="#fef3c7" stroke="#d97706"/>
+        <text x="362" y="80" text-anchor="middle" font-size="13" fill="#101c2c">边缘对趋势分析</text>
+        <line x1="428" y1="75" x2="454" y2="75" stroke="#d97706" stroke-width="1.6" marker-end="url(#ar-ept2)"/>
+        <rect x="456" y="52" width="86" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="499" y="80" text-anchor="middle" font-size="13" fill="#101c2c">点集节点</text>
+        <line x1="544" y1="75" x2="570" y2="75" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#ar-ept2)"/>
+        <rect x="572" y="52" width="100" height="46" rx="10" fill="#f1ebff" stroke="#7c3aed"/>
+        <text x="622" y="80" text-anchor="middle" font-size="13" fill="#101c2c">脚本/发送数据</text>
+        <text x="362" y="122" text-anchor="middle" font-size="11" fill="#ea580c">黄色节点 HALCON 版当前不可运行</text>
+        <text x="193" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">位姿变化时必需，无位姿变化可省</text>
+        <text x="499" y="122" text-anchor="middle" font-size="11" fill="#5b6b7c">取边缘点与最大/最小距离点</text>
+      </svg>
+      <div class="steps">
+        <div style="margin-bottom:8px">接图像源；若目标有位姿变化，前序加模板匹配 / Blob 分析做粗定位，再用位置修正实时修正检测区域。</div>
+        <div style="margin-bottom:8px">在 ROI 内按运行参数布卡尺，选择边缘类型（如最接近边缘对配合理想边缘宽度）、边缘 0/1 极性、滤波尺寸、边缘阈值、卡尺数量等。</div>
+        <div style="margin-bottom:8px">设置距离低阈值、高阈值使能与距离高阈值，提取目标边缘对集；按需开启“中心点使能”。</div>
+        <div style="margin-bottom:8px">读取边缘对距离统计、拟合直线与边缘中点，分析成对边缘走势。</div>
+        <div>后序接点集节点取边缘点与最大/最小距离点，或接脚本 / 发送数据按格式发出。</div>
+      </div>
+      <div class="note"><b>说明：</b>模板匹配、Blob 分析、位置修正、点集、脚本、发送数据均为独立节点；本节点自身只负责边缘对趋势分析。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>算法原理（原软件）</p></div>
+    <div class="card">
+      <div class="note"><b>工具族定位：</b>边缘类趋势分析包括“边缘趋势分析”和“边缘对趋势分析”，是边缘缺陷分析库的重要组成部分，均属于卡尺系工具。本页是成对版，每个卡尺取“一对”边缘点（边缘 0 首边缘、边缘 1 尾边缘）。</div>
+<table><thead><tr><th>步骤</th><th>做法（原软件）</th><th>现场含义</th></tr></thead><tbody><tr><td>1 · 布卡尺</td><td>根据预设运行参数，在 ROI 区域内获取符合要求的卡尺区域集合。</td><td>卡尺数量、宽度、查找方向决定采样密度与方向。</td></tr><tr><td>2 · 取边缘对与距离</td><td>每个卡尺区域获取一个边缘点对（两个边缘点），计算所有边缘对各自的距离信息（最大/最小/平均）。</td><td>成对距离反映两条边缘的间距走势。</td></tr><tr><td>3 · 阈值提取点对集</td><td>按距离阈值提取满足要求的点对集，得到最大/最小/平均距离，并分别输出最大、最小距离对应的点。</td><td>距离低阈值与高阈值组合决定目标点对范围。</td></tr></tbody></table>
+      <div class="note warn"><b>边界：</b>以上是原商用软件的行为描述。当前 HALCON 源码不含这些算法，不能据此认为本工程具备该能力。OpenCV 版仅做“Canny 边缘 → 按行统计宽度 → 线性回归拟合趋势线”的近似实现，见 PART 02。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>运行参数</p></div>
+    <div class="card">
+<table><thead><tr><th>参数组</th><th>参数</th><th>含义（原软件）</th></tr></thead><tbody><tr><td class="grp" rowspan="5">边缘对选择</td><td>边缘类型</td><td>8 种：最宽/最窄/最强/最弱/第一个/最后一个/最接近/最不接近边缘对。最接近/最不接近按与“理想边缘宽度”的差异选取。</td></tr><tr><td>边缘 0/1 极性</td><td>任意极性 / 从黑到白 / 从白到黑，分别设置首边缘与尾边缘的极性。</td></tr><tr><td>理想边缘宽度</td><td>期望的边缘对绝对距离；仅当边缘类型选“最接近/最不接近边缘对”时生效。</td></tr><tr><td>滤波尺寸</td><td>增强边缘、抑制噪声，最小值 1。边缘模糊或噪声大时增大更稳；边缘间距小于该值时会影响精度甚至丢失边缘。</td></tr><tr><td>边缘阈值</td><td>梯度阈值 0~255，梯度大于该值才被检测；越大抗噪越强、边缘越少。</td></tr><tr><td class="grp" rowspan="3">卡尺布点</td><td>卡尺数量</td><td>ROI 内用于扫描边缘点的卡尺 ROI 数量。</td></tr><tr><td>边缘查找方向</td><td>从上到下 / 从左到右，以 ROI 角度 0° 为基准；调整 ROI 角度时方向需同步调整。</td></tr><tr><td>卡尺宽度</td><td>查找边缘点 ROI 的区域宽度，适当增大可获取更稳定的边缘点；高度由查找 ROI 高度决定。</td></tr><tr><td class="grp" rowspan="4">距离与输出</td><td>距离低阈值</td><td>对应距离最小值。低＜高取“≥低且≤高”的点对集；低≥高取“＞低或＜高”的点对集。</td></tr><tr><td>高阈值使能</td><td>开启时按所有边缘对距离分布自适应计算高阈值；关闭时自定义。</td></tr><tr><td>距离高阈值</td><td>仅在关闭“高阈值使能”时可设，对应距离最大值。</td></tr><tr><td>中心点使能</td><td>开启后输出边缘 0 与边缘 1 之间中点的 X/Y 坐标及中点状态（1 正常、0 异常）。</td></tr></tbody></table>
+      <div class="note"><b>要点：</b>先用“边缘类型 + 理想边缘宽度”锁定要找哪一对边缘，再调距离阈值筛选点对；中心点使能用于输出中点判定。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>从对间距到趋势</p></div>
+    <div class="card">
+<table><thead><tr><th>结果项</th><th>类型</th><th>读法与用途</th></tr></thead><tbody><tr><td>耗时（ms） / 模块状态</td><td>float / int</td><td>运行节拍与 OK/NG 状态（0=NG 红，1=OK 绿）。</td></tr><tr><td>边缘对个数 / 边缘对提取总数</td><td>int</td><td>查找到的边缘对个数与有效个数。</td></tr><tr><td>边缘对最小/最大/平均距离</td><td>float</td><td>所有边缘对之间的距离统计。</td></tr><tr><td>最小/最大距离拟合直线（拟合点 0-1 的 X/Y）</td><td>float</td><td>对应最小、最大距离边缘的拟合直线点，是成对趋势的关键输出。</td></tr><tr><td>目标边缘对总数 / 最小距离 / 最大距离 / 平均距离</td><td>int / float</td><td>按距离阈值提取的目标点对集及其距离统计。</td></tr><tr><td>边缘点 0/1 的 X / Y</td><td>float</td><td>边缘对中首边缘与尾边缘的坐标。</td></tr><tr><td>边缘中点 / 中点 X / 中点 Y / 中点状态</td><td>point / float / int</td><td>边缘 0 与边缘 1 的中点（状态 1 正常、其他异常），由中心点使能输出。</td></tr><tr><td>边缘得分 / 边缘 0-1 极性 / 边缘距离 / 查找状态</td><td>float / int</td><td>边缘对得分、两侧极性、点间距离、是否在边缘上（1 正常）。</td></tr><tr><td>检测区域 / 中心点 / X / Y / 宽 / 高 / 角度 / 卡尺数量</td><td>box / point / float / int</td><td>ROI 及几何量（角度顺时针为正）与卡尺数量。</td></tr></tbody></table>
+      <div class="note"><b>提示：</b>本节点比单边缘版多出“拟合直线”“边缘中点”“边缘 0/1 极性”等成对结果，判废时可结合对间距与中点位置综合判断。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>常见问题</p></div>
+    <div class="card">
+<table><thead><tr><th>现象</th><th>优先排查</th><th>处理建议</th></tr></thead><tbody><tr><td>模块直接报异常 / 无法运行</td><td>HALCON 版为未实现占位节点</td><td>Invoke 抛 NotImplementedException，当前工程不可用；改用替代方案。</td></tr><tr><td>找不到边缘对</td><td>边缘类型 / 理想边缘宽度不当</td><td>核对边缘类型，选“最接近边缘对”时确认理想边缘宽度接近真实间距。</td></tr><tr><td>边缘对极性错误</td><td>边缘 0/1 极性设置不符</td><td>按图像明暗过渡方向分别设置首、尾边缘极性。</td></tr><tr><td>边缘对抖动、间距不稳</td><td>滤波尺寸 / 卡尺宽度小</td><td>适当增大滤波尺寸与卡尺宽度，或前序加位置修正。</td></tr><tr><td>位姿变化导致距离异常</td><td>缺少粗定位与位置修正</td><td>前序加模板匹配 / Blob 分析 + 位置修正。</td></tr><tr><td>目标点对集为空</td><td>距离阈值组合不当</td><td>核对距离低阈值与高阈值关系（低＜高取区间内；低≥高取区间外）。</td></tr></tbody></table>
+    </div>
+  </section>
+  <div class="part-head" id="part-source">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>源码事实拆解</h2>
+    <p>按源码与帮助页事实逐 Tab 拆解，标注未实现状态与双版本对照。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>实现状态</h2><p>源码逐条核对</p></div>
+    <div class="card">
+<table><thead><tr><th>源码事实</th><th>结论</th></tr></thead><tbody><tr><td>类定义</td><td>EdgePairPositionTrendNodeData : HalconNodeDataBase（Plugins/Halcons/H.VisionMaster.Plugins.Halcon.DefectDetection/NodeDatas/）。</td></tr><tr><td>特性</td><td>Icon=AreaChart；Display(Name=边缘对位置趋势分析, GroupName=缺陷检测, Description=分析成对边缘点的位置变化趋势, Order=130)。</td></tr><tr><td>Invoke</td><td>protected override FlowableResult<IHImageImage> Invoke(HImage fromImage) 直接 throw new NotImplementedException()。</td></tr><tr><td>参数定义</td><td>无：类体内无任何输入/输出属性。</td></tr><tr><td>结果定义</td><td>无：无结果属性、无 NotifyResults、无 GetUseTabNames 覆写。</td></tr><tr><td>因此</td><td>PART 01 的边缘类型、理想边缘宽度、距离阈值、拟合直线、边缘中点等均为原软件帮助页内容；本工程不可运行，如实标注，不编造 HALCON 参数。</td></tr></tbody></table>
+      <div class="note warn"><b>结论：</b>本节点为未实现占位节点，不可在当前 HALCON 工程直接使用；如需该能力，采用 PART 02 第 08 节的落地建议。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>当前节点未启用</p></div>
+    <div class="card">
+<table><thead><tr><th>基本参数项</th><th>源码状态</th><th>说明</th></tr></thead><tbody><tr><td>ROI 区域 / 位置修正</td><td>基类提供</td><td>继承自 HalconNodeDataBase 的通用基本参数（框架层）。</td></tr><tr><td>本节点自有基本参数</td><td>未定义</td><td>类体无属性声明，源码无任何边缘对/卡尺基本参数实现。</td></tr><tr><td>原软件基本参数</td><td>仅帮助页描述</td><td>原软件在 ROI 内布卡尺取边缘对，基本参数详情参见通用“基本参数”。</td></tr></tbody></table>
+      <div class="note"><b>提示:</b>由于节点未实现，本工程打开该节点时不会出现原软件所述的边缘对配置界面。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>运行参数</h2><p>原软件项与源码事实</p></div>
+    <div class="card">
+<table><thead><tr><th>参数组</th><th>参数</th><th>源码 / 帮助页事实</th></tr></thead><tbody><tr><td class="grp" rowspan="3">边缘对选择（原软件）</td><td>边缘类型（8 种）</td><td>最宽/最窄/最强/最弱/第一个/最后一个/最接近/最不接近边缘对。源码：未定义。</td></tr><tr><td>边缘 0/1 极性</td><td>任意/从黑到白/从白到黑，分别设置。源码：未定义。</td></tr><tr><td>理想边缘宽度</td><td>最接近/最不接近边缘对时生效。源码：未定义。</td></tr><tr><td class="grp" rowspan="1">滤波与阈值（原软件）</td><td>滤波尺寸 / 边缘阈值</td><td>滤波尺寸≥1；边缘阈值 0~255。源码：未定义。</td></tr><tr><td class="grp" rowspan="1">卡尺布点（原软件）</td><td>卡尺数量 / 查找方向 / 卡尺宽度</td><td>从上到下/从左到右等。源码：未定义。</td></tr><tr><td class="grp" rowspan="1">距离与输出（原软件）</td><td>距离低阈值 / 高阈值使能 / 距离高阈值 / 中心点使能</td><td>按对距离筛选并输出中点。源码：未定义。</td></tr><tr><td class="grp" rowspan="1">源码实际</td><td>运行参数属性</td><td>无；类体只有 Invoke 方法且直接抛异常。</td></tr></tbody></table>
+      <div class="note warn"><b>注意：</b>以上运行参数来自原软件帮助页，并非本工程可配置项。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果显示</h2><p>当前节点未启用</p></div>
+    <div class="card">
+<table><thead><tr><th>结果显示项（原软件）</th><th>源码状态</th><th>说明</th></tr></thead><tbody><tr><td>边缘对 / 拟合直线 / 中点图形显示</td><td>未定义</td><td>原软件绘制边缘点对、拟合直线与中点；本工程无显示逻辑。</td></tr><tr><td>文本显示默认注入</td><td>未定义</td><td>本节点无默认文本注入项。</td></tr><tr><td>结果显示参数</td><td>框架保留</td><td>继承自基类的通用显示配置，不携带本节点专有内容。</td></tr></tbody></table>
+      <div class="note"><b>说明：</b>PART 01 第 05 节的“结果怎么读”基于原软件帮助页，适用于需求理解；本工程暂无对应显示结果。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果参数</h2><p>原软件结果清单</p></div>
+    <div class="card">
+<table><thead><tr><th>结果组（原软件）</th><th>结果项</th><th>类型 / 说明</th></tr></thead><tbody><tr><td class="grp" rowspan="2">基础</td><td>耗时（ms）</td><td>float · 模块运行时长。</td></tr><tr><td>模块状态</td><td>int · 0=NG，1=OK。</td></tr><tr><td class="grp" rowspan="3">对距离统计</td><td>边缘对个数 / 提取总数</td><td>int · 查找到的边缘对个数与有效个数。</td></tr><tr><td>边缘对最小/最大/平均距离</td><td>float · 边缘对之间的距离统计。</td></tr><tr><td>最小/最大距离拟合直线点 0-1 X / Y</td><td>float · 对应边缘的拟合直线点坐标。</td></tr><tr><td class="grp" rowspan="1">目标点对集</td><td>目标边缘对总数 / 最小距离 / 最大距离 / 平均距离</td><td>int / float · 按距离阈值提取的目标点对及其距离统计。</td></tr><tr><td class="grp" rowspan="3">边缘与中点</td><td>边缘点 0/1 X / Y</td><td>float · 首、尾边缘坐标。</td></tr><tr><td>边缘中点 / X / Y / 状态</td><td>point / float / int · 边缘 0 与 1 的中点及状态（1 正常）。</td></tr><tr><td>边缘得分 / 边缘 0-1 极性 / 边缘距离 / 查找状态</td><td>float / int · 得分、两侧极性、点间距离、是否在边缘上（1 正常）。</td></tr><tr><td class="grp" rowspan="1">区域</td><td>检测区域 / 中心点 / X / Y / 宽 / 高 / 角度 / 卡尺数量</td><td>box / point / float / int · ROI 及几何量，角度顺时针为正。</td></tr></tbody></table>
+      <div class="note"><b>提示：</b>以上均为原软件帮助页列出的结果项；本工程对应属性全部无定义，运行不会产出这些结果。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>流程控制 / 显示参数 / 其他参数</h2><p>框架保留</p></div>
+    <div class="card">
+<table><thead><tr><th>Tab</th><th>本节点状态</th><th>说明</th></tr></thead><tbody><tr><td>基本参数</td><td>框架保留</td><td>仅基类通用项，无本节点自有基本参数。</td></tr><tr><td>运行参数</td><td>未启用</td><td>原软件的边缘对/卡尺/距离阈值/中心点使能在本工程无对应属性。</td></tr><tr><td>结果显示</td><td>未启用</td><td>无边缘对与拟合直线显示逻辑。</td></tr><tr><td>结果参数</td><td>未启用</td><td>无结果属性与 NotifyResults。</td></tr><tr><td>流程控制</td><td>未启用</td><td>无流程控制覆写；框架保留。</td></tr><tr><td>显示参数</td><td>未启用</td><td>框架保留。</td></tr><tr><td>其他参数</td><td>未启用</td><td>框架保留。</td></tr></tbody></table>
+      <div class="note"><b>结论：</b>该节点在当前 HALCON 工程仅保留类壳与 Display 特性，7 个 Tab 中没有任何一个由本节点实现。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>双版本实现对照</h2><p>HALCON 未实现 vs OpenCV 近似</p></div>
+    <div class="card">
+<table><thead><tr><th>维度</th><th>HALCON 版（当前文档线）</th><th>OpenCV 版（近似实现）</th></tr></thead><tbody><tr><td>基类</td><td>HalconNodeDataBase</td><td>DefectCandidateNodeDataBase</td></tr><tr><td>Invoke / Detect</td><td>Invoke 抛 NotImplementedException</td><td>Detect = DefectDetectionHelper.Trend(gray, true)</td></tr><tr><td>算法</td><td>无实现</td><td>灰度 → Canny 边缘 → 按 y 行分组取宽度 → 对“行-宽度”序列做线性回归求斜率</td></tr><tr><td>趋势线</td><td>无</td><td>起点=(0, 首行宽度)，终点=(图像宽−1, 首行宽度+斜率×(图像宽−1))，输出一条 LineShape</td></tr><tr><td>判分</td><td>无</td><td>score = min(1, |斜率|)；有效宽度行<2 时返回空候选、score=1</td></tr><tr><td>结果属性命名</td><td>无</td><td>趋势分数 / 是否缺陷 / 趋势线数量 / 趋势线（ScoreCaption=“趋势分数”）</td></tr><tr><td>运行参数</td><td>无</td><td>缺陷阈值（继承基类，默认 0.1，0~1）</td></tr><tr><td>与“边缘位置趋势分析”差异</td><td>同为未实现占位</td><td>仅 pair 参数不同：本节点 true（按行宽度回归）；单边缘版 false（对所有边缘点回归）</td></tr><tr><td>等价性</td><td>不具该能力</td><td>只拟合一条宽度趋势线，不做 8 种边缘对类型/理想宽度/阈值点对集/拟合直线/中点输出，不等价于原软件</td></tr></tbody></table>
+      <div class="note warn"><b>提醒：</b>OpenCV 版属近似实现，只给整体宽度线性趋势，不输出原软件的边缘对距离分布、拟合直线与边缘中点等结果。</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序 / 落地建议</h2><p>从替代到落地</p></div>
+    <div class="card">
+<table><thead><tr><th>步骤</th><th>建议</th><th>理由</th></tr></thead><tbody><tr><td>1</td><td>取成对边缘：用已实现的直线查找 / 边缘查找 / 圆查找在 ROI 内定位两侧边缘。</td><td>替代原软件卡尺取边缘对，先确保两条边缘稳定。</td></tr><tr><td>2</td><td>算对距离：用点集 + 变量计算求边缘点 0/1 的距离、最大/最小/平均值与对应点。</td><td>复现原软件核心输出。</td></tr><tr><td>3</td><td>中点与趋势：由两点求中点坐标；按 OpenCV 版思路对宽度做线性回归得趋势指标。</td><td>得到中点判定与量化趋势。</td></tr><tr><td>4</td><td>位姿变化场景前序加模板匹配 / Blob 分析 + 位置修正；结果后序接点集或脚本。</td><td>与 PART 01 推荐流程一致。</td></tr><tr><td>5</td><td>单边缘走势用“边缘位置趋势分析”；当前两者均为占位节点，按同法替代。</td><td>明确需求边界，避免误用未实现节点。</td></tr></tbody></table>
+      <div class="note"><b>落地结论：</b>当前工程不含该节点的任何算法实现，建议以“边缘/直线查找 + 点集 + 变量计算”在流程层组合实现边缘对位置趋势分析。</div>
+    </div>
+  </section>
+
+  <a class="next-doc" href="GUID-38CF4A32-6150-442B-9DB5-65C1C78289DF.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>缺陷检测 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

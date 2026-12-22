@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ML分类 · 完整指南</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+
+  /* 右侧章节导航 */
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link,
+  .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active,
+  .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 42px 44px 38px;
+    box-shadow: var(--shadow);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -90px;
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: 40px; bottom: -120px;
+    width: 240px; height: 240px;
+    border: 1px dashed rgba(255,255,255,.16);
+    border-radius: 50%;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: .22em; font-weight: 700;
+    color: #8ee6d8; text-transform: uppercase;
+  }
+  .hero h1 {
+    margin: 12px 0 10px;
+    font-size: 40px; line-height: 1.2; letter-spacing: -.02em;
+  }
+  .hero h1 span {
+    display: inline-block;
+    margin-left: 10px;
+    font-size: 18px; font-weight: 500;
+    color: #b8f0e6;
+    vertical-align: middle;
+    border-left: 1px solid rgba(255,255,255,.35);
+    padding-left: 14px;
+  }
+  .lead { margin: 0; max-width: 720px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+  }
+
+  /* 篇章分隔 */
+  .part-head {
+    margin: 40px 0 18px; padding: 18px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    border: 1px solid #99d6cd; border-left: 5px solid var(--teal);
+  }
+  .part-head.alt {
+    background: linear-gradient(135deg, #f1ebff, #faf7ff);
+    border-color: #c4b5fd; border-left-color: var(--purple);
+  }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* Meta strip */
+  .meta-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin: 18px 0 30px;
+  }
+  .meta {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04);
+  }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+
+  /* Sections */
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no {
+    font-size: 12px; font-weight: 800; color: var(--orange);
+    background: var(--orange-soft); border-radius: 8px; padding: 3px 9px;
+  }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+
+  /* Flow */
+  .flow {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .flow-step {
+    flex: 1 1 150px; min-width: 140px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+
+  .diagram {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 8px 0 14px;
+  }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .note {
+    background: var(--teal-soft); border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 14px; color: #234; margin-top: 14px;
+  }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px;
+    background: var(--purple-soft); color: var(--purple); margin-right: 4px;
+  }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .cond { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--orange-soft); color: #9a3412; }
+
+  /* Result groups */
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .result-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 14px; }
+  .result-card h3 { margin: 0 0 4px; font-size: 15px; }
+  .result-card .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .result-card ul { margin: 0; padding-left: 18px; }
+  .result-card li { font-size: 13px; margin: 5px 0; color: #34445a; }
+  .tag-geo { color: var(--teal); }
+  .tag-quality { color: var(--purple); }
+  .tag-run { color: var(--orange); }
+
+  .result-table { margin-top: 14px; }
+
+  /* Checklist */
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li {
+    position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px;
+  }
+  .checklist li::before {
+    counter-increment: ck; content: counter(ck, decimal-leading-zero);
+    position: absolute; left: 14px; top: 12px;
+    font-size: 12px; font-weight: 800; color: var(--teal);
+  }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+
+  .flowchart {
+    background: #0d1624; border-radius: 14px; padding: 10px 12px 4px;
+    margin: 4px 0 16px;
+  }
+  .flowchart svg { width: 100%; height: auto; display: block; }
+  .alt-flow {
+    margin-top: 12px; padding: 12px 16px; border-radius: 10px;
+    background: var(--orange-soft); font-size: 13px; color: #7c3a12;
+  }
+  .alt-flow b { color: var(--orange); }
+
+  /* 底部返回 */
+  .next-doc {
+    display: flex; align-items: center; gap: 16px;
+    margin-top: 30px; padding: 20px 22px;
+    border-radius: 16px; border: 1px solid #99d6cd;
+    background: linear-gradient(135deg, #e6f4f1, #f4fbf9);
+    text-decoration: none;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; background: var(--teal); color: #fff;
+    font-size: 20px; font-weight: 700;
+  }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+
+  @media (max-width: 960px) {
+    .toc { display: none; }
+    .layout { max-width: 1080px; }
+  }
+  @media (max-width: 860px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+    .hero { padding: 32px 26px; }
+    .hero h1 { font-size: 32px; }
+    .sec-head p { display: none; }
+  }
+  @media (max-width: 560px) {
+    .meta-grid, .result-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 识别</div>
+    <h1>ML分类 <span>完整指南</span></h1>
+    <p class="lead">在旋转矩形 ROI 内提取 8 维灰度与边缘统计特征，交给 HALCON k 近邻分类器预测类别，输出类别索引与标签名。上篇从现场视角讲清它吃什么、怎么训、结果怎么读；下篇按源码里的 Tab 与分组逐项说明参数。</p>
+    <div class="hero-tags">
+      <span>分类：识别</span>
+      <span>输入：1 幅图 + 旋转矩形 ROI + .knn 模型</span>
+      <span>输出：类别索引 + 标签名 + 评分</span>
+      <span>视角：现场调参 + 源码对照</span>
+    </div>
+  </header>
+
+  <div class="meta-grid">
+    <div class="meta"><b>模块定位</b><span>识别类，图像源之后，对检测区域图像判类别，结果交给下游分流</span></div>
+    <div class="meta"><b>输入底线</b><span>图像有效、模型文件存在、ROI 与图像有效域有交集</span></div>
+    <div class="meta"><b>核心产出</b><span>类别索引、标签名、k 近邻评分、调试信息</span></div>
+    <div class="meta"><b>典型场景</b><span>工件型号/正反/良劣分选、简单纹理与灰度模式的类别判别</span></div>
+  </div>
+
+  <!-- ============ 上篇：工程速查卡 ============ -->
+  <div class="part-head" id="part-quick">
+    <div class="part-kicker">PART 01 · 现场视角</div>
+    <h2>工程速查卡</h2>
+    <p>什么时候用、流程怎么接、模型怎么训、参数怎么调、结果怎么读，以及现场排查清单。</p>
+  </div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>什么时候该用它</h2><p>先看前提，再看参数</p></div>
+    <div class="two-col">
+      <div class="card use-card">
+        <h3>适合用 ML分类</h3>
+        <ul class="clean">
+          <li>类别由整体灰度/纹理模式区分，而不是靠某个几何量——如明暗分布、表面纹理、简单缺陷模式。</li>
+          <li>已能准备每个类别一批样本图，按“一类一个子目录”组织好，训练出 .knn 模型。</li>
+          <li>目标稳定落在旋转矩形 ROI 内，特征提取只在 ROI 与图像有效域交集内进行。</li>
+          <li>要的是单张图像的类别结论，一次执行输出一个类别索引与标签名。</li>
+        </ul>
+      </div>
+      <div class="card avoid-card">
+        <h3>不适合 / 要绕开</h3>
+        <ul class="clean">
+          <li>类别差异要靠深度学习特征才能分开——这类需求用 DL分类 / 深度学习模块更合适。</li>
+          <li>样本没准备好、类别参差或每类样本过少，模型没有判别力，硬上只会乱分。</li>
+          <li>ROI 与图像有效域没有交集、区域为空——特征提取会直接报错。</li>
+          <li>想改模型结构或调优化器：本节点用的是 k 近邻，不是 SVM/随机森林，也没有训练超参面板。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>一句话定位：</b>ML分类 = "旋转矩形 ROI 内提 8 维灰度/边缘统计特征 + k 近邻判类别 + 输出索引与标签名"。它是轻量传统机器学习分类器，适合样本规整、特征简单的分选场景；重特征需求交给深度学习分类节点。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>一个能直接照搬的流程</h2><p>源码节点：全局相机 → 轮廓匹配 → 位置修正 → ML分类 → 数据分类</p></div>
+    <div class="card">
+      <svg viewBox="0 0 940 250" role="img" aria-label="源码节点流程图：全局相机经轮廓匹配与位置修正后进入ML分类，分类标签输出给数据分类分流；虚线框标注位姿来源、节点内部特征提取与替换说明" style="width:100%;height:auto;">
+        <defs>
+          <marker id="arrow-ml-flow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/>
+          </marker>
+          <marker id="arrow-ml-note" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#e8a06a"/>
+          </marker>
+        </defs>
+        <rect x="0" y="0" width="940" height="250" rx="12" fill="#0d1624"/>
+        <g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+          <rect x="14" y="86" width="150" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="89" y="112" fill="#fff" font-size="14" font-weight="600">全局相机</text>
+          <text x="89" y="132" fill="#9fb3c8" font-size="11">提供图像</text>
+
+          <rect x="186" y="86" width="150" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="261" y="112" fill="#fff" font-size="14" font-weight="600">轮廓匹配</text>
+          <text x="261" y="132" fill="#9fb3c8" font-size="11">给出匹配位姿</text>
+
+          <rect x="358" y="86" width="150" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="433" y="112" fill="#fff" font-size="14" font-weight="600">位置修正</text>
+          <text x="433" y="132" fill="#9fb3c8" font-size="11">按位姿修正 ROI</text>
+
+          <rect x="530" y="86" width="176" height="60" rx="10" fill="#14352f" stroke="#2f8f7a"/>
+          <text x="618" y="112" fill="#bff0e6" font-size="14" font-weight="600">ML分类</text>
+          <text x="618" y="132" fill="#8fc7bb" font-size="11">ROI 提特征 + kNN 判类别</text>
+
+          <rect x="728" y="86" width="160" height="60" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="808" y="112" fill="#fff" font-size="14" font-weight="600">数据分类</text>
+          <text x="808" y="132" fill="#9fb3c8" font-size="11">按标签分流</text>
+
+          <line x1="164" y1="116" x2="186" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+          <line x1="336" y1="116" x2="358" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+          <line x1="508" y1="116" x2="530" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+          <line x1="706" y1="116" x2="728" y2="116" stroke="#7dd3c0" stroke-width="2" marker-end="url(#arrow-ml-flow)"/>
+
+          <rect x="158" y="10" width="370" height="50" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="343" y="30" fill="#8ee6d8" font-size="11">匹配框中心 + 角度 + 尺度 → 位置修正的运行点 / 角度</text>
+          <text x="343" y="49" fill="#b8c9d8" font-size="11">先定位 → 再按位姿修正旋转矩形 ROI → 后分类</text>
+          <line x1="343" y1="60" x2="433" y2="86" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ml-note)"/>
+
+          <rect x="14" y="180" width="150" height="50" rx="8" fill="#3a2c1a" stroke="#a9763d" stroke-dasharray="4 3"/>
+          <text x="89" y="200" fill="#e8c08f" font-size="11">也可替换为</text>
+          <text x="89" y="218" fill="#e8c08f" font-size="11">「读取图像文件」</text>
+          <line x1="89" y1="146" x2="89" y2="180" stroke="#e8a06a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow-ml-note)"/>
+
+          <rect x="452" y="180" width="306" height="56" rx="8" fill="#123b3a" stroke="#2dd4bf" stroke-dasharray="4 3"/>
+          <text x="605" y="200" fill="#8ee6d8" font-size="11">节点内（非独立节点）：旋转矩形 ROI · 8 维统计特征</text>
+          <text x="605" y="216" fill="#b8c9d8" font-size="11">k 近邻判别 · 标签名解析 · 训练样本子目录</text>
+          <text x="605" y="232" fill="#b8c9d8" font-size="11">.knn 模型由训练样本根目录离线训练生成</text>
+          <line x1="618" y1="146" x2="605" y2="180" stroke="#2dd4bf" stroke-width="1.4" stroke-dasharray="4 3"/>
+        </g>
+      </svg>
+      <div class="caption">实线框为源码节点：全局相机 → 轮廓匹配 → 位置修正 → ML分类 → 数据分类；虚线框标注位姿来源、节点内部项与替换说明。</div>
+    </div>
+    <div class="alt-flow"><b>轮廓匹配作为位置修正前序：</b>来料会漂移时，先接源码节点「轮廓匹配」得到匹配框中心与角度，再接「位置修正」按这个位姿修正旋转矩形 ROI，分类取样区就能始终框住同一区域，不必逐张重画 ROI。没有来料漂移时可以省掉这两步，直接从全局相机进 ML分类。</div>
+    <div class="note"><b>为什么 ROI 要单独画：</b>分类特征只在旋转矩形 ROI 与图像有效域的交集内计算，ROI 决定"看哪一块"；分类用的模型则是离线用 TrainModel 从每类一个子目录的样本训练得到，运行时只读 .knn 文件。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>它到底怎么收敛</h2><p>定 ROI → 提特征 → kNN 判别 → 解析标签 → 写结果</p></div>
+    <div class="card">
+      <ol class="steps">
+        <li><b>训练（离线）。</b>按"每个类别一个子目录"组织样本根目录，TrainModel 按子目录名排序确定类别索引；每张样本提 8 维特征加入 kNN，至少 2 个类别、总数至少 4 张，训练后写出 .knn 模型文件。</li>
+        <li><b>确定检测域。</b>运行时取位置修正后的旋转矩形 ROI 生成检测区域，与图像有效域求交；交集面积须大于 0，否则报"检测区域与图像有效域无交集"。</li>
+        <li><b>提取 8 维特征。</b>在交集内算灰度均值、方差、最小值、最大值、能量（均值²+方差²）、前景占比（灰度 &gt; 128）、Sobel 边缘均值与边缘方差，得到 8 维特征向量；彩色图先转灰度。</li>
+        <li><b>k 近邻判别。</b>加载 .knn 模型，用 ClassifyClassKnn 对特征向量分类，得到类别索引与评分；评分是 kNN 距离，越小越接近训练样本。</li>
+        <li><b>解析标签并写结果。</b>按标签名列表（逗号分隔）把索引映射到标签名，为空时用索引号；写出预测信息个数、标签索引、标签名、置信度与调试信息，输出图像副本，成功返回 OK。</li>
+      </ol>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 680 240" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="ml-featg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#1c3048"/></linearGradient>
+          <marker id="ar-ml2" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7dd3c0"/></marker></defs>
+        <g font-family="Microsoft YaHei, sans-serif" font-size="12">
+          <rect x="24" y="40" width="150" height="150" rx="10" fill="none" stroke="#456" stroke-width="1.5" transform="rotate(-10 99 115)"/>
+          <rect x="52" y="66" width="96" height="98" rx="6" fill="url(#ml-featg)" opacity="0.35" transform="rotate(-10 99 115)"/>
+          <text x="99" y="205" text-anchor="middle" fill="#9fb3c8" font-size="11">旋转矩形 ROI ∩ 有效域</text>
+          <line x1="176" y1="115" x2="206" y2="115" stroke="#7dd3c0" stroke-width="2" marker-end="url(#ar-ml2)"/>
+          <g fill="#5eead4">
+            <rect x="214" y="42" width="120" height="22" rx="5" opacity="0.85"/><rect x="214" y="70" width="120" height="22" rx="5" opacity="0.8"/>
+            <rect x="214" y="98" width="120" height="22" rx="5" opacity="0.75"/><rect x="214" y="126" width="120" height="22" rx="5" opacity="0.7"/>
+            <rect x="214" y="154" width="120" height="22" rx="5" opacity="0.65"/>
+          </g>
+          <g fill="#0d1624" font-size="10">
+            <text x="274" y="57" text-anchor="middle">均值 / 方差</text><text x="274" y="85" text-anchor="middle">最小 / 最大</text>
+            <text x="274" y="113" text-anchor="middle">能量</text><text x="274" y="141" text-anchor="middle">前景占比</text>
+            <text x="274" y="169" text-anchor="middle">Sobel 边缘均值 / 方差</text>
+          </g>
+          <text x="274" y="205" text-anchor="middle" fill="#9fb3c8" font-size="11">8 维特征向量</text>
+          <line x1="336" y1="115" x2="374" y2="115" stroke="#7dd3c0" stroke-width="2" marker-end="url(#ar-ml2)"/>
+          <circle cx="430" cy="115" r="38" fill="#14352f" stroke="#2f8f7a" stroke-width="2"/>
+          <text x="430" y="112" text-anchor="middle" fill="#bff0e6" font-size="13" font-weight="600">kNN</text>
+          <text x="430" y="130" text-anchor="middle" fill="#8fc7bb" font-size="10">.knn 模型</text>
+          <g fill="#f472b6"><circle cx="410" cy="90" r="3"/><circle cx="448" cy="96" r="3"/><circle cx="420" cy="140" r="3"/><circle cx="450" cy="134" r="3"/></g>
+          <text x="430" y="205" text-anchor="middle" fill="#9fb3c8" font-size="11">ClassifyClassKnn 判别</text>
+          <line x1="470" y1="115" x2="508" y2="115" stroke="#7dd3c0" stroke-width="2" marker-end="url(#ar-ml2)"/>
+          <rect x="516" y="86" width="140" height="58" rx="10" fill="#1b2b40" stroke="#456"/>
+          <text x="586" y="110" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">索引 + 标签</text>
+          <text x="586" y="130" text-anchor="middle" fill="#9fb3c8" font-size="11">评分越小越接近</text>
+          <text x="586" y="205" text-anchor="middle" fill="#9fb3c8" font-size="11">预测结果</text>
+        </g>
+      </svg>
+    </div>
+    <div class="note"><b>读结果先看两个点：</b>"标签名"是不是预期的类别，再看"置信度（评分）"——它是 kNN 距离，越小越接近训练样本，评分明显偏大说明这张图离所有训练样本都远，分类结论不可信。本节点不带结果判断，是否合格交给下游节点把关。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>参数怎么调</h2><p>按“控制量 → 建议 → 翻车症状”查</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>它控什么</th><th>建议</th><th>调错的症状</th></tr></thead>
+        <tbody>
+          <tr><td>模型文件路径</td><td>运行时读取的 .knn 模型文件，决定用哪套类别判别</td><td>填 TrainModel 写出的模型绝对路径；换型时换模型文件</td><td>路径空或文件不存在 → 直接报"模型文件路径不能为空 / 不存在"</td></tr>
+          <tr><td>标签名列表</td><td>类别索引到标签名的映射，逗号分隔</td><td>按训练子目录排序后的类别顺序填，如 A,B,C；留空则用索引号</td><td>顺序与训练类别对不上 → 标签张冠李戴</td></tr>
+          <tr><td>近邻数K</td><td>k 近邻的近邻个数，默认 3，范围 1~100</td><td>类别边界干净用小值；样本杂、边界模糊可适当加大</td><td>过大 → 判别被少数类拉偏；过小 → 对噪声敏感</td></tr>
+          <tr><td>训练样本根目录</td><td>TrainModel 用的样本根目录，每个类别一个子目录</td><td>每类至少 1 张、总数至少 4 张、至少 2 类，图要覆盖现场变化</td><td>子目录不足 2 个或样本太少 → 训练直接报错</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>结果怎么读</h2><p>类别 / 质量 / 运行诊断，三层分开看</p></div>
+    <div class="result-grid">
+      <div class="result-card">
+        <h3 class="tag-geo">类别结果</h3>
+        <div class="sub">判出来是哪一类</div>
+        <ul>
+          <li>标签名（映射后的类别名）</li>
+          <li>标签索引（类别编号）</li>
+          <li>预测信息个数（本节点恒为 1）</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-quality">质量结果</h3>
+        <div class="sub">这次判别可不可信</div>
+        <ul>
+          <li>置信度（kNN 评分，越小越接近样本）</li>
+          <li>调试信息（类别索引与评分文本）</li>
+        </ul>
+      </div>
+      <div class="result-card">
+        <h3 class="tag-run">运行 &amp; 诊断</h3>
+        <div class="sub">排错与通用项</div>
+        <ul>
+          <li>图像无效 / 模型缺失 / ROI 无交集时报错并清空结果</li>
+          <li>耗时(ms)、模块状态(INT)、模块状态</li>
+          <li>文本结果（若启用文本显示则解析输出）</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><b>三层读法：</b>先看"标签名/索引"是不是预期类别，再看"置信度"判断这张图离训练样本有多远，最后用"调试信息"核对类别索引与评分。执行前、失败和 Clear 都会清空并刷新结果，不会残留上一次的分类。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>现场排查清单</h2><p>从上到下，别跳步</p></div>
+    <ol class="checklist">
+      <li>确认图像进来了、尺寸有效、可转灰度。</li>
+      <li>确认模型文件路径已填、文件存在，且是当前换型对应的 .knn 模型。</li>
+      <li>确认训练样本按"一类一个子目录"组织，至少 2 类、总数至少 4 张，类别顺序与标签名列表一致。</li>
+      <li>确认 ROI 是旋转矩形，与图像有效域有交集；有位置修正时确认轮廓匹配已给出匹配框中心与角度。</li>
+      <li>结果全是索引号而不是标签名：检查标签名列表是否为空，或类别顺序是否与训练子目录排序一致。</li>
+      <li>分类总不对：先看置信度是否明显偏大，偏大说明来料离训练样本太远，应补样本或重训模型。</li>
+      <li>标签张冠李戴：核对"标签名列表顺序"与"训练子目录名排序"是否一一对应。</li>
+      <li>本节点不带结果判断：成功分类即 OK，是否合格由下游数据分类/判别节点把关。</li>
+    </ol>
+  </section>
+
+  <!-- ============ 下篇：参数详解 ============ -->
+  <div class="part-head alt" id="part-params">
+    <div class="part-kicker">PART 02 · 源码视角</div>
+    <h2>参数详解</h2>
+    <p>按节点属性上的 Tab 与 GroupName 分组整理，逐项说明含义、默认值和设置方式。</p>
+  </div>
+
+  <div class="note"><b>关于继承项与 Tab：</b>本节点继承 RotateRectInputROINodeDataBase，重写了 ROI Presenter（全屏 / 旋转矩形）与屏蔽区 Presenter，因此 ROI 区域、屏蔽区均已启用，位置修正随 ROI 启用；ROI 形状固定走"矩形继承"（按区域 / 按参数，Order 1200），UseFromROIShapeExpression() 返回 false。源码 GetUseTabNames() 只返回基本参数、运行参数、结果参数三个 Tab，故结果显示、流程控制、显示参数、其他参数在当前节点界面不显示——相关章节保留结构并逐项标注。</div>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">01</span><h2>运行参数</h2><p>Tab：运行参数 · 本节点自有参数</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>类型 / 默认 / 范围</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>模型文件路径</td><td>string，默认空；文件选择框</td><td>HALCON .knn 模型文件路径，运行时由 HClassKnn 直接加载分类。</td><td>填 TrainModel 写出的模型文件绝对路径；为空或文件不存在直接报错。</td></tr>
+          <tr><td>标签名列表</td><td>string，默认空</td><td>与模型类别索引对应的标签名，逗号分隔；为空时以索引号作为标签名。</td><td>按训练子目录排序后的类别顺序填写，如 A,B,C。</td></tr>
+          <tr><td>近邻数K</td><td>int，默认 3，范围 1~100</td><td>k 近邻分类的近邻数，取值来自实现选择。</td><td>按类别边界清晰度与样本质量调整。</td></tr>
+          <tr><td>训练样本根目录</td><td>string，默认空；文件夹选择框</td><td>按"每个类别一个子目录"组织的样本根目录，仅供 TrainModel 训练使用，不参与运行时推理。</td><td>训练时用；每类一个子目录，至少 2 类、总数至少 4 张。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>训练入口：</b>TrainModel() 是代码公开方法，从"训练样本根目录"按子目录名排序确定类别索引，抽取每张样本特征训练并写出到"模型文件路径"；运行时 Invoke 只读模型文件，不重新训练。标签名列表的 GroupName 在源码里标为"结果参数"，但 Tab 仍是"运行参数"，故列入本节。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">02</span><h2>基本参数</h2><p>Tab：基本参数 · 继承项按 Order 排列</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式 / 显示条件</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像输入</td><td>输入源</td><td>选择前序结果图像作为流程图像源。</td><td>接图像源；有上游图像时显示。</td></tr>
+          <tr><td class="grp" rowspan="11">ROI区域</td><td>ROI区域类型</td><td>形状 / 图像掩膜的切换项。</td><td><span class="cond">当前节点未启用，不显示</span>（无 ROI 类型切换场景）。</td></tr>
+          <tr><td>继承方式</td><td>矩形继承方式：按区域订阅前序矩形，或按参数填矩形中心与宽高。</td><td>默认按区域；<span class="cond">UseInheritROI() 为 true 时显示区域项</span>。</td></tr>
+          <tr><td>区域</td><td>按区域方式订阅前序输出的 VisionRotatedRect 作为旋转矩形 ROI。</td><td><span class="cond">继承方式 = 按区域时显示</span>；可订阅位置修正后的矩形。</td></tr>
+          <tr><td>矩形参数（中心X/Y、宽、高、角度）</td><td>按参数方式直接给出旋转矩形的中心、宽高与角度。</td><td><span class="cond">继承方式 = 按参数时显示</span>。</td></tr>
+          <tr><td>掩膜图像</td><td>订阅同尺寸 8 位单通道掩膜，非零为有效区域。</td><td><span class="cond">当前节点未启用，不显示</span>（ROI 类型固定为形状）。</td></tr>
+          <tr><td>ROI创建</td><td>选择绘制 ROI 还是继承前序 ROI。</td><td><span class="cond">ROI 类型 = 形状时显示</span>。</td></tr>
+          <tr><td>选择ROI</td><td>选择前序 ROI 结果作为本节点处理区域。</td><td><span class="cond">ROI创建 = 继承时显示</span>。</td></tr>
+          <tr><td>形状</td><td>选择 ROI 绘制形状：全屏、旋转矩形。</td><td><span class="cond">ROI创建 = 绘制时显示</span>；本节点提供全屏与旋转矩形两种。</td></tr>
+          <tr><td>ROI参数</td><td>显示或隐藏当前 ROI 的形状参数。</td><td><span class="cond">ROI创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>ROI区域（形状参数）</td><td>当前 ROI 的具体几何参数，对应 IROIShape。</td><td><span class="cond">ROI创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>输出掩膜</td><td>输出 ROI 二值掩膜图像。</td><td><span class="cond">当前节点未启用，不显示</span>（本节点不输出掩膜）。</td></tr>
+          <tr><td class="grp" rowspan="5">屏蔽区</td><td>屏蔽区创建</td><td>绘制多边形或继承前序模块的屏蔽区，从 ROI 中扣除。</td><td>节点已启用屏蔽区；按需选择创建方式。</td></tr>
+          <tr><td>选择屏蔽区</td><td>选择前序多边形 ROI 或本类输出的 JSON 屏蔽区字符串。</td><td><span class="cond">屏蔽区创建 = 继承时显示</span>。</td></tr>
+          <tr><td>屏蔽区</td><td>设置屏蔽区绘制形状模式。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>屏蔽区参数</td><td>显示或隐藏多边形顶点参数。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span>。</td></tr>
+          <tr><td>屏蔽区（多边形顶点）</td><td>至少 3 个不同的有序顶点，X 为列、Y 为行。</td><td><span class="cond">屏蔽区创建 = 绘制时显示</span>。</td></tr>
+          <tr><td class="grp" rowspan="1">位置修正</td><td>位置修正</td><td>按信息 / 点 / 坐标输入基准与运行位姿，修正 ROI 而不改变原始几何。</td><td><span class="cond">启用位置修正时显示</span>；配合轮廓匹配给出的匹配框中心与角度。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>输入底线：</b>特征只在旋转矩形 ROI 与图像有效域的交集内提取，交集面积须大于 0；图像无效、模型文件缺失、宽高无效都会在执行前返回错误并清空结果。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">03</span><h2>结果显示</h2><p>Tab：结果显示 · 当前节点未启用</p></div>
+    <div class="warn note"><b>注意：</b>本节点 GetUseTabNames() 未返回结果显示 Tab，界面不显示图像显示、结果判断与文本显示配置；下列分组保留结构仅供对照源码属性，实际不可配置。文本结果属性归属"结果参数"Tab，仍可被下游引用。</div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="1">图像显示</td><td>ROI区域 / 屏蔽区域显示样式</td><td>基类提供的 ROI 区域与屏蔽区域几何显示样式。</td><td><span class="cond">当前节点未启用，不显示</span>；本节点无专属结果图形。</td></tr>
+          <tr><td class="grp" rowspan="1">结果判断</td><td>结果判断</td><td>基类结果判断框架；本节点未重写 CheckResultJudgment。</td><td><span class="cond">当前节点未启用，不显示</span>；成败由能否成功分类决定。</td></tr>
+          <tr><td class="grp" rowspan="8">文本显示</td><td>内容</td><td>文本格式表达式。用 <span class="pill">{结果名}</span> 插入本节点结果，用 <span class="pill">[]</span> 插入前序模块表达式；支持快捷插入与换行。</td><td><span class="cond">当前节点未启用，不显示</span>；源码未重写默认注入，仅基类自动注入模块状态。</td></tr>
+          <tr><td>坐标点</td><td>结果文本在图像上的显示位置。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>OK颜色</td><td>状态为 OK 时的文字颜色，默认黄绿色。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>NG颜色</td><td>状态为 NG 时的文字颜色，默认红色。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>字号</td><td>文字大小，范围 6~120，默认 10。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>透明度</td><td>文字透明度，范围 0~1，默认 1。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>自动缩放</td><td>文字是否随图像缩放，默认开启。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>文本结果</td><td><span class="cond">只读</span>内容解析后的文本数据，归属"结果参数"Tab，可被后续模块引用。</td><td>不在本节配置；在结果面板查看或供下游订阅。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">04</span><h2>结果参数</h2><p>Tab：结果参数 · 可被后续模块引用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>结果项</th><th>含义 / 读法</th></tr></thead>
+        <tbody>
+          <tr><td>预测信息个数</td><td>本次预测的信息条数，成功时恒为 1。</td></tr>
+          <tr><td>标签索引</td><td>分类器返回的类别索引，对应训练子目录排序后的编号。</td></tr>
+          <tr><td>标签名</td><td>按标签名列表映射后的类别名；列表为空时为索引号字符串。</td></tr>
+          <tr><td>置信度</td><td>k 近邻评分，值越小表示越接近训练样本；明显偏大说明来料离样本远。</td></tr>
+          <tr><td>调试信息</td><td>类别索引与评分的文本描述，便于现场核对。</td></tr>
+          <tr><td>耗时(ms)</td><td>模块单次运行耗时，用来盯节拍。</td></tr>
+          <tr><td>模块状态(INT) / 模块状态</td><td>1/0 或 OK/NG；由运行状态只读派生，失败时为 NG。</td></tr>
+          <tr><td>文本结果</td><td>文本显示内容解析后的字符串（只读）；本节点未启用文本显示配置，此项为空。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">05</span><h2>流程控制</h2><p>Tab：流程控制 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td>流程执行方式</td><td><span class="pill">串行</span><span class="pill">并行</span>；默认串行。</td><td><span class="cond">当前节点未启用，不显示</span>；GetUseTabNames 未返回流程控制 Tab。</td></tr>
+          <tr><td>预览延迟</td><td>生成图像后预览等待时间。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>执行延迟</td><td>执行完成后的等待时间。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><b>说明：</b>本节点的 GetUseTabNames() 未包含流程控制 Tab，界面不显示这些项；流程编排按所在流程的全局设置执行。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">06</span><h2>显示参数</h2><p>Tab：显示参数 · 当前节点未启用</p></div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>分组</th><th>参数</th><th>含义</th><th>设置方式</th></tr></thead>
+        <tbody>
+          <tr><td class="grp" rowspan="2">显示</td><td>模块标题</td><td>模块在流程图上显示的标题文字。</td><td><span class="cond">当前节点未启用，不显示</span>。</td></tr>
+          <tr><td>输出历史记录</td><td>是否把本节点结果输出到历史记录和预览图像，默认开启。</td><td><span class="cond">当前节点未启用，不显示</span>；GetUseTabNames 未返回显示参数 Tab。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">07</span><h2>其他参数</h2><p>Tab：其他参数 · 框架通用项</p></div>
+    <div class="note"><b>说明：</b>“其他参数”Tab 是框架预留的测试表达式参数（字符串 / 整型 / 浮点 / 点 / 矩形 / 尺寸 / 布尔等表达式项），用来演示和验证表达式的输入输出，与 ML分类业务无关，也不参与分类计算；本节点 GetUseTabNames() 未返回该 Tab，界面不显示，保持默认即可。</div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><span class="sec-no">08</span><h2>推荐配置顺序</h2><p>从上到下，别跳步</p></div>
+    <ol class="steps">
+      <li>按"每类一个子目录"准备训练样本，确认至少 2 类、总数至少 4 张，记下子目录排序后的类别顺序。</li>
+      <li>设"训练样本根目录"与"模型文件路径"，用 TrainModel 训练并写出 .knn 模型。</li>
+      <li>按类别顺序填"标签名列表"，核对标签与类别索引一一对应。</li>
+      <li>接好图像源；来料会漂移时先接轮廓匹配，再接位置修正，按位姿修正旋转矩形 ROI。</li>
+      <li>画旋转矩形 ROI（按区域订阅或按参数填中心/宽高/角度），框住稳定的分类区域。</li>
+      <li>按样本质量设"近邻数K"，先拿到稳定的类别输出。</li>
+      <li>看"标签名 / 置信度 / 调试信息"：标签对、评分小再往下走；评分偏大先补样本重训。</li>
+      <li>把标签名或标签索引接给下游数据分类/判别节点做分流或验收。</li>
+    </ol>
+  </section>
+
+  <a class="next-doc" href="GUID-CBE1CDF1-C2C2-4910-9C63-5EEBE8249955.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>识别 · 分类总览</b>
+      <small>查看该分类下的全部模块</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数详解' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+</script>
+</body>
+</html>

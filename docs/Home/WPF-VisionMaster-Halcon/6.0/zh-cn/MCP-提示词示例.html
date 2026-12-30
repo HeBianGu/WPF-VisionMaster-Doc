@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>提示词使用示例 · WPF-VisionMaster 帮助文档</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f7; color: #0f4c5c; padding: 1px 6px; border-radius: 5px; font-size: .92em;
+  }
+  pre {
+    background: #0f1a2a; color: #d7e8f5; border-radius: 12px; padding: 16px 18px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6;
+    margin: 12px 0;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link, .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active, .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 42px 44px 38px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .hero::before { content: ""; position: absolute; right: 40px; bottom: -120px; width: 240px; height: 240px; border: 1px dashed rgba(255,255,255,.16); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 38px; line-height: 1.2; letter-spacing: -.02em; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 18px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 780px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); }
+  .part-head { margin: 40px 0 18px; padding: 18px 22px; border-radius: 14px; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); border: 1px solid #99d6cd; border-left: 5px solid var(--teal); }
+  .part-head.alt { background: linear-gradient(135deg, #f1ebff, #faf7ff); border-color: #c4b5fd; border-left-color: var(--purple); }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 30px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+  .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .flow-step { flex: 1 1 150px; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+  .diagram, .flowchart { background: #0d1624; border-radius: 14px; padding: 10px 12px 4px; margin: 8px 0 14px; }
+  .diagram svg, .flowchart svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; color: #234; margin-top: 14px; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+  .purple-note { background: var(--purple-soft); border-left-color: var(--purple); }
+  .purple-note b { color: var(--purple); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .pill.teal { background: var(--teal-soft); color: var(--teal); }
+  .pill.orange { background: var(--orange-soft); color: #9a3412; }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li { position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .checklist li::before { counter-increment: ck; content: counter(ck, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .mcp-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
+  .mcp-nav a { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--muted); text-decoration: none; transition: all .15s; }
+  .mcp-nav a:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+  .mcp-nav a.cur { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
+  .next-doc { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding: 20px 22px; border-radius: 16px; border: 1px solid #99d6cd; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon { width: 42px; height: 42px; flex: 0 0 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--teal); color: #fff; font-size: 20px; font-weight: 700; }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+  .prompt-box { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 10px 0; font-size: 13.5px; color: #2b3b4e; }
+  .prompt-box b { color: var(--purple); }
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid, .three-col { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } .hero { padding: 32px 26px; } .hero h1 { font-size: 30px; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid, .three-col { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
+
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · MCP 提示词示例</div>
+    <h1>提示词使用示例 <span>自然语言驱动</span></h1>
+    <p class="lead">覆盖独立构建约束、位置修正、任意角度卡尺、仿射矩形、Blob+脚本与排错的即用型提示词模板。</p>
+    <div class="hero-tags"><span>独立构建约束</span><span>自发现闭环</span><span>逐图验收</span><span>排错模板</span></div>
+  </header>
+  <div class="mcp-nav"><a href="MCP-概览.html">总览</a><a href="MCP-使用说明.html">使用说明</a><a href="MCP-WorkBuddy集成.html">WorkBuddy 集成</a><a href="MCP-工具清单.html">工具功能清单</a><a href="MCP-提示词示例.html" class="cur">提示词示例</a><a href="MCP-实现架构.html">实现架构</a><a href="MCP-扩展开发.html">扩展开发</a><a href="MCP-案例实战.html">案例实战</a><a href="MCP-常见问题.html">常见问题</a></div>
+  <div class="meta-grid"><div class="meta"><b>模板数量</b><span>6 类场景</span></div><div class="meta"><b>核心约束</b><span>全程 MCP / 现场训练</span></div><div class="meta"><b>推荐结构</b><span>约束 + 发现 + 方法 + 交付</span></div><div class="meta"><b>验证方式</b><span>调用序列 + 逐图实测</span></div></div>
+  <div class="part-head"><div class="part-kicker">PART 01 · 提示词工程</div><h2>可直接复用的提示词模板</h2><p>把独立构建标准、自发现闭环与业务约束写进提示词，稳定产出可验收的 MCP 成果。</p></div><div class="section"><div class="sec-head"><span class="sec-no">01</span><h2>写好 MCP 提示词的四个要素</h2></div>
+<div class="two-col">
+  <div class="card use-card"><h3>必须包含</h3><ul class="clean">
+    <li><b>约束：</b>全程 MCP、禁止旁路、模板现场训练</li>
+    <li><b>发现：</b>先列模块/属性/输出/ROI，不猜参数</li>
+    <li><b>方法：</b>指定测量链路（位置修正 / 卡尺 / 拟合 / 脚本）</li>
+    <li><b>交付：</b>调用序列 + 逐图结果 + 校验计数</li>
+  </ul></div>
+  <div class="card avoid-card"><h3>不要这样写</h3><ul class="clean">
+    <li>「打开示例项目改一下参数」</li>
+    <li>「直接把图片路径写进项目文件」</li>
+    <li>「导入现成模板即可」</li>
+    <li>「大概测出距离就行」而不要求逐图验收</li>
+  </ul></div>
+</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">02</span><h2>提示词示例库</h2></div><div class="prompt-box"><b>通用独立构建提示词</b><pre><code>你正在通过 MCP 工具从零构建一个视觉测量项目，必须遵守以下约束：
+1. 项目、流程、节点、连线、参数、ROI、模板、运行与结果读取全部调用 http://127.0.0.1:3001/mcp 的工具完成；
+2. 禁止直接写/改项目 JSON 文件、脚本注入或打开自带成品项目冒充成果；
+3. 模板必须使用 train_template 基于我提供的图片 + ROI 现场训练；
+4. 配置前先 list_node_modules / list_node_properties / list_output_expressions / list_roi_shapes 自发现；
+5. 完成后给出完整 MCP 工具调用序列、validate_diagram 结果、逐图实测值与 save_current_project 状态。
+
+需求：{在这里写具体测量目标、图片目录和判定标准}</code></pre></div><div class="prompt-box"><b>位置修正抗位移测量</b><pre><code>请用位置修正方案完成钻头顶端到钻头座的距离测量，兼容目录下全部 6 张图片：
+- 必须先定位钻头座，再用位置修正节点订阅 匹配点X[] / 匹配点Y[] / 匹配角度[]，OriginInput.InputMode=Coordinates；
+- 用 create_position_reference 在首图捕获基准位置；
+- 两个卡尺节点启用 PositionCorrectionInfoInput，Information 订阅 位置修正.位置修正信息；
+- 不要用固定 ROI 逐图硬调，也不要使用 ImageCorrectionNodeData 重采样；
+- 逐图 run_diagram 并报告 6 个距离值与 Error/Warning 数。</code></pre></div><div class="prompt-box"><b>任意角度卡尺测量</b><pre><code>请对 9 张方形传感器图片测量长、宽与中心位置：
+- 用高精度匹配定位传感器并按匹配点/角度刚体变换四边卡尺 ROI；
+- 支持任意旋转角度，ROI 非轴对齐时先确认卡尺对倾斜 ROI 的切片容差；
+- 四边卡尺结果驱动线线测量，输出长度、宽度与中心坐标；
+- 逐图输出实测值并核对与效果图的偏差。</code></pre></div><div class="prompt-box"><b>拟合仿射矩形测量</b><pre><code>请用 矩形检测 节点根据效果图卡出工件长轴、短轴与角度：
+- 先 list_roi_shapes 与 list_node_properties 确认 ROI 形状与参数；
+- 若默认 Strongest 选到内部轮廓导致「剔除后某条边不足2个有效点」，尝试 Selection=Widest、RejectCount=0 并调整 ProjectionWidth / CaliperCount / FitMode=Huber；
+- 与效果图目标值对比，报告长轴、短轴、角度、中心与拟合误差。</code></pre></div><div class="prompt-box"><b>Blob + 脚本复杂计算</b><pre><code>请对齿轮图片完成：定位、内圆直径、所有锯齿到圆心距离的最大/最小/平均、内孔毛刺数量。
+- 定位后现场训练模板；内圆查找 + Blob 轮廓 + 脚本计算；
+- 脚本节点通过 set_node_json 配置输入订阅时，注意 Points 类输出用 GetInputValue + Convert.ToString；
+- 配置脚本后先调用 compile_script("齿轮测量计算") 做预编译，确认 success=true 再运行流程；
+- 逐图运行并给出 17 张图的统计结果与毛刺检出明细。</code></pre></div><div class="prompt-box"><b>排错与诊断提示词</b><pre><code>当前 MCP 流程运行报错「矩形检测失败：剔除后矩形某条边不足2个有效点」/「卡尺 0 边缘」/「表达式订阅无效」，请按以下顺序排查：
+1. validate_diagram 查看 Error / Warning / 未设表达式；
+2. list_node_properties 核对属性路径与类型，IInputExpressionKey 必须用 set_node_property 订阅；
+3. list_roi_shapes 与 get_roi_shape 核对 ROI 类型、尺寸与位置是否越界；
+4. get_run_result 读取逐节点中文结果键与耗时/状态；
+5. 给出具体 MCP 工具调用修复，不要直接改项目文件。</code></pre></div></div><div class="part-head alt"><div class="part-kicker">PART 02 · 进阶技巧</div><h2>让 Agent 稳定自愈</h2><p>通过分步目标与结果反馈减少试错。</p></div><div class="section"><div class="sec-head"><span class="sec-no">03</span><h2>分步诱导与自我校验</h2></div>
+<ol class="steps">
+  <li><b>先建骨架再调参：</b>第一轮只要求建项目、加节点、连线、<code>validate_diagram</code>；第二轮再要求 ROI、表达式与训练。</li>
+  <li><b>每次修改后运行：</b>要求 Agent 在每轮调参后执行 <code>run_diagram</code> 并贴出关键输出，避免一次性盲调大量参数。</li>
+  <li><b>指定失败回退策略：</b>如「若 Strongest 失败则尝试 Widest + RejectCount=0」，比开放式重试更可控。</li>
+  <li><b>要求证据落盘：</b>让 Agent 输出 MCP 调用日志与逐图结果 JSON，便于复核与复跑。</li>
+</ol>
+</div><div class="section"><div class="sec-head"><span class="sec-no">04</span><h2>多图兼容提示词要点</h2></div>
+<ul class="clean">
+  <li>图像存在平移/旋转时，优先要求「定位 + 位置修正」，而不是逐图修改固定 ROI。</li>
+  <li>要求 Agent 明确列出每张图片的实测值与目标偏差，禁止只报平均值。</li>
+  <li>若某张图失败，要求先定位原因（定位失败 / 边缘不足 / 订阅未生效），再修复，并回归全部图片。</li>
+</ul>
+</div>
+
+  <a class="next-doc" href="MCP-概览.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>MCP 工具与开发 · 总览</b>
+      <small>查看 MCP 文档导航与整体结构</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数与架构' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+
+</script>
+</body>
+</html>

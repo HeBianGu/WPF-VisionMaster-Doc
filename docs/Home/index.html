@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -7,6 +6,7 @@
     <meta name="description" content="WPF-VisionMaster：基于 .NET 8、WPF 与 OpenCvSharp4 的机器视觉流程编排平台。">
     <title>WPF-VisionMaster - 机器视觉流程编排平台</title>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="nav-dropdown.css">
     <style>
         .top-carousel {
             position: relative;
@@ -229,20 +229,46 @@
 <body>
     <header class="site-header">
         <div class="container nav-bar">
-            <a class="brand" href="visionmaster.html"><img class="brand-logo" src="logo.png" alt=""><span>WPF-VisionMaster</span></a>
+            <a class="brand" href="index.html"><img class="brand-logo" src="logo.png" alt=""><span>WPF-VisionMaster</span></a>
             <nav aria-label="主导航">
-                <ul>
-                    <li><a href="#about">项目介绍</a></li>
-                    <li><a href="#features">核心能力</a></li>
-                    <li><a href="https://mall.bilibili.com/neul-next/detailuniversal/detail.html?page=detailuniversal_detail&amp;itemsId=40684136#noReffer=true" target="_blank" rel="noopener">源码下载</a></li>
-                    <li><a href="#modules">源码模块组成</a></li>
-                    <li><a href="#videos">视频合集</a></li>
-                    <li><a href="#quickstart">快速开始</a></li>
-                    <li><a href="#contact">作者与联系</a></li>
-                    <li><a href="visionmaster-releases.html">版本历史</a></li>
-                    <li><a href="visionmaster-license.html">许可与发行说明</a></li>
-                </ul>
-            </nav>
+    <ul class="nav-menu">
+        <li class="nav-item">
+            <a href="#about" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">产品与能力<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="#about">项目介绍</a></li>
+                <li><a href="#features">核心能力</a></li>
+                <li><a href="#scenarios">典型应用场景</a></li>
+                <li><a href="#modules">源码模块组成</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="visionmaster-halcon-6.0.html" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">版本与文档<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="visionmaster-halcon-6.0.html">6.0 发布说明</a></li>
+                <li><a href="visionmaster-releases.html">版本历史</a></li>
+                <li><a href="visionmaster-license.html">许可与发行说明</a></li>
+                <li><a href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-概览.html">MCP 工具与开发</a></li>
+                <li><a href="https://hebiangu.github.io/WPF-VisionMaster-Doc/" target="_blank" rel="noopener">在线开发文档</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="#videos" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">资源与学习<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="https://mall.bilibili.com/neul-next/detailuniversal/detail.html?page=detailuniversal_detail&amp;itemsId=40684136#noReffer=true" target="_blank" rel="noopener">源码下载 · B站小店</a></li>
+                <li><a href="#videos">视频合集</a></li>
+                <li><a href="#quickstart">快速开始</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="#contact" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">联系与社区<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="#contact">作者与联系</a></li>
+                <li><a href="https://github.com/HeBianGu/WPF-VisionMaster" target="_blank" rel="noopener">GitHub 项目仓库</a></li>
+                <li><a href="https://space.bilibili.com/370266611" target="_blank" rel="noopener">哔哩哔哩主页</a></li>
+            </ul>
+        </li>
+    </ul>
+</nav>
         </div>
     </header>
 
@@ -345,17 +371,19 @@
         startCarousel();
     </script>
 
+    
+
     <main>
         <section class="hero">
             <div class="container hero-grid">
                 <div class="hero-content">
-                    <span class="eyebrow">.NET 8 / WPF / OpenCV</span>
-                    <h1>WPF-VisionMaster V5.0</h1>
-                    <p>面向机器视觉流程搭建、验证与桌面端应用开发的可视化流程编排平台。</p>
+                    <span class="eyebrow">.NET 8 / WPF / HALCON 24.11 / MCP</span>
+                    <h1>WPF-VisionMaster HALCON 6.0</h1>
+                    <p>面向 AI 可编排的机器视觉流程平台：内嵌 MCP 服务接入 AI，深度集成 HALCON，VisionMaster 主要算子已实现。</p>
                     <div class="hero-actions">
                         <a class="button shop" href="https://mall.bilibili.com/neul-next/detailuniversal/detail.html?page=detailuniversal_detail&amp;itemsId=40684136#noReffer=true" target="_blank" rel="noopener">B站小店 · 获取源码</a>
-                        <a class="button primary" href="https://github.com/HeBianGu/WPF-VisionMaster" target="_blank" rel="noopener">查看 GitHub 仓库</a>
-                        <a class="button secondary" href="#quickstart">快速开始</a>
+                        <a class="button primary" href="visionmaster-halcon-6.0.html">查看 6.0 发布说明</a>
+                        <a class="button secondary" href="https://github.com/HeBianGu/WPF-VisionMaster" target="_blank" rel="noopener">查看 GitHub 仓库</a>
                     </div>
                     <a class="shop-highlight" href="https://mall.bilibili.com/neul-next/detailuniversal/detail.html?page=detailuniversal_detail&amp;itemsId=40684136#noReffer=true" target="_blank" rel="noopener" aria-label="扫描二维码或点击前往 B站小店获取 WPF-VisionMaster 源码">
                         <img src="B站小店地址.png" alt="WPF-VisionMaster B站小店源码下载二维码">
@@ -367,9 +395,10 @@
                     <ul>
                         <li>目标框架：net8.0-windows</li>
                         <li>桌面 UI：WPF</li>
-                        <li>图像处理：OpenCvSharp4+Halcon</li>
-                        <li>推理能力：ONNX+Yolo节点</li>
-                        <li>当前版本：5.0.0</li>
+                        <li>视觉后端：HALCON 24.11 + OpenCvSharp4 4.13</li>
+                        <li>AI 接入：内嵌 MCP · 62 个工具</li>
+                        <li>推理能力：ONNX + YOLO + PaddleOCR</li>
+                        <li>当前版本：6.1.0</li>
                     </ul>
                 </div>
             </div>
@@ -381,7 +410,7 @@
                     <span class="section-label">About</span>
                     <h2>项目介绍</h2>
                 </div>
-                <p>WPF-VisionMaster 是一个基于 .NET 8、WPF 与 OpenCvSharp4 构建的机器视觉流程编排解决方案。项目借鉴通用视觉软件类产品的交互方式，提供图像源、视频源、相机管理、通信管理、运行模式、全局变量、参数表达式等通用功能，并内置模板匹配、标定、定位、测量、缺陷检测、检测记录、ONNX 与 YOLO 推理等通用模块。同时，支持 OpenCV 与 Halcon 算子、插件模式等扩展方式，以及通用软件所需的项目管理、身份权限、主题与设置等功能模块。</p>
+                <p>WPF-VisionMaster 是一个基于 .NET 8、WPF、HALCON 24.11 与 OpenCvSharp4 构建的机器视觉流程编排解决方案。项目借鉴通用视觉软件类产品的交互方式，提供图像源、视频源、相机管理、通信管理、运行模式、全局变量、参数表达式等通用功能，内置模板匹配、标定、定位、测量、识别、缺陷检测、检测记录、ONNX 与 YOLO 推理等 VisionMaster 主要算子。6.0 版本桌面端内嵌 MCP 服务，将项目、流程、参数、ROI、模板训练与运行验收暴露为 62 个标准工具，可由 AI 助手直接编排；同时提供全量混合版、HALCON 版与 OpenCV 版三种应用形态及插件化扩展能力。</p>
             </div>
         </section>
 
@@ -390,12 +419,12 @@
                 <span class="section-label">Capabilities</span>
                 <h2>核心能力</h2>
                 <div class="feature-grid">
-                    <article class="feature-card"><h3>可视化流程编排</h3><p>以流程图组织图像、视频、相机、OpenCV、ONNX、通信和检测记录节点，便于搭建与验证视觉处理链路。</p></article>
-                    <article class="feature-card"><h3>图像处理与推理</h3><p>集成 OpenCV 图像处理、模板匹配、图像矫正和 ONNX 推理能力，可扩展目标检测、分类与语义分割场景。</p></article>
-                    <article class="feature-card"><h3>工业相机与数据源</h3><p>支持本地图像、图像文件夹、本地视频、示例数据集和海康工业相机等数据源。</p></article>
-                    <article class="feature-card"><h3>工程化应用能力</h3><p>提供项目管理、身份认证、角色权限、检测记录、主题设置、日志和通用桌面端组件。</p></article>
-                    <article class="feature-card"><h3>模块化架构</h3><p>按 H.Controls、H.Extensions、H.Modules、H.Services 与 H.VisionMaster 分层，支持按需复用与二次开发。</p></article>
-                    <article class="feature-card"><h3>数据持久化</h3><p>使用 Entity Framework Core 8 支持 SQLite 与 SQL Server 相关模块，项目数据可使用 JSON 序列化保存。</p></article>
+                    <article class="feature-card"><h3>MCP 接入 AI</h3><p>桌面端内嵌 MCP Server（127.0.0.1:3001/mcp），提供 62 个工具、14 个 ToolService，支持项目同构 JSON 闭环与算子自描述，AI 助手可直接搭建、校验、运行视觉流程并读取结果。</p></article>
+                    <article class="feature-card"><h3>HALCON 24.11 深度集成</h3><p>独立 HALCON 版应用与 HALCON 算子插件，覆盖定位、测量、识别、标定、颜色与图像处理；模板训练、轮廓模型与位姿捕获已纳入 MCP 工具。</p></article>
+                    <article class="feature-card"><h3>VisionMaster 主要算子齐备</h3><p>179 个可添加模块覆盖采集、定位匹配、几何测量、识别、标定、图像处理、颜色处理、缺陷检测、逻辑通信与 ONNX / YOLO 推理，配套 129 个 GUID 节点帮助文档。</p></article>
+                    <article class="feature-card"><h3>可视化流程编排</h3><p>以流程图组织图像、视频、相机、HALCON、OpenCV、ONNX、通信和检测记录节点，便于搭建与验证视觉处理链路。</p></article>
+                    <article class="feature-card"><h3>工业相机与数据源</h3><p>支持本地图像、图像文件夹、本地视频、示例数据集和海康工业相机等数据源，全局相机统一管理。</p></article>
+                    <article class="feature-card"><h3>工程化应用能力</h3><p>提供项目管理、身份认证、角色权限、检测记录、主题设置、日志、本地许可注册和通用桌面端组件。</p></article>
                 </div>
             </div>
         </section>
@@ -430,6 +459,10 @@
                         <h3>V5.0 · 插件化与场景扩展</h3>
                         <p>重构插件化视觉节点体系，扩展 OpenCV、Halcon、ONNX、YOLO、OCR、条码识别与光源模拟等能力，并增强运行页面设计、参数表达式联动和项目交付体验。</p>
                     </article>
+                    <article class="feature-card">
+                        <h3>V6.0 · MCP 接入 AI 与 HALCON 全算子</h3>
+                        <p>内嵌 MCP 服务（62 个工具 / 14 个 ToolService）实现 AI 直接编排；深度集成 HALCON 24.11，VisionMaster 主要算子全部落地，配套 129 个 GUID 帮助文档与 179 个可添加模块。</p>
+                    </article>
                 </div>
             </div>
         </section>
@@ -442,14 +475,14 @@
                 </div>
                 <div class="opensource-grid">
                     <article class="opensource-card featured"><span>应用入口</span><h3>H.App.VisionMaster</h3><p>承载应用启动、流程画布、项目与运行界面，是机器视觉平台的主 WPF 应用。</p></article>
-                    <article class="opensource-card"><h3>H.VisionMaster.*</h3><p>包含相机、项目、检测记录、通信、OpenCV、ONNX 和 Zoo 示例等机器视觉业务模块。</p></article>
+                    <article class="opensource-card"><h3>H.VisionMaster.UI / H.VisionMaster.*</h3><p>共享 UI 库与相机、项目、检测记录、通信、MCP、HALCON、OpenCV、ONNX 和 Zoo 示例等业务模块。</p></article>
                     <article class="opensource-card"><h3>H.Controls.*</h3><p>提供流程图、表单、属性网格、图表、主题、消息和导航等 WPF 通用控件。</p></article>
                     <article class="opensource-card"><h3>H.Extensions.* / H.Services.*</h3><p>提供序列化、日志、设置、身份、项目、消息和其他跨模块基础服务。</p></article>
                 </div>
             </div>
         </section>
 
-        <section class="section muted">
+        <section id="scenarios" class="section muted">
             <div class="container">
                 <span class="section-label">Scenarios</span>
                 <h2>典型应用场景</h2>
@@ -496,12 +529,13 @@
                     <ol>
                         <li>克隆项目并还原 NuGet 包。</li>
                         <li>使用 Visual Studio 打开解决方案，或执行 <code>dotnet build</code>。</li>
-                        <li>将 <code>H.App.VisionMaster</code> 设置为启动项目，或执行 <code>dotnet run --project Source/Apps/H.App.VisionMaster/H.App.VisionMaster.csproj</code>。</li>
-                        <li>创建或打开视觉项目，在流程资源面板中添加数据源、处理节点并连接执行。</li>
+                        <li>将 <code>H.App.VisionMaster.Halcon</code>（HALCON 6.0 版）或 <code>H.App.VisionMaster</code>（全量混合版）设置为启动项目，或执行 <code>dotnet run --project Source/Apps/H.App.VisionMaster.Halcon/H.App.VisionMaster.Halcon.csproj</code>。</li>
+                        <li>创建或打开视觉项目，在流程资源面板中添加数据源、处理节点并连接执行；也可通过 MCP 工具由 AI 助手完成同一闭环。</li>
                     </ol>
                     <div class="hero-actions">
-                        <a class="button primary" href="visionmaster-license.html">查看许可与发行说明</a>
-                        <a class="button secondary" href="https://hebiangu.github.io/WPF-VisionMaster-Doc/" target="_blank" rel="noopener">阅读开发文档</a>
+                        <a class="button primary" href="visionmaster-halcon-6.0.html">查看 6.0 发布说明</a>
+                        <a class="button secondary" href="visionmaster-license.html">许可与发行说明</a>
+                        <a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-概览.html">MCP 使用文档</a>
                     </div>
                 </div>
             </div>
@@ -546,5 +580,6 @@
             <p>作者：HeBianGu · QQ：908293466 · 交流群：971261058</p>
         </div>
     </footer>
+    <script src="nav-dropdown.js"></script>
 </body>
 </html>

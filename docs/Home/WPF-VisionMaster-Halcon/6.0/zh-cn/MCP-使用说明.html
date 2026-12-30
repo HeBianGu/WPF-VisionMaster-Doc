@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>使用说明 · WPF-VisionMaster 帮助文档</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f7; color: #0f4c5c; padding: 1px 6px; border-radius: 5px; font-size: .92em;
+  }
+  pre {
+    background: #0f1a2a; color: #d7e8f5; border-radius: 12px; padding: 16px 18px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6;
+    margin: 12px 0;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link, .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active, .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 42px 44px 38px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .hero::before { content: ""; position: absolute; right: 40px; bottom: -120px; width: 240px; height: 240px; border: 1px dashed rgba(255,255,255,.16); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 38px; line-height: 1.2; letter-spacing: -.02em; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 18px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 780px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); }
+  .part-head { margin: 40px 0 18px; padding: 18px 22px; border-radius: 14px; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); border: 1px solid #99d6cd; border-left: 5px solid var(--teal); }
+  .part-head.alt { background: linear-gradient(135deg, #f1ebff, #faf7ff); border-color: #c4b5fd; border-left-color: var(--purple); }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 30px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+  .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .flow-step { flex: 1 1 150px; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+  .diagram, .flowchart { background: #0d1624; border-radius: 14px; padding: 10px 12px 4px; margin: 8px 0 14px; }
+  .diagram svg, .flowchart svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; color: #234; margin-top: 14px; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+  .purple-note { background: var(--purple-soft); border-left-color: var(--purple); }
+  .purple-note b { color: var(--purple); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .pill.teal { background: var(--teal-soft); color: var(--teal); }
+  .pill.orange { background: var(--orange-soft); color: #9a3412; }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li { position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .checklist li::before { counter-increment: ck; content: counter(ck, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .mcp-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
+  .mcp-nav a { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--muted); text-decoration: none; transition: all .15s; }
+  .mcp-nav a:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+  .mcp-nav a.cur { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
+  .next-doc { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding: 20px 22px; border-radius: 16px; border: 1px solid #99d6cd; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon { width: 42px; height: 42px; flex: 0 0 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--teal); color: #fff; font-size: 20px; font-weight: 700; }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+  .prompt-box { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 10px 0; font-size: 13.5px; color: #2b3b4e; }
+  .prompt-box b { color: var(--purple); }
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid, .three-col { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } .hero { padding: 32px 26px; } .hero h1 { font-size: 30px; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid, .three-col { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
+
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · MCP 使用说明</div>
+    <h1>使用说明 <span>操作手册</span></h1>
+    <p class="lead">连接服务、编排流程、配置参数与读取结果的完整操作规范，覆盖项目 JSON 闭环与表达式订阅要点。</p>
+    <div class="hero-tags"><span>连接与发现</span><span>节点与连线</span><span>JSON 闭环</span><span>运行与验收</span></div>
+  </header>
+  <div class="mcp-nav"><a href="MCP-概览.html">总览</a><a href="MCP-使用说明.html" class="cur">使用说明</a><a href="MCP-WorkBuddy集成.html">WorkBuddy 集成</a><a href="MCP-工具清单.html">工具功能清单</a><a href="MCP-提示词示例.html">提示词示例</a><a href="MCP-实现架构.html">实现架构</a><a href="MCP-扩展开发.html">扩展开发</a><a href="MCP-案例实战.html">案例实战</a><a href="MCP-常见问题.html">常见问题</a></div>
+  <div class="meta-grid"><div class="meta"><b>协议</b><span>JSON-RPC over SSE</span></div><div class="meta"><b>配置范式</b><span>自发现 + 同构 JSON 回传</span></div><div class="meta"><b>表达式</b><span>中文输出名 + [] 集合写法</span></div><div class="meta"><b>持久化</b><span>save_current_project</span></div></div>
+  <div class="part-head"><div class="part-kicker">PART 01 · 操作指南</div><h2>从启动到结果的标准操作</h2><p>连接、发现、编排、配置、校验、运行、保存的完整闭环。</p></div><div class="section"><div class="sec-head"><span class="sec-no">01</span><h2>启动与连接</h2></div>
+<ol class="steps">
+  <li>启动 <code>H.App.VisionMaster.Halcon.exe</code>，主窗口加载后自动开启 MCP 服务（端口 3001）。</li>
+  <li>用 <code>get_app_state</code> 确认应用与 MCP 服务状态；用 <code>tools/list</code> 确认工具清单（应为 61 个）。</li>
+  <li>用 <code>get_project_state</code> 查看当前项目、流程图列表与选中流程；<code>list_projects</code> 列出所有已保存项目。</li>
+</ol>
+<div class="note"><b>插件热插拔：</b>MCP 工具集在启动时由 <code>AddPluginMcpServerTools</code> 一次性扫描 <code>[assembly: Plugin]</code> 程序集确定，运行中增删插件需重启应用。</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">02</span><h2>项目与流程</h2></div>
+<div class="table-wrap"><table>
+<thead><tr><th>动作</th><th>工具与要点</th></tr></thead>
+<tbody>
+<tr><td>新建项目</td><td><code>create_project(name)</code>：自动建立默认流程图并切换为当前项目</td></tr>
+<tr><td>打开项目</td><td><code>open_project(name)</code>：按名称切换；名称来自 <code>list_projects</code></td></tr>
+<tr><td>流程管理</td><td><code>list_diagrams</code>（返回流程 ID、名称与状态，ID 可用于触发模块的 <code>TargetDiagramId</code>）/ <code>create_diagram</code> / <code>select_diagram</code> / <code>delete_diagram</code>；项目至少保留一个流程，运行中不可删</td></tr>
+<tr><td>校验与保存</td><td><code>validate_diagram</code> 返回 Error / Warning / Info 清单；<code>save_current_project</code> 落盘完整项目</td></tr>
+</tbody></table></div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">03</span><h2>节点与连线</h2></div>
+<p><code>nodeType</code> 支持模块显示名（如 <code>轮廓匹配</code>）、类型短名（如 <code>HighPrecisionMatchNodeData</code>）或完整类型名，忽略大小写并支持模糊匹配；建议先 <code>list_node_modules</code> 查询。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>工具</th><th>行为</th></tr></thead>
+<tbody>
+<tr><td><code>add_node</code></td><td>默认追加到末尾（或当前选中节点下方）并自动连线</td></tr>
+<tr><td><code>insert_node</code></td><td>在锚点前插入：断开原入线，连成 <code>原前驱 → 新节点 → 锚点</code></td></tr>
+<tr><td><code>append_node</code></td><td>在锚点后追加：若锚点已有出线则转接，连成 <code>锚点 → 新节点 → 原后继</code></td></tr>
+<tr><td><code>connect_nodes</code></td><td>任意两节点连线（支持分支），端口可填 Bottom/Right/Top/Left 或端口名/ID，留空默认 Bottom → Top</td></tr>
+<tr><td><code>disconnect_nodes</code></td><td>断开两节点之间连线（可按端口限定），用于整理分支拓扑后再重新连线</td></tr>
+<tr><td><code>delete_node</code> / <code>select_node</code> / <code>list_nodes</code></td><td>删除、选中与查看已有拓扑及端口状态</td></tr>
+</tbody></table></div>
+<div class="warn note"><b>注意：</b><code>insert_node</code> 会打断既有连线；删除中间节点后新增节点不会自动连入，必须显式 <code>connect_nodes</code>。</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">04</span><h2>参数、表达式与项目 JSON 闭环</h2></div>
+<p>数据型读写统一采用「<b>get 取项目同构 JSON → 改 JSON → set 回传</b>」，由 <code>McpProjectJsonSerializer</code> 复用项目 <code>$type/$id/$ref</code> 与 TypeConverter，不维护第二套参数映射。</p>
+<pre><code>list_node_properties(nodeName)          // 查可配置路径、类型、当前值
+set_node_property(nodeName, path, value) // 标量、点分路径、表达式字符串
+set_node_properties(nodeName, properties)// 原生 JSON 对象批量写入，返回逐项明细
+get_node_json(nodeName)                  // 完整节点项目 JSON（含 $type）
+set_node_json(nodeName, json)            // 顶层属性写回现有实例，保留引用</code></pre>
+<div class="warn note"><b>表达式订阅必须走 set_node_property：</b><code>IInputExpressionKey</code> 属性经 <code>InputExpressionKeyTypeConverter</code> 才会解析为订阅键；用 <code>set_node_json</code> 传字符串只会产生 <code>InputStringExpressionKey</code> 常量。集合型输出（如 <code>匹配点X</code>、<code>匹配角度</code>，类型 DoubleCollection）须写 <code>"节点名.输出名[]"</code>（空索引取 0）。</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">05</span><h2>ROI、模板与位置修正</h2></div>
+<ol class="steps">
+  <li><b>ROI：</b>先 <code>list_roi_shapes</code> 与 <code>get_roi_shape</code>，修改 <code>ShapeJson</code>（含 <code>$type</code>，如 <code>H.Controls.ShapeBox.Shapes.ROIRotatedRectShape, H.Controls.ShapeBox</code>）后 <code>set_roi_shape</code>；传 <code>null</code> 或 <code>"Full"</code> 表示全图。</li>
+  <li><b>现场训练模板：</b><code>train_template(nodeName, imagePath, roiShape, templateName, options)</code>，<code>roiShape</code> 与 <code>options</code> 均为项目同构 JSON（支持部分字段覆盖）。</li>
+  <li><b>位置修正基准：</b>定位节点订阅 → 位置修正节点 <code>OriginInput.InputMode=Coordinates</code> → <code>create_position_reference</code> 捕获基准 → 下游测量节点启用 <code>PositionCorrectionInfoInput.Enabled=true</code>、<code>Information="位置修正.位置修正信息"</code>。</li>
+  <li><b>脚本预编译：</b>用 <code>set_node_json</code> 或 <code>set_node_property</code> 写好脚本后，调用 <code>compile_script(nodeName)</code> 提前校验；C# 脚本返回「预编译成功，已执行 Init」或 Roslyn 诊断，Python 脚本返回 AST 语法检查结果，避免错误拖到 <code>run_diagram</code> 才暴露。</li>
+</ol>
+<div class="note"><b>为何不用图像重采样：</b><code>ImageCorrectionNodeData</code> 输出 RGB24 实测会导致下游卡尺无边缘；让测量节点的 ROI 通过 <code>ToInvokeMatrix()</code> 跟随运行位姿更稳定。</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">06</span><h2>运行、结果与组合模块</h2></div>
+<p><code>run_diagram(timeoutMs=60000)</code> 返回整体状态与各节点结果摘要；<code>get_run_result</code> 读取最近一次运行的完整输出；<code>stop_diagram</code> / <code>reset_diagram</code> 用于停止与复位。结果键是<b>中文表达式名</b>（来自 <code>GetInputExpressions()</code>），不是内部字段名。</p>
+<p>组合模块：先 <code>enter_group</code> 切换上下文，再用 <code>list_group_io</code> / <code>set_group_io</code> 读写完整 <code>Inputs</code>/<code>Outputs</code> JSON，最后 <code>exit_group</code> 返回主流程；<code>validate_diagram</code> 会跟随当前组上下文。</p>
+</div><div class="part-head alt"><div class="part-kicker">PART 02 · 配置速查</div><h2>典型调用顺序与陷阱</h2><p>按自发现闭环执行，避免猜测与旁路操作。</p></div><div class="section"><div class="sec-head"><span class="sec-no">07</span><h2>标准调用序列</h2></div>
+<pre><code>create_project → select_diagram
+→ add_node / append_node / insert_node → connect_nodes
+→ list_roi_shapes → get_roi_shape → set_roi_shape
+→ list_node_properties → set_node_property / set_node_json
+→ list_output_expressions → list_available_expressions → set_node_property(订阅)
+→ train_template / create_position_reference / compile_script（按需）
+→ validate_diagram → run_diagram → get_run_result → save_current_project</code></pre>
+</div><div class="section"><div class="sec-head"><span class="sec-no">08</span><h2>常见使用陷阱</h2></div>
+<div class="two-col">
+  <div class="card use-card"><h3>推荐做法</h3><ul class="clean">
+    <li>先用 <code>list_node_modules</code> 确认模块类型</li>
+    <li>用 <code>get_node_json</code> 读取真实图片源结构再回写</li>
+    <li>配置后立即 <code>validate_diagram</code> 与 <code>run_diagram</code></li>
+    <li>结果按中文输出名（如 <code>矩形宽度</code>）读取</li>
+    <li>保存后再 <code>open_project</code> 复核持久化结果</li>
+  </ul></div>
+  <div class="card avoid-card"><h3>避免做法</h3><ul class="clean">
+    <li>直接改写磁盘项目 JSON 绕过 MCP</li>
+    <li>猜测属性路径或表达式名</li>
+    <li>用 <code>set_node_json</code> 传字符串建表达式订阅</li>
+    <li>把项目文件当缓存重读后覆盖编辑结果</li>
+    <li>用自带成品项目充当 MCP 独立构建成果</li>
+  </ul></div>
+</div>
+</div>
+
+  <a class="next-doc" href="MCP-概览.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>MCP 工具与开发 · 总览</b>
+      <small>查看 MCP 文档导航与整体结构</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数与架构' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+
+</script>
+</body>
+</html>

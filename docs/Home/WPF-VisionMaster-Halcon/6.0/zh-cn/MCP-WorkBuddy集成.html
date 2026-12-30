@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WorkBuddy 集成方案 · WPF-VisionMaster 帮助文档</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f7; color: #0f4c5c; padding: 1px 6px; border-radius: 5px; font-size: .92em;
+  }
+  pre {
+    background: #0f1a2a; color: #d7e8f5; border-radius: 12px; padding: 16px 18px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6;
+    margin: 12px 0;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link, .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active, .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 42px 44px 38px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .hero::before { content: ""; position: absolute; right: 40px; bottom: -120px; width: 240px; height: 240px; border: 1px dashed rgba(255,255,255,.16); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 38px; line-height: 1.2; letter-spacing: -.02em; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 18px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 780px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); }
+  .part-head { margin: 40px 0 18px; padding: 18px 22px; border-radius: 14px; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); border: 1px solid #99d6cd; border-left: 5px solid var(--teal); }
+  .part-head.alt { background: linear-gradient(135deg, #f1ebff, #faf7ff); border-color: #c4b5fd; border-left-color: var(--purple); }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 30px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+  .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .flow-step { flex: 1 1 150px; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+  .diagram, .flowchart { background: #0d1624; border-radius: 14px; padding: 10px 12px 4px; margin: 8px 0 14px; }
+  .diagram svg, .flowchart svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; color: #234; margin-top: 14px; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+  .purple-note { background: var(--purple-soft); border-left-color: var(--purple); }
+  .purple-note b { color: var(--purple); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .pill.teal { background: var(--teal-soft); color: var(--teal); }
+  .pill.orange { background: var(--orange-soft); color: #9a3412; }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li { position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .checklist li::before { counter-increment: ck; content: counter(ck, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .mcp-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
+  .mcp-nav a { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--muted); text-decoration: none; transition: all .15s; }
+  .mcp-nav a:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+  .mcp-nav a.cur { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
+  .next-doc { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding: 20px 22px; border-radius: 16px; border: 1px solid #99d6cd; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon { width: 42px; height: 42px; flex: 0 0 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--teal); color: #fff; font-size: 20px; font-weight: 700; }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+  .prompt-box { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 10px 0; font-size: 13.5px; color: #2b3b4e; }
+  .prompt-box b { color: var(--purple); }
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid, .three-col { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } .hero { padding: 32px 26px; } .hero h1 { font-size: 30px; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid, .three-col { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
+
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · WorkBuddy 集成</div>
+    <h1>WorkBuddy 集成方案 <span>接入与协作</span></h1>
+    <p class="lead">通过标准 MCP 协议把 VisionMaster 接入 WorkBuddy：配置、信任、提示词工作流、独立构建标准与证据交付。</p>
+    <div class="hero-tags"><span>~/.workbuddy/mcp.json</span><span>JSON-RPC SSE</span><span>自发现闭环</span><span>证据化验收</span></div>
+  </header>
+  <div class="mcp-nav"><a href="MCP-概览.html">总览</a><a href="MCP-使用说明.html">使用说明</a><a href="MCP-WorkBuddy集成.html" class="cur">WorkBuddy 集成</a><a href="MCP-工具清单.html">工具功能清单</a><a href="MCP-提示词示例.html">提示词示例</a><a href="MCP-实现架构.html">实现架构</a><a href="MCP-扩展开发.html">扩展开发</a><a href="MCP-案例实战.html">案例实战</a><a href="MCP-常见问题.html">常见问题</a></div>
+  <div class="meta-grid"><div class="meta"><b>连接方式</b><span>HTTP / Streamable SSE</span></div><div class="meta"><b>配置文件</b><span>~/.workbuddy/mcp.json</span></div><div class="meta"><b>启用步骤</b><span>启动应用 → 信任连接器</span></div><div class="meta"><b>验收标准</b><span>调用序列 + 逐图实测</span></div></div>
+  <div class="part-head"><div class="part-kicker">PART 01 · 集成方案</div><h2>WorkBuddy 连接与协作模式</h2><p>把本地 VisionMaster MCP 服务接入 WorkBuddy，用自然语言驱动视觉流程搭建与验收。</p></div><div class="section"><div class="sec-head"><span class="sec-no">01</span><h2>集成拓扑</h2></div>
+<div class="flowchart">
+<svg viewBox="0 0 920 170" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ah2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#2dd4bf"/></marker></defs>
+  <g font-family="Microsoft YaHei, sans-serif" font-size="13" text-anchor="middle">
+    <rect x="16" y="44" width="170" height="72" rx="12" fill="#1a2c42" stroke="#2dd4bf"/><text x="101" y="74" fill="#e6fffb" font-weight="700">用户自然语言需求</text><text x="101" y="95" fill="#9fb3c8" font-size="11">图片 / 要求.txt / 验收标准</text>
+    <line x1="188" y1="80" x2="220" y2="80" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="224" y="44" width="190" height="72" rx="12" fill="#0f766e" stroke="#5eead4"/><text x="319" y="74" fill="#fff" font-weight="700">WorkBuddy Agent</text><text x="319" y="95" fill="#c7f5ed" font-size="11">工具规划 / 自发现 / 证据记录</text>
+    <line x1="416" y1="80" x2="448" y2="80" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="462" y="44" width="210" height="72" rx="12" fill="#1a2c42" stroke="#a78bfa"/><text x="557" y="74" fill="#ede9fe" font-weight="700">MCP Client / JSON-RPC</text><text x="557" y="95" fill="#9fb3c8" font-size="11">POST 127.0.0.1:3001/mcp</text>
+    <line x1="664" y1="80" x2="696" y2="80" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ah2)"/>
+    <rect x="700" y="44" width="204" height="72" rx="12" fill="#1a2c42" stroke="#fb923c"/><text x="802" y="74" fill="#ffedd5" font-weight="700">WPF-VisionMaster</text><text x="802" y="95" fill="#9fb3c8" font-size="11">63 工具 / UI 线程调度</text>
+  </g>
+</svg>
+</div>
+<div class="note"><b>为什么适合 WorkBuddy：</b>WorkBuddy 原生支持 MCP 连接器与自定义 <code>mcp.json</code>，可自动把 <code>tools/list</code> 的工具描述注入模型上下文，Agent 按自发现闭环调用工具并汇总结果。</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">02</span><h2>在 WorkBuddy 中配置 MCP 服务</h2></div>
+<p>WorkBuddy 的自定义 MCP 配置位于 <code>~/.workbuddy/mcp.json</code>（Windows 为 <code>C:\Users\&lt;用户&gt;\.workbuddy\mcp.json</code>）。合并新增如下条目，保留已有 <code>mcpServers</code>：</p>
+<pre><code>{
+  "mcpServers": {
+    "visionmaster": {
+      "type": "http",
+      "url": "http://127.0.0.1:3001/mcp"
+    }
+  }
+}</code></pre>
+<ol class="steps">
+  <li>先启动 WPF-VisionMaster Halcon 6.0，确认 <code>tools/list</code> 返回 63 个工具。</li>
+  <li>在 WorkBuddy 连接器管理页的自定义连接器入口找到该服务并点击<b>信任 / 启用</b>；新配置不会自动激活。</li>
+  <li>在会话中确认工具可见，即可用自然语言要求「先 <code>list_node_modules</code>，再创建项目……」。</li>
+</ol>
+<div class="warn note"><b>运行环境要求：</b>密钥/令牌类连接器需按平台要求授权；本服务仅监听本机回环地址 <code>127.0.0.1</code>，无需外部网络访问。HTTP 类型传输需客户端支持 JSON-RPC SSE / Streamable HTTP。</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">03</span><h2>推荐的 Agent 工作流</h2></div>
+<ol class="steps">
+  <li><b>读取需求：</b>读取 <code>要求.txt</code> 与样本图片，明确输出指标、图片数量与容差。</li>
+  <li><b>能力发现：</b><code>list_node_modules</code> → <code>describe_node_operator</code> → <code>list_roi_shapes</code> → <code>list_node_properties</code>。</li>
+  <li><b>从零构建：</b><code>create_project</code> → 添加节点 → <code>connect_nodes</code> → <code>set_roi_shape</code> / <code>set_node_json</code> / <code>set_node_property</code>。</li>
+  <li><b>现场训练与位姿：</b>用 <code>train_template</code> 基于图片 + ROI 训练模板；需要抗位移时加入定位 + <code>create_position_reference</code> + 位置修正订阅。</li>
+  <li><b>逐图验收：</b>切换 <code>SrcFilePath</code> 或用位置修正自动跟随，逐张 <code>run_diagram</code> 并收集 <code>get_run_result</code>。</li>
+  <li><b>证据交付：</b>输出可复现工具调用序列、逐图实测数值、Error/Warning 计数，并 <code>save_current_project</code>。</li>
+</ol>
+</div><div class="section"><div class="sec-head"><span class="sec-no">04</span><h2>独立 MCP 构建标准（强制）</h2></div>
+<div class="two-col">
+  <div class="card use-card"><h3>合规做法</h3><ul class="clean">
+    <li>项目、流程、节点、连线、参数、ROI、模板、运行、结果全部经 MCP 工具调用完成</li>
+    <li>模板用 <code>train_template</code> 基于用户图片 + ROI 现场训练</li>
+    <li>能力不足时先扩展 MCP Server 工具，再继续业务构建</li>
+    <li>汇报时给出 MCP 调用序列作为可复现证据</li>
+  </ul></div>
+  <div class="card avoid-card"><h3>不合规做法</h3><ul class="clean">
+    <li>绕过 MCP 直接写/改项目 JSON 或注入脚本</li>
+    <li>打开自带成品项目冒充 MCP 成果</li>
+    <li>复制已有示例流程节点、用 <code>import_template</code> 导入既有模板充当成果</li>
+    <li>把预置结果或硬编码数值当作运行实测</li>
+  </ul></div>
+</div>
+</div><div class="part-head alt"><div class="part-kicker">PART 02 · 工程实践</div><h2>客户端调用与验收证据</h2><p>从脚本联调到结果留存的可复现实践。</p></div><div class="section"><div class="sec-head"><span class="sec-no">05</span><h2>最小 Python 客户端</h2></div>
+<pre><code>import json, urllib.request
+
+URL = "http://127.0.0.1:3001/mcp"
+
+def call(name, args=None):
+    payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+               "params": {"name": name, "arguments": args or {}}}
+    req = urllib.request.Request(
+        URL,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json",
+                 "Accept": "application/json, text/event-stream"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        body = resp.read().decode("utf-8")
+    data = next(json.loads(l[5:].strip()) for l in body.splitlines() if l.startswith("data:"))
+    return data["result"]["content"][0]["text"]
+
+print(call("get_project_state"))</code></pre>
+<p>工作区 <code>mcp_client.py</code> 即为该最小实现；验收脚本（如 <code>_rect_acceptance.py</code>、<code>_drill_pos_acceptance.py</code>）均基于它记录完整 MCP 调用日志。</p>
+</div><div class="section"><div class="sec-head"><span class="sec-no">06</span><h2>验收证据清单</h2></div>
+<ul class="clean">
+  <li><b>调用日志：</b>每次工具名、参数与返回（JSON 文件），可逐条复现。</li>
+  <li><b>拓扑校验：</b><code>list_nodes</code> 节点数/连线数与 <code>validate_diagram</code> 的 Error / Warning 计数。</li>
+  <li><b>逐图实测：</b>每张图片的运行状态、关键输出数值与效果图目标值偏差。</li>
+  <li><b>持久化：</b><code>save_current_project</code> 成功，并可重新 <code>open_project</code> 复核。</li>
+</ul>
+<div class="note"><b>历史偏差需如实标注：</b>早期钻头距离测量与齿轮测量曾打开自带成品项目，不符合本标准；后续已全部按标准从零重做，汇报时须明确区分。</div>
+</div>
+
+  <a class="next-doc" href="MCP-概览.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>MCP 工具与开发 · 总览</b>
+      <small>查看 MCP 文档导航与整体结构</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数与架构' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+
+</script>
+</body>
+</html>

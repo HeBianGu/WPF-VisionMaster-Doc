@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>扩展开发指南 · WPF-VisionMaster 帮助文档</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f7; color: #0f4c5c; padding: 1px 6px; border-radius: 5px; font-size: .92em;
+  }
+  pre {
+    background: #0f1a2a; color: #d7e8f5; border-radius: 12px; padding: 16px 18px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6;
+    margin: 12px 0;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link, .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active, .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 42px 44px 38px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .hero::before { content: ""; position: absolute; right: 40px; bottom: -120px; width: 240px; height: 240px; border: 1px dashed rgba(255,255,255,.16); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 38px; line-height: 1.2; letter-spacing: -.02em; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 18px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 780px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); }
+  .part-head { margin: 40px 0 18px; padding: 18px 22px; border-radius: 14px; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); border: 1px solid #99d6cd; border-left: 5px solid var(--teal); }
+  .part-head.alt { background: linear-gradient(135deg, #f1ebff, #faf7ff); border-color: #c4b5fd; border-left-color: var(--purple); }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 30px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+  .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .flow-step { flex: 1 1 150px; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+  .diagram, .flowchart { background: #0d1624; border-radius: 14px; padding: 10px 12px 4px; margin: 8px 0 14px; }
+  .diagram svg, .flowchart svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; color: #234; margin-top: 14px; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+  .purple-note { background: var(--purple-soft); border-left-color: var(--purple); }
+  .purple-note b { color: var(--purple); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .pill.teal { background: var(--teal-soft); color: var(--teal); }
+  .pill.orange { background: var(--orange-soft); color: #9a3412; }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li { position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .checklist li::before { counter-increment: ck; content: counter(ck, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .mcp-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
+  .mcp-nav a { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--muted); text-decoration: none; transition: all .15s; }
+  .mcp-nav a:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+  .mcp-nav a.cur { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
+  .next-doc { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding: 20px 22px; border-radius: 16px; border: 1px solid #99d6cd; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon { width: 42px; height: 42px; flex: 0 0 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--teal); color: #fff; font-size: 20px; font-weight: 700; }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+  .prompt-box { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 10px 0; font-size: 13.5px; color: #2b3b4e; }
+  .prompt-box b { color: var(--purple); }
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid, .three-col { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } .hero { padding: 32px 26px; } .hero h1 { font-size: 30px; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid, .three-col { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
+
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · 扩展开发</div>
+    <h1>扩展开发指南 <span>架构与规范</span></h1>
+    <p class="lead">新增 MCP 工具与能力的标准步骤、插件动态注册、编码风格、编译部署与回归验证清单。</p>
+    <div class="hero-tags"><span>Base 契约</span><span>插件自动注册</span><span>强类型 DTO</span><span>编码风格</span></div>
+  </header>
+  <div class="mcp-nav"><a href="MCP-概览.html">总览</a><a href="MCP-使用说明.html">使用说明</a><a href="MCP-WorkBuddy集成.html">WorkBuddy 集成</a><a href="MCP-工具清单.html">工具功能清单</a><a href="MCP-提示词示例.html">提示词示例</a><a href="MCP-实现架构.html">实现架构</a><a href="MCP-扩展开发.html" class="cur">扩展开发</a><a href="MCP-案例实战.html">案例实战</a><a href="MCP-常见问题.html">常见问题</a></div>
+  <div class="meta-grid"><div class="meta"><b>扩展入口</b><span>Base/MCP + ToolService / 插件</span></div><div class="meta"><b>注册方式</b><span>[assembly: Plugin] 自动扫描</span></div><div class="meta"><b>风格要求</b><span>块级方法 / Allman / 一行一事</span></div><div class="meta"><b>验证</b><span>tools/list + 端到端回归</span></div></div>
+  <div class="part-head"><div class="part-kicker">PART 01 · 开发指南</div><h2>新增 MCP 能力的标准流程</h2><p>从 Base 契约、扩展方法到插件工具与部署验证，按规范扩展而不引入耦合。</p></div><div class="section"><div class="sec-head"><span class="sec-no">01</span><h2>何时需要扩展</h2></div>
+<div class="two-col">
+  <div class="card use-card"><h3>需要扩展 MCP 的场景</h3><ul class="clean">
+    <li>节点专有动作无对应工具（如位置修正基准捕获 <code>create_position_reference</code>、脚本预编译 <code>compile_script</code>）</li>
+    <li>现有数据型读写无法表达新字段（应先确认能否经 <code>get/set_node_json</code> 闭环覆盖）</li>
+    <li>插件需要暴露算子级动作（模板训练、轮廓建模等）</li>
+  </ul></div>
+  <div class="card" style="border-top:4px solid var(--purple)"><h3>不要扩展的场景</h3><ul class="clean">
+    <li>仅新增业务示例流程：直接用现有 63 个工具编排</li>
+    <li>只改某个运行参数：用 <code>set_node_property</code> / <code>set_node_json</code></li>
+    <li>只换图片源或 ROI：用 <code>set_node_json</code> / <code>set_roi_shape</code></li>
+  </ul></div>
+</div>
+</div><div class="section"><div class="sec-head"><span class="sec-no">02</span><h2>新增工具的标准步骤</h2></div>
+<ol class="steps">
+  <li>在 <code>H.VisionMaster.Base/MCP/Models/</code> 增加 POCO DTO；在 <code>Base/MCP/</code> 增加或扩展隔离接口（返回 DTO / 泛型集合），必要时补 <code>Defaults</code> 与 <code>Extensions</code> 分发。</li>
+  <li>仅需要定制的节点实现对应 <code>IMCP*</code> 接口并写真实逻辑；<b>不要</b>在节点基类写 <code>public virtual</code> 默认转发。</li>
+  <li>在 <code>H.VisionMaster.MCP/Services/</code> 或插件程序集新增 <code>[McpServerTool]</code> + <code>[Description]</code> 方法，经 <code>IUIDispatcher.InvokeAsync</code> 调用扩展方法。</li>
+  <li>主应用服务在 <code>Extension.AddVisionMCP()</code> 确认注册；插件工具只需引用 Base，由 <code>AddPluginMcpServerTools</code> 自动扫描 <code>[assembly: Plugin]</code> 注册。</li>
+  <li>按编码风格检查，编译所有受影响层至 0 错误。</li>
+  <li>将更新后的 DLL 部署到 <code>Source\Apps\H.App.VisionMaster.Halcon\bin\Debug\net8.0-windows\</code>（插件同时部署到 <code>Plugins\</code>），结束旧实例后重启应用。</li>
+  <li>用 <code>tools/list</code> 核对工具数量，并回归核心链路与既有案例；不要把文件级检查当作构建成功。</li>
+</ol>
+</div><div class="section"><div class="sec-head"><span class="sec-no">03</span><h2>插件工具示例（自动注册）</h2></div>
+<pre><code>[McpServerTool(Name = "create_position_reference")]
+[Description("为位置修正节点捕获当前订阅的定位位姿并保存为基准")]
+public McpPositionReferenceResult CreateReference(string nodeName)
+{
+    return _uiDispatcher.InvokeAsync(() =&gt;
+    {
+        INodeData node = MCPToolServiceExtensions.GetProjectService()
+            .GetCurrentMcpDiagram().FindNode(nodeName);
+        if (node is not IMCPPositionCorrectionNodeData correction)
+        {
+            throw new InvalidOperationException("仅位置修正节点支持该操作");
+        }
+        return correction.CreateReference();
+    }).Result;
+}</code></pre>
+<p>实际落地：<code>PositionCorrectionNodeData</code> 显式实现 <code>IMCPPositionCorrectionNodeData</code> 并调用自身 <code>CreateReference()</code>；<code>H.VisionMaster.NodeData.Base.csproj</code> 增加对 <code>H.VisionMaster.MCP.Base</code> 的引用。因 <code>HasReference</code> / <code>ReferenceInfo</code> 被序列化器排除，无法通过 <code>set_node_json</code> 创建基准，故必须提供动作型工具。</p>
+<p>同类范例：<code>compile_script</code> 通过 <code>IMCPScriptNodeData.PrecompileForMcp()</code> 分发，<code>ScriptNodeData</code> 调用 <code>Precompile()</code>（Roslyn 诊断），<code>PythonScriptNodeData</code> 用 <code>python.exe</code> 做 UTF-8 无 BOM 的 AST 语法检查，统一返回 <code>McpScriptCompileResult</code>；<code>H.VisionMaster.Script.csproj</code> 只需引用 <code>H.VisionMaster.MCP.Base</code>，不引入 HalconDotNet 或插件依赖。</p>
+</div><div class="part-head alt"><div class="part-kicker">PART 02 · 工程规范</div><h2>编码风格、验证与文档同步</h2><p>保证扩展代码与现有架构一致。</p></div><div class="section"><div class="sec-head"><span class="sec-no">04</span><h2>C# 编码风格（强制）</h2></div>
+<ul class="clean">
+  <li><b>禁止 <code>=&gt;</code> 表达式定义方法或属性 getter</b>：一律写块级方法体与显式 <code>return</code>。</li>
+  <li><b>每行只做一件事</b>：不堆叠多段逻辑；长链式调用先拆为局部变量。</li>
+  <li><b>显式判空</b>：不写 <code>?? throw</code> 链式表达式；先取局部变量，再 <code>if (x == null) { throw ...; }</code>。</li>
+  <li><b>Allman 大括号</b>：<code>if</code> / <code>foreach</code> / <code>for</code> / <code>while</code> 一律带大括号。</li>
+  <li><b>职责单一</b>：长方法拆分为职责明确的 <code>private static</code> 辅助方法；仅 LINQ 与 dispatcher 回调允许 lambda。</li>
+  <li><b>通用方法只写一份</b>：<code>MCPCommonExtensions</code> / <code>MCPValueFormatter</code> / <code>MCPToolServiceExtensions</code> 为统一入口。</li>
+  <li><b>强类型与不手写序列化</b>：入参与返回均为 POCO DTO 或泛型集合，复杂对象用 <code>JsonElement</code> 接收原生 JSON。</li>
+</ul>
+<pre><code>// 正例：拆分局部变量 + 显式判空 + Allman 大括号
+private static INodeData ResolveAnchor(IMCPDiagramData diagram, List&lt;INodeData&gt; nodes, string anchorNode)
+{
+    if (!string.IsNullOrWhiteSpace(anchorNode))
+    {
+        return nodes.RequireNode(anchorNode, "锚点节点");
+    }
+
+    return diagram.GetSelectedNode(nodes) ?? nodes.LastOrDefault();
+}</code></pre>
+</div><div class="section"><div class="sec-head"><span class="sec-no">05</span><h2>部署、验证与文档同步</h2></div>
+<div class="table-wrap"><table>
+<thead><tr><th>阶段</th><th>检查项</th></tr></thead>
+<tbody>
+<tr><td>编译</td><td>主应用、Base、Group、插件各层 0 错误；修复无用 using 与命名空间残留（如过时 <code>XmlnsDefinition</code> 导致 CS0234）</td></tr>
+<tr><td>部署</td><td>结束旧应用实例释放 DLL（旧进程退出码 127 属正常），部署新 DLL 到 App bin 与 Plugins 子目录，确认仅一个现役实例监听 3001</td></tr>
+<tr><td>注册</td><td><code>tools/list</code> 核对工具数量，检查新增工具存在、旧工具无意外删除；<code>describe_node_operator</code> 验证动态清单</td></tr>
+<tr><td>回归</td><td>跑核心链路：<code>create_project → add_node → connect_nodes → set_node_json / set_roi_shape → validate_diagram → run_diagram → save_current_project</code></td></tr>
+<tr><td>文档</td><td>同步 <code>H.VisionMaster.MCP/README.md</code>、开发 Skill（<code>D:/GitHub/skills/visionmaster-mcp-development/</code> 的 SKILL.md、tool-catalog.md、architecture.md）与本帮助中心</td></tr>
+</tbody></table></div>
+<div class="warn note"><b>常见启动故障：</b>可选参数若写成 <code>JsonElement x = default</code>，MCP SDK 生成 schema 时会因未初始化 <code>JsonElement</code> 抛 <code>JsonElement.CheckValidInstance</code>；应改为 <code>JsonElement? x = null</code> 并归一 <code>x ?? default</code>。</div>
+</div>
+
+  <a class="next-doc" href="MCP-概览.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>MCP 工具与开发 · 总览</b>
+      <small>查看 MCP 文档导航与整体结构</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数与架构' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+
+</script>
+</body>
+</html>

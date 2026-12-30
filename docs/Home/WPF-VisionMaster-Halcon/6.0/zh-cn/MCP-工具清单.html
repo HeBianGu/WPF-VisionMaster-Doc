@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工具功能清单 · WPF-VisionMaster 帮助文档</title>
+<style>
+  :root {
+    --ink: #16202e;
+    --muted: #5b6b7c;
+    --line: #dfe6ee;
+    --paper: #f4f7fa;
+    --card: #ffffff;
+    --teal: #0f766e;
+    --teal-soft: #e6f4f1;
+    --orange: #ea580c;
+    --orange-soft: #fff1e6;
+    --purple: #7c3aed;
+    --purple-soft: #f1ebff;
+    --navy: #101c2c;
+    --shadow: 0 10px 30px rgba(16, 28, 44, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  html { scroll-behavior: smooth; }
+  .layout { max-width: 1420px; margin: 0 auto; padding: 28px 22px 60px; display: flex; gap: 30px; align-items: flex-start; }
+  .page { flex: 1 1 auto; min-width: 0; }
+  h2[id] { scroll-margin-top: 20px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #eef2f7; color: #0f4c5c; padding: 1px 6px; border-radius: 5px; font-size: .92em;
+  }
+  pre {
+    background: #0f1a2a; color: #d7e8f5; border-radius: 12px; padding: 16px 18px;
+    overflow-x: auto; font-family: Consolas, "Courier New", monospace; font-size: 12.5px; line-height: 1.6;
+    margin: 12px 0;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+  .toc {
+    position: sticky; top: 24px;
+    flex: 0 0 208px; width: 208px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 12px; box-shadow: var(--shadow);
+    max-height: calc(100vh - 48px); overflow-y: auto;
+  }
+  .toc-title { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: .1em; padding: 2px 8px 10px; }
+  .toc-toggle {
+    position: absolute; top: 9px; right: 9px;
+    width: 26px; height: 26px; padding: 0;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toc-toggle:hover { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+  .toc.collapsed { flex: 0 0 42px; width: 42px; padding: 12px 6px; overflow: visible; }
+  .toc.collapsed .toc-title, .toc.collapsed #tocList { display: none; }
+  .toc.collapsed .toc-toggle { position: static; margin: 0 auto; }
+  .toc-group { font-size: 11px; font-weight: 800; color: var(--teal); padding: 12px 8px 5px; margin-top: 4px; border-top: 1px solid var(--line); letter-spacing: .04em; }
+  .toc-group:first-child { border-top: none; margin-top: 0; }
+  .toc-group.alt { color: var(--purple); }
+  .toc-link {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 7px 8px; margin: 2px 0; border-radius: 8px;
+    font-size: 12.5px; color: #5b6b7c; line-height: 1.45;
+  }
+  .toc-link:link, .toc-link:visited { color: #5b6b7c; text-decoration: none; }
+  .toc-link:hover { background: var(--teal-soft); color: var(--teal); text-decoration: none; }
+  .toc-link.active, .toc-link.active:visited { background: var(--teal-soft); color: var(--teal); font-weight: 700; text-decoration: none; }
+  .toc-link .toc-no { font-size: 10px; font-weight: 800; color: var(--orange); flex: 0 0 auto; }
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #101c2c 0%, #1c3048 58%, #0f766e 140%);
+    color: #fff; border-radius: 22px; padding: 42px 44px 38px; box-shadow: var(--shadow);
+  }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -90px; width: 320px; height: 320px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .hero::before { content: ""; position: absolute; right: 40px; bottom: -120px; width: 240px; height: 240px; border: 1px dashed rgba(255,255,255,.16); border-radius: 50%; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; font-weight: 700; color: #8ee6d8; text-transform: uppercase; }
+  .hero h1 { margin: 12px 0 10px; font-size: 38px; line-height: 1.2; letter-spacing: -.02em; }
+  .hero h1 span { display: inline-block; margin-left: 10px; font-size: 18px; font-weight: 500; color: #b8f0e6; vertical-align: middle; border-left: 1px solid rgba(255,255,255,.35); padding-left: 14px; }
+  .lead { margin: 0; max-width: 780px; color: #d7e3ef; font-size: 15px; }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-tags span { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); }
+  .part-head { margin: 40px 0 18px; padding: 18px 22px; border-radius: 14px; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); border: 1px solid #99d6cd; border-left: 5px solid var(--teal); }
+  .part-head.alt { background: linear-gradient(135deg, #f1ebff, #faf7ff); border-color: #c4b5fd; border-left-color: var(--purple); }
+  .part-kicker { font-size: 11px; letter-spacing: .16em; font-weight: 800; color: var(--teal); }
+  .part-head.alt .part-kicker { color: var(--purple); }
+  .part-head h2 { margin: 4px 0; font-size: 22px; }
+  .part-head p { margin: 0; font-size: 13px; color: var(--muted); }
+  .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 30px; }
+  .meta { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: 0 4px 14px rgba(16,28,44,.04); }
+  .meta b { display: block; font-size: 12px; color: var(--teal); letter-spacing: .08em; margin-bottom: 6px; }
+  .meta span { font-size: 13px; color: var(--muted); }
+  .section { margin: 30px 0; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .sec-no { font-size: 12px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border-radius: 8px; padding: 3px 9px; }
+  .sec-head h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .sec-head p { margin: 0 0 0 auto; font-size: 12px; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .use-card { border-top: 4px solid var(--teal); }
+  .avoid-card { border-top: 4px solid var(--orange); }
+  .use-card h3, .avoid-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .use-card h3::before { content: "✓ "; color: var(--teal); }
+  .avoid-card h3::before { content: "! "; color: var(--orange); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 7px 0; font-size: 14px; color: #34445a; }
+  .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+  .flow-step { flex: 1 1 150px; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .flow-step b { font-size: 11px; color: var(--purple); letter-spacing: .1em; }
+  .flow-step span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; }
+  .flow-arrow { align-self: center; color: #9aa9b8; font-size: 20px; }
+  .diagram, .flowchart { background: #0d1624; border-radius: 14px; padding: 10px 12px 4px; margin: 8px 0 14px; }
+  .diagram svg, .flowchart svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .note { background: var(--teal-soft); border-left: 3px solid var(--teal); border-radius: 0 10px 10px 0; padding: 12px 16px; font-size: 14px; color: #234; margin-top: 14px; }
+  .note b { color: var(--teal); }
+  .warn { background: var(--orange-soft); border-left-color: var(--orange); }
+  .warn b { color: var(--orange); }
+  .purple-note { background: var(--purple-soft); border-left-color: var(--purple); }
+  .purple-note b { color: var(--purple); }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 12px; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--purple-soft); color: var(--purple); margin-right: 4px; }
+  .pill.teal { background: var(--teal-soft); color: var(--teal); }
+  .pill.orange { background: var(--orange-soft); color: #9a3412; }
+  .soft { color: var(--muted); font-size: 12px; }
+  td.grp { background: #f8fafc; color: var(--teal); font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .checklist { counter-reset: ck; list-style: none; margin: 0; padding: 0; }
+  .checklist li { position: relative; padding: 12px 14px 12px 52px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .checklist li::before { counter-increment: ck; content: counter(ck, decimal-leading-zero); position: absolute; left: 14px; top: 12px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .steps { counter-reset: st; list-style: none; margin: 0; padding: 0; }
+  .steps li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st, decimal-leading-zero); position: absolute; left: 14px; top: 10px; font-size: 12px; font-weight: 800; color: var(--teal); }
+  .mcp-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 6px; }
+  .mcp-nav a { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--muted); text-decoration: none; transition: all .15s; }
+  .mcp-nav a:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
+  .mcp-nav a.cur { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
+  .next-doc { display: flex; align-items: center; gap: 16px; margin-top: 30px; padding: 20px 22px; border-radius: 16px; border: 1px solid #99d6cd; background: linear-gradient(135deg, #e6f4f1, #f4fbf9); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .next-doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .next-doc-icon { width: 42px; height: 42px; flex: 0 0 42px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--teal); color: #fff; font-size: 20px; font-weight: 700; }
+  .next-doc-body { flex: 1; min-width: 0; }
+  .next-doc-kicker { display: block; font-size: 11px; letter-spacing: .1em; color: var(--teal); font-weight: 700; }
+  .next-doc-body b { display: block; margin: 3px 0; font-size: 17px; color: var(--ink); }
+  .next-doc-body small { display: block; font-size: 12px; color: var(--muted); }
+  .next-doc-arrow { font-size: 22px; color: var(--teal); }
+  .prompt-box { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 10px 0; font-size: 13.5px; color: #2b3b4e; }
+  .prompt-box b { color: var(--purple); }
+  @media (max-width: 960px) { .toc { display: none; } .layout { max-width: 1080px; } }
+  @media (max-width: 860px) { .meta-grid, .three-col { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } .hero { padding: 32px 26px; } .hero h1 { font-size: 30px; } .sec-head p { display: none; } }
+  @media (max-width: 560px) { .meta-grid, .three-col { grid-template-columns: 1fr; } .flow-arrow { display: none; } }
+
+</style>
+</head>
+<body>
+<div class="layout">
+<div class="page">
+
+  <header class="hero">
+    <div class="eyebrow">WPF-VisionMaster · HALCON 6.0 · MCP 工具清单</div>
+    <h1>工具功能清单 <span>63 个工具</span></h1>
+    <p class="lead">按 14 个 ToolService 分类列出全部 MCP 工具的用途、关键参数与项目同构 JSON 闭环写法。</p>
+    <div class="hero-tags"><span>63 个工具</span><span>14 个 ToolService</span><span>强类型 DTO</span><span>自描述清单</span></div>
+  </header>
+  <div class="mcp-nav"><a href="MCP-概览.html">总览</a><a href="MCP-使用说明.html">使用说明</a><a href="MCP-WorkBuddy集成.html">WorkBuddy 集成</a><a href="MCP-工具清单.html" class="cur">工具功能清单</a><a href="MCP-提示词示例.html">提示词示例</a><a href="MCP-实现架构.html">实现架构</a><a href="MCP-扩展开发.html">扩展开发</a><a href="MCP-案例实战.html">案例实战</a><a href="MCP-常见问题.html">常见问题</a></div>
+  <div class="meta-grid"><div class="meta"><b>总数</b><span>63 个 [McpServerTool]</span></div><div class="meta"><b>核心服务</b><span>项目 / 流程 / 节点 / 运行 / Schema</span></div><div class="meta"><b>系统服务</b><span>系统日志 4 + 系统设置 5 + 项目参考 4</span></div><div class="meta"><b>插件服务</b><span>Halcon 模板 3 + Group IO 2</span></div><div class="meta"><b>查询方式</b><span>tools/list / describe_node_operator</span></div></div>
+  <div class="part-head"><div class="part-kicker">PART 01 · 工具索引</div><h2>63 个工具按服务分组</h2><p>所有工具的用途与关键入参；完整名称以 tools/list 为准。</p></div><div class="section"><div class="sec-head"><span class="sec-no">01</span><h2>工具总表</h2></div><div class="table-wrap"><table><thead><tr><th>工具名</th><th>功能说明</th><th>主要参数</th></tr></thead><tbody><tr><td colspan="3" class="grp">1. 框架基类（1）</td></tr><tr><td><code>get_app_state</code></td><td>读取应用名称、版本、主窗口标题与 MCP 服务信息</td><td class="soft">无参</td></tr><tr><td colspan="3" class="grp">2. VisionProjectMcpToolService（5）</td></tr><tr><td><code>get_project_state</code></td><td>当前项目名、项目总数、流程图与选中流程</td><td class="soft">无参</td></tr><tr><td><code>list_projects</code></td><td>列出全部已保存视觉项目名称</td><td class="soft">无参</td></tr><tr><td><code>create_project</code></td><td>新建项目（含默认流程）并切换为当前项目</td><td class="soft">name</td></tr><tr><td><code>open_project</code></td><td>按名称打开/切换已有视觉项目</td><td class="soft">name</td></tr><tr><td><code>save_current_project</code></td><td>保存当前项目及其流程图数据</td><td class="soft">无参</td></tr><tr><td colspan="3" class="grp">3. VisionDiagramMcpToolService（5）</td></tr><tr><td><code>list_diagrams</code></td><td>列出当前项目全部流程图的 ID、名称与运行状态</td><td class="soft">无参</td></tr><tr><td><code>create_diagram</code></td><td>新建流程图并设为选中；名称留空自动生成</td><td class="soft">name?</td></tr><tr><td><code>select_diagram</code></td><td>按名称切换当前选中流程</td><td class="soft">name</td></tr><tr><td><code>delete_diagram</code></td><td>删除指定流程；至少保留一个，运行中不可删</td><td class="soft">name</td></tr><tr><td><code>validate_diagram</code></td><td>检查空图片源、连线、孤立节点、未设表达式；跟随组上下文</td><td class="soft">无参</td></tr><tr><td colspan="3" class="grp">4. VisionNodeMcpToolService（18）</td></tr><tr><td><code>get_current_node_module</code></td><td>当前选中节点名称、类型、ID、坐标、端口与连线</td><td class="soft">无参</td></tr><tr><td><code>list_node_modules</code></td><td>列出可添加模块（显示名、类型名、分组），内置等待异步加载稳定</td><td class="soft">无参</td></tr><tr><td><code>list_nodes</code></td><td>当前流程已添加节点及端口/连线信息</td><td class="soft">无参</td></tr><tr><td><code>add_node</code></td><td>添加节点，默认追加末尾并自动连线；可指定上下/左右端口、初始坐标与插入后自动对齐</td><td class="soft">nodeType, name?, anchorNode?, fromPort?, toPort?, location?, autoLayout?</td></tr><tr><td><code>insert_node</code></td><td>锚点前插入，连成 原前驱 → 新节点 → 锚点</td><td class="soft">nodeType, anchorNode, name?, fromPort?, toPort?, location?, autoLayout?</td></tr><tr><td><code>append_node</code></td><td>锚点后追加，若有出线则转接</td><td class="soft">nodeType, anchorNode?, name?, fromPort?, toPort?, location?, autoLayout?</td></tr><tr><td><code>select_node</code></td><td>按名称/ID/类型名选中节点</td><td class="soft">key / nodeName</td></tr><tr><td><code>create_position_reference</code></td><td>为位置修正节点捕获当前位姿并保存为基准，返回基准/运行位姿与 hasReference</td><td class="soft">nodeName</td></tr><tr><td><code>compile_script</code></td><td>脚本编译预检：C# 调用预编译并执行 Init，Python 执行 AST 语法检查，返回 success/message/诊断</td><td class="soft">nodeName</td></tr><tr><td><code>delete_node</code></td><td>按名称/ID/类型名删除节点及关联连线</td><td class="soft">key / nodeName</td></tr><tr><td><code>connect_nodes</code></td><td>任意两节点连线（支持分支），端口可填 Bottom/Right/Top/Left，可连线后自动对齐</td><td class="soft">fromNode, toNode, fromPort?, toPort?, autoLayout?</td></tr><tr><td><code>disconnect_nodes</code></td><td>断开两节点之间的连线，可按 fromPort/toPort 限定端口，留空断开两节点间全部连线；返回断开数量与剩余连线数</td><td class="soft">fromNode, toNode, fromPort?, toPort?</td></tr><tr><td><code>set_link_ports</code></td><td>修改已有连线的端点端口（如 Bottom-&gt;Top 改为 Right-&gt;Left），不改变节点与连线关系</td><td class="soft">fromNode, toNode, fromPort?, toPort?, linkIndex?, autoLayout?</td></tr><tr><td><code>align_nodes</code></td><td>复刻界面「对齐节点」算法自动布局：按端口 Dock 决定上下/左右，同端口分支居中错开，支持间距与起始坐标</td><td class="soft">startNode?, horizontalGap?, verticalGap?, originX?, originY?, nodeWidth?, nodeHeight?</td></tr><tr><td><code>set_node_property</code></td><td>设置点分路径参数、表达式字符串、分号分隔图片列表</td><td class="soft">nodeName, propertyPath, value</td></tr><tr><td><code>set_node_properties</code></td><td>原生 JSON 对象批量写入同一节点多个属性，返回逐项明细</td><td class="soft">nodeName, properties</td></tr><tr><td><code>get_node_json</code></td><td>读取任意节点项目同构完整 JSON（含 $type）</td><td class="soft">nodeName</td></tr><tr><td><code>set_node_json</code></td><td>顶层属性写回现有节点实例，保留对象引用</td><td class="soft">nodeName, json</td></tr><tr><td colspan="3" class="grp">5. VisionRunMcpToolService（4）</td></tr><tr><td><code>run_diagram</code></td><td>运行当前（或指定）流程，等待完成或超时，返回各节点结果摘要</td><td class="soft">timeoutMs?, diagramName?</td></tr><tr><td><code>get_run_result</code></td><td>读取最近一次运行整体状态、消息与各节点输出值</td><td class="soft">diagramName?</td></tr><tr><td><code>stop_diagram</code></td><td>停止当前运行中的流程</td><td class="soft">无参</td></tr><tr><td><code>reset_diagram</code></td><td>重置流程节点状态为 Ready</td><td class="soft">无参</td></tr><tr><td colspan="3" class="grp">6. VisionSchemaMcpToolService（4）</td></tr><tr><td><code>list_node_properties</code></td><td>按 GetUseTabNames() 排除结果参数 Tab 列出可配置属性</td><td class="soft">nodeName</td></tr><tr><td><code>list_output_expressions</code></td><td>列出节点可引用输出名及 节点名.输出名 / [] 写法</td><td class="soft">nodeName</td></tr><tr><td><code>list_available_expressions</code></td><td>列出当前流程全部节点输出表达式与流程级变量</td><td class="soft">无参</td></tr><tr><td><code>get_node_property</code></td><td>读取任意点分属性路径当前值</td><td class="soft">nodeName, propertyPath</td></tr><tr><td colspan="3" class="grp">7. VisionNodeOperatorMcpToolService（1）</td></tr><tr><td><code>describe_node_operator</code></td><td>反射节点输入/输出、已实现 IMCP* 接口与已注册工具清单</td><td class="soft">nodeName</td></tr><tr><td colspan="3" class="grp">8. VisionRoiGroupMcpToolService（6）</td></tr><tr><td><code>list_roi_shapes</code></td><td>发现节点当前 ROI 类型、支持的形状与 ShapeJson</td><td class="soft">nodeName</td></tr><tr><td><code>get_roi_shape</code></td><td>读取当前 ROI 类型与项目同构 ShapeJson</td><td class="soft">nodeName</td></tr><tr><td><code>set_roi_shape</code></td><td>传项目同构形状 JSON；null 或 Full 表示全图；不兼容明确报错</td><td class="soft">nodeName, shape</td></tr><tr><td><code>enter_group</code></td><td>进入组合模块子流程上下文，节点工具自动作用于组内</td><td class="soft">nodeName</td></tr><tr><td><code>exit_group</code></td><td>退出组合模块，恢复主流程上下文</td><td class="soft">无参</td></tr><tr><td><code>get_group_context</code></td><td>查询当前是否处于组内及组内节点数</td><td class="soft">无参</td></tr><tr><td colspan="3" class="grp">9. HalconTemplateMcpToolService（3，插件自动注册）</td></tr><tr><td><code>train_template</code></td><td>基于图片 + ROI 现场训练形状/NCC 灰度模板并挂到节点</td><td class="soft">nodeName, imagePath, roiShape?, templateName?, options?</td></tr><tr><td><code>import_template</code></td><td>从已有项目 JSON 导入已训练模板（仅用于运维兼容，不得用于独立构建）</td><td class="soft">nodeName, json / projectPath</td></tr><tr><td><code>create_contour_match_template_model</code></td><td>基于 imagePath + region + options 创建轮廓形状模板模型</td><td class="soft">nodeName, imagePath, region, options?</td></tr><tr><td colspan="3" class="grp">10. VisionGroupIoMcpToolService（2，Group 模块）</td></tr><tr><td><code>list_group_io</code></td><td>读取组合模块 Inputs/Outputs 项目同构 JSON</td><td class="soft">nodeName</td></tr><tr><td><code>set_group_io</code></td><td>按完整同构 JSON 写回组合模块 IO，按 Name 定位逐项写回</td><td class="soft">nodeName, io</td></tr><tr><td colspan="3" class="grp">11. SystemLogMcpToolService（4，H.Modules.MCP 系统服务）</td></tr><tr><td><code>get_log_info</code></td><td>读取系统日志根目录信息、日志文件总数及最新日志文件，用于确认日志位置与可访问性</td><td class="soft">无参</td></tr><tr><td><code>list_log_files</code></td><td>按最后写入时间倒序列出最近的日志文件；days 传 0 表示全部，limit 最大 200</td><td class="soft">days?, limit?</td></tr><tr><td><code>read_system_log</code></td><td>读取指定日志文件最新记录，支持按日期/小时定位、关键词与级别过滤，异常堆栈合并到同一条记录</td><td class="soft">fileName?, date?, hour?, keyword?, level?, tailLines?</td></tr><tr><td><code>search_system_log</code></td><td>跨日志文件搜索异常或关键词，返回匹配的完整记录（含堆栈）；默认搜索 ERROR/FATAL</td><td class="soft">keyword?, level?, days?, maxMatches?</td></tr><tr><td colspan="3" class="grp">12. SystemSettingMcpToolService（5，H.Modules.MCP 系统服务）</td></tr><tr><td><code>list_system_settings</code></td><td>列出系统设置中的所有设置项，可按分组 group 或关键字 keyword 过滤</td><td class="soft">group?, keyword?</td></tr><tr><td><code>get_system_setting</code></td><td>读取某个系统设置项的全部可访问属性及当前值；settingName 可为类型名或界面显示名，支持点号路径</td><td class="soft">settingName, propertyPath?</td></tr><tr><td><code>set_system_setting_value</code></td><td>修改某个系统设置项的属性值；save 为 true 时立即持久化，敏感属性与 MCP 连接配置禁止修改</td><td class="soft">settingName, propertyPath, value, save?</td></tr><tr><td><code>save_system_settings</code></td><td>保存当前所有已修改的系统设置到设置目录，返回保存结果与错误信息</td><td class="soft">无参</td></tr><tr><td><code>reload_system_settings</code></td><td>从设置文件重新加载所有系统设置，放弃尚未保存的内存修改</td><td class="soft">无参</td></tr><tr><td colspan="3" class="grp">13. VisionReferenceProjectMcpToolService（4，现有项目参考）</td></tr><tr><td><code>list_reference_projects</code></td><td>列出可参考的现有项目；scope 默认 example，按 IProjectItem.IsExample 筛选标识示例项目，不打开或切换当前项目</td><td class="soft">scope?, keyword?</td></tr><tr><td><code>get_reference_project_json</code></td><td>读取参考项目的软件原生 JSON（NodeDatas/LinkDatas 原样透传，含 $type/$id/$ref），并按连线推导流程顺序；仅供流程与参数参考，禁止照搬</td><td class="soft">projectName, diagramName?, maxChars?</td></tr><tr><td><code>search_reference_projects</code></td><td>在现有项目原生 JSON 中搜索关键词，返回命中项目、IsExample 标识、JSON 上下文片段与流程顺序</td><td class="soft">keyword, scope?, maxMatches?</td></tr><tr><td><code>get_reference_node_json</code></td><td>读取参考项目中某个节点的软件原生 JSON，并给出上下游节点名与流程顺序，用于参考同类节点参数与输入表达式配置</td><td class="soft">projectName, nodeName, diagramName?</td></tr><tr><td colspan="3" class="grp">14. DefectDetectionMcpToolService（1，插件自动注册）</td></tr><tr><td><code>train_anomaly_detection</code></td><td>训练异常检测节点的 OK 灰度统计模型；训练前通过 set_node_json 配置 TrainingImagePaths.$values 同尺寸相对路径样本，返回训练状态与样本数</td><td class="soft">nodeName</td></tr></tbody></table></div></div><div class="section"><div class="sec-head"><span class="sec-no">02</span><h2>四类数据型 JSON 闭环</h2></div>
+<div class="table-wrap"><table>
+<thead><tr><th>数据类型</th><th>读</th><th>写</th><th>示例要点</th></tr></thead>
+<tbody>
+<tr><td>ROI 形状</td><td><code>get_roi_shape</code></td><td><code>set_roi_shape(shape)</code></td><td><code>{"$type":"H.Controls.ShapeBox.Shapes.ROIRotatedRectShape, H.Controls.ShapeBox","Center":"470,362","Size":"780,670","Angle":0}</code></td></tr>
+<tr><td>任意节点数据</td><td><code>get_node_json</code></td><td><code>set_node_json(json)</code></td><td>图片源 <code>SrcFilePath</code> / <code>SrcFilePaths.$values</code>、模板集合、运行参数</td></tr>
+<tr><td>组合模块 IO</td><td><code>list_group_io</code></td><td><code>set_group_io(io)</code></td><td>原样回传含 <code>Inputs</code> / <code>Outputs</code> 的完整 JSON，兼容 <code>$values</code> 与裸数组</td></tr>
+<tr><td>批量属性</td><td><code>list_node_properties</code></td><td><code>set_node_properties(properties)</code></td><td>原生 JSON 对象支持数字/布尔/数组，复用属性校验</td></tr>
+</tbody></table></div>
+</div><div class="part-head alt"><div class="part-kicker">PART 02 · 调用约定</div><h2>参数风格与自描述</h2><p>强类型 DTO + 路径标量 + 具名结构化请求体。</p></div><div class="section"><div class="sec-head"><span class="sec-no">03</span><h2>参数约定与返回风格</h2></div>
+<ul class="clean">
+  <li><b>强类型契约：</b>接口与工具一律使用 POCO DTO / 泛型集合作为入参与返回，由 MCP SDK 在顶层统一序列化；禁止 <code>propertiesJson</code> / <code>optionsJson</code> 等 JSON 字符串入参。</li>
+  <li><b>节点定位：</b><code>nodeName</code> 支持名称、ID、类型名；<code>nodeType</code> 支持显示名、短类型名或完整类型名（忽略大小写、模糊匹配）。</li>
+  <li><b>锚点：</b><code>anchorNode</code> 留空时取当前选中节点，选中为空则取末尾节点。</li>
+  <li><b>动态自描述：</b><code>describe_node_operator</code> 反射 <code>[Tab]</code>/<code>[Display]</code>、能力接口与已注册工具，插件新增工具自动进入清单，无封闭静态表。</li>
+</ul>
+<pre><code>{"nodeName":"轮廓匹配1","imagePath":"D:/images/gear.bmp",
+ "region":{"$type":"H.Controls.ShapeBox.Shapes.ROIRotatedRectShape, H.Controls.ShapeBox",
+           "Center":"120,90","Size":"80,60","Angle":0},
+ "options":{"TemplateName":"齿轮模板","AngleMin":-30,"AngleMax":30}}</code></pre>
+</div>
+
+  <a class="next-doc" href="MCP-概览.html">
+    <div class="next-doc-icon">↖</div>
+    <div class="next-doc-body">
+      <span class="next-doc-kicker">返回上级</span>
+      <b>MCP 工具与开发 · 总览</b>
+      <small>查看 MCP 文档导航与整体结构</small>
+    </div>
+    <span class="next-doc-arrow">→</span>
+  </a>
+
+</div>
+
+<aside class="toc" id="toc">
+  <button class="toc-toggle" id="tocToggle" type="button" title="收起本页导航" aria-label="收起本页导航">«</button>
+  <div class="toc-title">本页导航</div>
+  <div id="tocList"></div>
+</aside>
+</div>
+<script>
+(function () {
+  var sections = document.querySelectorAll('.section');
+  var list = document.getElementById('tocList');
+  var links = [];
+  var lastPart = '';
+  sections.forEach(function (sec, i) {
+    var h2 = sec.querySelector('.sec-head h2');
+    if (!h2) return;
+    var partName = '';
+    var cursor = sec;
+    while (cursor) {
+      if (cursor.classList && cursor.classList.contains('part-head')) {
+        partName = cursor.querySelector('h2') ? cursor.querySelector('h2').textContent : '';
+        break;
+      }
+      cursor = cursor.previousElementSibling;
+    }
+    if (partName && partName !== lastPart) {
+      var g = document.createElement('div');
+      g.className = 'toc-group' + (partName === '参数与架构' ? ' alt' : '');
+      g.textContent = partName;
+      list.appendChild(g);
+      lastPart = partName;
+    }
+    var id = 'sec-' + (i + 1);
+    h2.id = id;
+    var no = sec.querySelector('.sec-no');
+    var a = document.createElement('a');
+    a.className = 'toc-link';
+    a.href = '#' + id;
+    a.setAttribute('data-target', id);
+    a.innerHTML = (no ? '<span class="toc-no">' + no.textContent + '</span>' : '') +
+                  '<span>' + h2.textContent + '</span>';
+    list.appendChild(a);
+    links.push(a);
+  });
+  function onScroll() {
+    var current = '';
+    sections.forEach(function (sec) {
+      var h2 = sec.querySelector('.sec-head h2');
+      if (h2 && h2.getBoundingClientRect().top <= 140) current = h2.id;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-target') === current);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-target'));
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+  var toc = document.getElementById('toc');
+  var toggle = document.getElementById('tocToggle');
+  function setCollapsed(collapsed) {
+    toc.classList.toggle('collapsed', collapsed);
+    toggle.textContent = collapsed ? '»' : '«';
+    var label = collapsed ? '展开本页导航' : '收起本页导航';
+    toggle.title = label;
+    toggle.setAttribute('aria-label', label);
+    try { localStorage.setItem('vm-doc-toc-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    setCollapsed(!toc.classList.contains('collapsed'));
+  });
+  try {
+    if (localStorage.getItem('vm-doc-toc-collapsed') === '1') setCollapsed(true);
+  } catch (e) {}
+  onScroll();
+})();
+
+</script>
+</body>
+</html>

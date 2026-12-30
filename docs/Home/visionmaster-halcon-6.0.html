@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WPF-VisionMaster HALCON 6.0 发布说明：MCP 接入 AI、深度集成 HALCON 24.11、VisionMaster 主要算子已实现。">
+  <title>VisionMaster-Halcon 6.0 发布说明 - WPF-VisionMaster</title>
+  <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="nav-dropdown.css">
+  <style>
+    .release-hero { padding: 84px 0 72px; background: radial-gradient(circle at 82% 18%, rgba(37, 99, 235, 0.18), transparent 36%), linear-gradient(135deg, #ffffff 0%, #eef4ff 100%); }
+    .release-hero h1 { margin: 10px 0 18px; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.2; }
+    .release-hero p.lead { max-width: 760px; color: var(--muted); font-size: 18px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .pill { padding: 7px 16px; color: var(--primary-dark); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; font-size: 14px; font-weight: 700; box-shadow: 0 4px 12px rgba(23, 32, 51, 0.05); }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 34px; }
+    .stat-card { padding: 20px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+    .stat-card strong { display: block; color: var(--primary); font-size: 30px; line-height: 1.2; }
+    .stat-card span { display: block; margin-top: 6px; color: var(--muted); font-size: 14px; }
+    .highlight-card { padding: 32px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+    .highlight-card + .highlight-card { margin-top: 24px; }
+    .highlight-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .highlight-index { color: var(--primary); font-size: 14px; font-weight: 800; letter-spacing: 0.08em; }
+    .highlight-card h3 { margin: 0 0 12px; font-size: 24px; }
+    .highlight-card h4 { margin: 24px 0 10px; font-size: 17px; color: var(--text); }
+    .highlight-card p { margin: 0 0 12px; }
+    .data-table { width: 100%; border-collapse: collapse; margin: 14px 0 6px; font-size: 14px; }
+    .data-table th, .data-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .data-table th { color: var(--muted); background: var(--surface-soft); font-weight: 700; white-space: nowrap; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .code-block { margin: 14px 0; padding: 16px 18px; overflow-x: auto; color: #e8eefc; background: #172033; border-radius: 12px; font: 13px/1.7 Consolas, "Courier New", monospace; }
+    .note { padding: 12px 16px; color: var(--muted); background: var(--surface-soft); border-left: 3px solid var(--primary); border-radius: 6px; font-size: 14px; }
+    .operator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: 14px; }
+    .operator-card { padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
+    .operator-card h4 { margin: 0 0 8px; font-size: 16px; }
+    .operator-card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .release-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="index.html"><img class="brand-logo" src="logo.png" alt=""><span>WPF-VisionMaster</span></a>
+      <nav aria-label="主导航">
+    <ul class="nav-menu">
+        <li class="nav-item">
+            <a href="index.html#about" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">产品与能力<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="index.html#about">项目介绍</a></li>
+                <li><a href="index.html#features">核心能力</a></li>
+                <li><a href="index.html#scenarios">典型应用场景</a></li>
+                <li><a href="index.html#modules">源码模块组成</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="visionmaster-halcon-6.0.html" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">版本与文档<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="visionmaster-halcon-6.0.html">6.0 发布说明</a></li>
+                <li><a href="visionmaster-releases.html">版本历史</a></li>
+                <li><a href="visionmaster-license.html">许可与发行说明</a></li>
+                <li><a href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-概览.html">MCP 工具与开发</a></li>
+                <li><a href="https://hebiangu.github.io/WPF-VisionMaster-Doc/" target="_blank" rel="noopener">在线开发文档</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="index.html#videos" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">资源与学习<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="https://mall.bilibili.com/neul-next/detailuniversal/detail.html?page=detailuniversal_detail&amp;itemsId=40684136#noReffer=true" target="_blank" rel="noopener">源码下载 · B站小店</a></li>
+                <li><a href="index.html#videos">视频合集</a></li>
+                <li><a href="index.html#quickstart">快速开始</a></li>
+            </ul>
+        </li>
+        <li class="nav-item">
+            <a href="index.html#contact" class="nav-dropdown-toggle" aria-haspopup="true" aria-expanded="false">联系与社区<span class="nav-caret" aria-hidden="true"></span></a>
+            <ul class="submenu">
+                <li><a href="index.html#contact">作者与联系</a></li>
+                <li><a href="https://github.com/HeBianGu/WPF-VisionMaster" target="_blank" rel="noopener">GitHub 项目仓库</a></li>
+                <li><a href="https://space.bilibili.com/370266611" target="_blank" rel="noopener">哔哩哔哩主页</a></li>
+            </ul>
+        </li>
+    </ul>
+</nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="release-hero">
+      <div class="container">
+        <span class="section-label">Release · HALCON 6.0</span>
+        <h1>WPF-VisionMaster HALCON 6.0</h1>
+        <p class="lead">面向 AI 可编排的工业机器视觉平台：桌面端内嵌 MCP 服务，让 AI 助手直接创建项目、编排流程、配置 ROI 与运行验收；深度集成 HALCON 24.11，并完整落地 VisionMaster 主要算子体系。</p>
+        <div class="pill-row">
+          <span class="pill">MCP 接入 AI · 62 个工具</span>
+          <span class="pill">HALCON 24.11 深度集成</span>
+          <span class="pill">VisionMaster 主要算子已实现</span>
+          <span class="pill">.NET 8 / WPF</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><strong>62</strong><span>MCP 标准工具（14 个 ToolService）</span></div>
+          <div class="stat-card"><strong>179</strong><span>流程图可添加模块</span></div>
+          <div class="stat-card"><strong>129</strong><span>已登记 GUID 节点帮助文档</span></div>
+          <div class="stat-card"><strong>138</strong><span>已完成节点文档（待生成 0）</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <span class="section-label">Overview</span>
+        <h2>版本与工程概览</h2>
+        <table class="data-table">
+          <thead><tr><th>项目</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>工程版本</td><td>6.1.0（全量混合版 / HALCON 版 / OpenCV 版统一）</td></tr>
+            <tr><td>发布形态</td><td>全量混合版 <code>H.App.VisionMaster</code>、HALCON 版 <code>H.App.VisionMaster.Halcon</code>、OpenCV 版 <code>H.App.VisionMaster.OpenCV</code>，共享 UI 库 <code>H.VisionMaster.UI</code></td></tr>
+            <tr><td>技术栈</td><td>.NET 8 / WPF / OpenCvSharp4 4.13 / HALCON 24.11 / ONNX / YoloSharp 6.0.7 / PaddleOCR 4.5.3 / EF Core 8</td></tr>
+            <tr><td>AI 接口</td><td>内嵌 MCP Server，<code>http://127.0.0.1:3001/mcp</code>，JSON-RPC over SSE，主窗口加载后自动启动，无需额外进程</td></tr>
+            <tr><td>许可方式</td><td>本地许可注册（机器码 + 注册码，<code>H.Modules.License</code>），无需加密狗</td></tr>
+          </tbody>
+        </table>
+        <p class="note">本页数据依据 6.0 帮助中心《产品概述》《MCP 概览》《MCP 工具清单》及《节点文档生成任务清单》整理，算子与参数以当前源码实现为准。</p>
+      </div>
+    </section>
+
+    <section class="section muted">
+      <div class="container">
+        <span class="section-label">What's New in 6.0</span>
+        <h2>三大核心升级</h2>
+
+        <article class="highlight-card" id="mcp">
+          <div class="highlight-head"><span class="highlight-index">01 · AI INTEGRATION</span></div>
+          <h3>MCP 接入 AI：把视觉软件变成 AI 可直接编排的能力集合</h3>
+          <p>VisionMaster MCP 是内嵌在 WPF-VisionMaster Halcon 6.0 桌面应用中的 Model Context Protocol 服务端，将项目创建、流程编排、模块参数、ROI、模板训练、流程运行与结果读取全部暴露为标准 MCP 工具。AI 助手（如 WorkBuddy）可通过自然语言或结构化调用直接操作软件，无需手工点选界面。</p>
+          <h4>自发现 + 项目同构 JSON 闭环</h4>
+          <p>配置前先通过 <code>list_node_modules</code>、<code>list_node_properties</code>、<code>list_output_expressions</code>、<code>list_roi_shapes</code> 发现真实能力，再经 <code>validate_diagram</code> 校验并 <code>run_diagram</code> 运行；任意节点的 ROI、节点数据、组合模块 IO 与批量属性均使用与项目文件同构的 JSON 直接读写，强类型 DTO 契约避免封闭式静态表。</p>
+          <div class="code-block">{"jsonrpc":"2.0","id":1,"method":"tools/call",
+ "params":{"name":"get_app_state","arguments":{}}}</div>
+          <table class="data-table">
+            <thead><tr><th>能力域</th><th>代表工具</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>项目与流程</td><td><code>create_project</code> / <code>open_project</code> / <code>create_diagram</code> / <code>validate_diagram</code></td><td>项目与流程创建、切换、保存、校验，状态与问题清单可回读</td></tr>
+              <tr><td>节点与连线</td><td><code>list_node_modules</code> / <code>add_node</code> / <code>insert_node</code> / <code>connect_nodes</code> / <code>align_nodes</code></td><td>模块发现、追加/插入、分支连线与自动对齐布局</td></tr>
+              <tr><td>参数与 JSON 闭环</td><td><code>list_node_properties</code> / <code>set_node_properties</code> / <code>get_node_json</code> / <code>set_node_json</code></td><td>点分路径设置参数；复杂数据型字段用项目同构 JSON 读写</td></tr>
+              <tr><td>ROI 与形状</td><td><code>list_roi_shapes</code> / <code>get_roi_shape</code> / <code>set_roi_shape</code></td><td>发现节点支持的形状，读写含 <code>$type</code> 的原生形状 JSON</td></tr>
+              <tr><td>模板与位姿</td><td><code>train_template</code> / <code>create_contour_match_template_model</code> / <code>create_position_reference</code></td><td>基于图片 + ROI 现场训练形状/NCC 模板、创建轮廓模型与捕获基准位姿</td></tr>
+              <tr><td>脚本与表达式</td><td><code>compile_script</code> / <code>list_available_expressions</code> / <code>describe_node_operator</code></td><td>C# 预编译、Python AST 语法检查、中文输出表达式查询与算子自描述</td></tr>
+              <tr><td>运行与结果</td><td><code>run_diagram</code> / <code>get_run_result</code> / <code>stop_diagram</code> / <code>reset_diagram</code></td><td>运行当前流程并读取逐节点输出与整体状态</td></tr>
+              <tr><td>组合模块</td><td><code>enter_group</code> / <code>list_group_io</code> / <code>set_group_io</code> / <code>exit_group</code></td><td>进入子流程上下文并读写组合模块输入输出绑定</td></tr>
+            </tbody>
+          </table>
+          <p class="note">62 个 <code>[McpServerTool]</code> 分布在 14 个 ToolService：视觉主程序 46 个（8 个服务）、框架内置 10 个（应用状态 1 + 日志 4 + 设置 5）、Group 组合模块 2 个、HALCON 定位插件 3 个、HALCON 缺陷检测插件 1 个；插件新增工具可由 <code>describe_node_operator</code> 自动发现。</p>
+          <div class="release-links">
+            <a class="button primary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-概览.html">阅读 MCP 总览</a>
+            <a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-工具清单.html">查看 62 个工具清单</a>
+            <a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-WorkBuddy集成.html">WorkBuddy 集成</a>
+            <a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/MCP-案例实战.html">MCP 案例实战</a>
+          </div>
+        </article>
+
+        <article class="highlight-card" id="halcon">
+          <div class="highlight-head"><span class="highlight-index">02 · HALCON ENGINE</span></div>
+          <h3>深度集成 HALCON 24.11：工业级算子与可视化交互</h3>
+          <p>6.0 将 HALCON 24.11 作为一等视觉后端，通过 HalconDependencyItem 完成依赖管理，并提供独立的 HALCON 版应用入口（副标题「Halcon-24.11版本」，支持配置启动背景图）。HALCON 插件覆盖定位、测量、识别、标定、颜色处理、图像处理、缺陷检测、分割合并与 YOLO 等方向，可与 OpenCV 算子在同一流程中组合使用。</p>
+          <h4>面向现场工程的交互增强</h4>
+          <ul>
+            <li>结果判断语义统一：<code>OK()</code> 正常继续、<code>NG()</code> 置状态为 0 但继续后续流程、<code>Error()</code> 作为数据/算法异常停止执行。</li>
+            <li>结果展示支持 TextDisplay 按显示名注入模块状态与结果属性，结果形状（StyledInput）在交互绘制与执行末尾统一刷新几何。</li>
+            <li>屏蔽区域、像素描边/橡皮擦、框选颜色范围等交互直接对接 HALCON 区域与通道数据，并配有实时预览与十字准星取色。</li>
+            <li>HALCON 模板训练（形状 / NCC 灰度模板、轮廓形状模型）已纳入 MCP 工具，可由 AI 基于图片 + ROI 现场训练并挂接到节点。</li>
+          </ul>
+          <div class="release-links">
+            <a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/index.html">浏览 6.0 算子帮助中心</a>
+            <a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/产品概述.html">产品概述与技术栈</a>
+          </div>
+        </article>
+
+        <article class="highlight-card" id="operators">
+          <div class="highlight-head"><span class="highlight-index">03 · OPERATOR COVERAGE</span></div>
+          <h3>VisionMaster 主要算子已实现：覆盖完整视觉检测链路</h3>
+          <p>对照通用视觉软件的能力体系，6.0 已实现从采集、定位与匹配、几何测量、识别、标定、图像处理、颜色处理、缺陷检测到逻辑通信与深度学习推理的主要算子，并配套 129 个已登记 GUID 帮助文档（HALCON 71 + 通用 51 + 通信 5 + 采集 2），节点文档已完成 138 篇、待生成 0 篇。</p>
+          <div class="operator-grid">
+            <div class="operator-card"><h4>定位与匹配</h4><p>高精度匹配、快速匹配、灰度匹配、轮廓匹配、图形定位、Blob 分析、边缘查找、卡尺工具、平行线/中线/垂线/角平分线查找、四边形与矩形检测、目标跟踪。</p></div>
+            <div class="operator-card"><h4>几何与像素测量</h4><p>直线/圆/椭圆查找与拟合、线线、线圆、圆圆、点线、点圆、点点测量、间距检测、亮度测量、像素统计、直方图工具、顶点检测、边缘/圆弧缺陷检测。</p></div>
+            <div class="operator-card"><h4>识别与字符</h4><p>QR 二维码、条码识别、字符识别（PaddleOCR 4.5.3）、ML 分类、表面缺陷滤波、字符缺陷检测、异常检测。</p></div>
+            <div class="operator-card"><h4>标定与坐标</h4><p>N 点标定、N 图像标定、标定板标定、相机映射、映射标定、畸变标定、平移旋转标定、旋转标定、坐标系、标定加载、位置修正、点集对位、单位与坐标转换。</p></div>
+            <div class="operator-card"><h4>图像处理与颜色</h4><p>图像滤波、二值化、掩膜、形态学、增强、阴影校正、组合、归一化、运算、仿射/逆仿射/几何变换、圆环展开、畸变校正、拼接、清晰度评估、帧平均、多图融合；颜色转换、颜色测量、颜色识别、颜色分割、颜色抽取。</p></div>
+            <div class="operator-card"><h4>逻辑、通信与推理</h4><p>条件分支、条件检测、脚本（C#）、组合模块、变量计算、数据集合/筛选/分类/排序、耗时统计；接收/发送数据、协议解析/组装、相机 IO、心跳与触发配置；ONNX、YOLO 与 Excel 报表输出。</p></div>
+          </div>
+          <div class="release-links"><a class="button secondary" href="WPF-VisionMaster-Halcon/6.0/zh-cn/节点文档生成任务清单.md">查看节点文档清单</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <span class="section-label">Delivery</span>
+        <h2>工程化交付与使用方式</h2>
+        <table class="data-table">
+          <thead><tr><th>使用模式</th><th>说明</th><th>适用场景</th></tr></thead>
+          <tbody>
+            <tr><td>GUI 搭建</td><td>直接在图形界面中搭建视觉方案并运行</td><td>验证算法、快速搭建流程</td></tr>
+            <tr><td>GUI + SDK</td><td>在 GUI 搭建方案后，基于 SDK 做应用层二次开发</td><td>集成到业务系统</td></tr>
+            <tr><td>算子层开发</td><td>基于算子开发包封装自定义视觉工具并集成到检测流程</td><td>扩展专用算法模块</td></tr>
+            <tr><td>MCP + AI 编排</td><td>由 AI 助手经 MCP 工具完成项目、流程、参数、ROI、训练、运行与结果读取闭环</td><td>自动搭建、现场调试与智能交付</td></tr>
+          </tbody>
+        </table>
+        <div class="release-links">
+          <a class="button primary" href="https://github.com/HeBianGu/WPF-VisionMaster" target="_blank" rel="noopener">查看 GitHub 仓库</a>
+          <a class="button secondary" href="https://mall.bilibili.com/neul-next/detailuniversal/detail.html?page=detailuniversal_detail&amp;itemsId=40684136#noReffer=true" target="_blank" rel="noopener">B站小店 · 获取源码</a>
+          <a class="button secondary" href="visionmaster-releases.html">查看完整版本历史</a>
+          <a class="button secondary" href="visionmaster-license.html">许可与发行说明</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><p>&copy; 2025-2026 HeBianGu. All Rights Reserved. · WPF-VisionMaster</p><p>作者：HeBianGu · QQ：908293466 · 交流群：971261058</p></div></footer>
+    <script src="nav-dropdown.js"></script>
+</body>
+</html>
